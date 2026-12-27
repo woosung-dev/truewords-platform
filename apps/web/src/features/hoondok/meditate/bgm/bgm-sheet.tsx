@@ -8,6 +8,7 @@ import { SpeakerSlashIcon } from "@phosphor-icons/react/dist/ssr/SpeakerSlash";
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X";
 import { useId } from "react";
 import { DialogSheet } from "@/components/hoondok";
+import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 import type { Bgm } from "./use-bgm";
 
 export function BgmSheet({ bgm, onClose }: { bgm: Bgm; onClose: () => void }) {
@@ -30,7 +31,7 @@ export function BgmSheet({ bgm, onClose }: { bgm: Bgm; onClose: () => void }) {
             onClick={() => bgm.setOn(!bgm.prefs.isOn)}
           />
         </div>
-        <div className="md-bgm__list" role="radiogroup" aria-labelledby={listId}>
+        <div className="md-bgm__list" role="radiogroup" aria-labelledby={listId} onKeyDown={handleSegmentKeyDown}>
           <p className="md-bgm__legend" id={listId}>
             곡 고르기 · 누르면 바로 들어 볼 수 있어요
           </p>
@@ -43,6 +44,8 @@ export function BgmSheet({ bgm, onClose }: { bgm: Bgm; onClose: () => void }) {
                 type="button"
                 role="radio"
                 aria-checked={isOn}
+                // 꺼져 있으면 isOn 이 모두 false 라, 틀 곡(없으면 첫 곡)을 기준으로 Tab 자리를 하나 둔다
+                tabIndex={bgm.track?.id === track.id ? 0 : -1}
                 className="md-bgm__item"
                 onClick={() => bgm.choose(track.id)}
               >

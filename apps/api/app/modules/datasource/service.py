@@ -17,12 +17,6 @@ class DataSourceCategoryService:
     async def list_all(self) -> list[DataSourceCategory]:
         return await self.repo.list_all_ordered()
 
-    async def list_active(self) -> list[DataSourceCategory]:
-        return await self.repo.list_active_ordered()
-
-    async def list_searchable(self) -> list[DataSourceCategory]:
-        return await self.repo.list_searchable()
-
     async def get_by_key(self, key: str) -> DataSourceCategory | None:
         return await self.repo.get_by_key(key)
 

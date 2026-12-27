@@ -34,7 +34,7 @@ async function overflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-test("내 카드: 새 계정은 빈 상태와 오늘의 책갈피 입구, 390/1280 넘침 0", async ({ page }) => {
+test("내 카드: 새 계정은 빈 상태와 오늘의 말씀 카드 입구, 390/1280 넘침 0", async ({ page }) => {
   const errors = await collectConsoleErrors(page);
   await signUp(page);
   await expect(page.getByRole("tab", { name: "내 카드" })).toHaveAttribute("aria-selected", "true");
@@ -144,7 +144,7 @@ test("내 카드: 마치고 남긴 훈독 카드를 시트로 열어 모음에 �
 
   await page.goto("/bookmarks?filter=collections");
   await page.getByRole("link", { name: /다시 읽고 싶은 말씀/ }).click();
-  await expect(page.getByText("모음에서 빼도 책갈피는 책장에, 훈독 카드는 내 카드에 그대로 있어요.")).toBeVisible();
+  await expect(page.getByText("모음에서 빼도 말씀 카드는 책장에, 훈독 카드는 내 카드에 그대로 있어요.")).toBeVisible();
   const collected = page.getByRole("main").getByRole("listitem");
   await expect(collected).toHaveCount(1);
   await expect(collected).toContainText(today.content.key_sentence);

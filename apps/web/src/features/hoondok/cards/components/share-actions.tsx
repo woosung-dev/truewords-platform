@@ -1,10 +1,12 @@
 "use client";
 
 import { Copy, Download, MessageCircle, Share2 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import { isIos, isStandalone } from "../../install/platform";
 import type { CardPublic } from "../api";
 import { type KakaoSdk, loadKakaoSdk, sendKakaoFeed, sendKakaoImage, uploadKakaoCard } from "../kakao";
 import type { CardLook, PhotoFormat } from "../look";
+import { shareImageFile } from "../share";
 import type { PreparedImage } from "./share-sheet";
 
 type Props = {
@@ -21,8 +23,14 @@ type Props = {
   children?: ReactNode;
 };
 
+const SAVE_NOTICE = {
+  loading: "사진을 준비하고 있어요. 잠시 뒤 다시 눌러 주세요.",
+  failed: "사진을 바로 저장하지 못했어요. 위 카드를 길게 눌러 저장해 주세요.",
+};
+
 export function ShareActions(props: Props) {
-  const { prepared, href, fileName, onSave, onCopy, children } = props;
+  const { prepared, title, href, fileName, onSave, onCopy, children } = props;
+  const [saveNotice, setSaveNotice] = useState("");
   const [sdk, setSdk] = useState<KakaoSdk | null>(null);
   useEffect(() => {
     let active = true;
@@ -33,11 +41,32 @@ export function ShareActions(props: Props) {
       active = false;
     };
   }, []);
+  /**
+   * iPhone 홈 화면 앱은 내려받기 링크를 누르면 사진만 뜬 화면으로 바뀌고 돌아올 버튼이 없다.
+   * 거기서만 iOS 공유 창("이미지 저장"이 있다)을 연다. 공유 창은 누른 순간에 열려야 해서 미리 받아 둔 파일만 쓴다.
+   */
+  async function save(event: MouseEvent) {
+    if (!isIos() || !isStandalone()) {
+      onSave?.();
+      return;
+    }
+    event.preventDefault();
+    if (!prepared.file) {
+      if (prepared.status === "error") prepared.retry();
+      setSaveNotice(SAVE_NOTICE.loading);
+      return;
+    }
+    setSaveNotice("");
+    const outcome = await shareImageFile({ file: prepared.file, title });
+    if (outcome === "none") setSaveNotice(SAVE_NOTICE.failed);
+    if (outcome === "file") onSave?.();
+  }
+
   return (
     <>
       <div className="pcs-tools">
         {href ? (
-          <a className="btn btn-line" href={href} download={fileName} onClick={onSave}>
+          <a className="btn btn-line" href={href} download={fileName} onClick={(event) => void save(event)}>
             <Download size={18} aria-hidden="true" />
             사진 저장
           </a>
@@ -53,6 +82,11 @@ export function ShareActions(props: Props) {
           </button>
         )}
       </div>
+      {saveNotice && (
+        <p className="pcs-notice" role="status">
+          {saveNotice}
+        </p>
+      )}
       {children}
       <div className="pcs-dock">
         {prepared.status === "error" && (

@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLeaveGuard } from "@/components/hoondok";
+import { dismissHandlers } from "@/components/hoondok/dialog-sheet";
 import { Feedback } from "./feedback";
 
 const HELP_ICON = "/hoondok/mascot/owl-help.webp";
@@ -92,6 +94,17 @@ function PageHelp({
 }) {
   const router = useRouter();
   const [fallback, setFallback] = useState<Choice | null>(null);
+  const [hint, setHint] = useState(false);
+  const [screen, setScreen] = useState<"home" | "guide" | "feedback" | null>(null);
+  const [step, setStep] = useState<Choice | null>(null);
+  const [error, setError] = useState(false);
+  const [isWriting, setIsWriting] = useState(false);
+  const guard = useLeaveGuard({
+    isDirty: isWriting,
+    title: "쓰던 의견을 지우고 나갈까요?",
+    body: "아직 보내지 않은 글과 표시한 화면이 사라져요. 되돌릴 수 없어요.",
+    onBack: () => close(),
+  });
   useEffect(() => {
     if (!home || !pending) return;
     let timer: number;
@@ -114,10 +127,6 @@ function PageHelp({
     return () => window.clearTimeout(timer);
   }, [home, pending, setPending]);
 
-  const [hint, setHint] = useState(false);
-  const [screen, setScreen] = useState<"home" | "guide" | "feedback" | null>(null);
-  const [step, setStep] = useState<Choice | null>(null);
-  const [error, setError] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -153,6 +162,8 @@ function PageHelp({
     setError(false);
     if (restore) requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
   }
+  /** 닫기 버튼·Esc·폰의 뒤로 가기 — 쓰던 의견이 있으면 묻는다 */
+  const requestClose = () => guard.requestLeave(() => close());
   function guide(choice: Choice) {
     if (!findButton(choice)) {
       if (!home) {
@@ -206,7 +217,8 @@ function PageHelp({
           ref={dialog}
           aria-labelledby="oh-title"
           data-html2canvas-ignore=""
-          onCancel={() => close()}
+          onCancel={(event) => dismissHandlers(requestClose).onCancel(event)}
+          onClose={(event) => dismissHandlers(requestClose).onClose(event)}
         >
           <header>
             {screen === "home" ? (
@@ -215,11 +227,13 @@ function PageHelp({
               <button
                 type="button"
                 aria-label="뒤로"
-                onClick={() => {
-                  setScreen("home");
-                  setFallback(null);
-                  setError(false);
-                }}
+                onClick={() =>
+                  guard.requestLeave(() => {
+                    setScreen("home");
+                    setFallback(null);
+                    setError(false);
+                  })
+                }
               >
                 <ChevronLeft />
               </button>
@@ -227,7 +241,7 @@ function PageHelp({
             <h2 id="oh-title" tabIndex={-1} ref={heading}>
               {screen === "home" ? "훈독 도우미" : screen === "guide" ? "처음 이용하기" : "질문과 의견"}
             </h2>
-            <button className="oh-close" type="button" aria-label="도우미 닫기" onClick={() => close()}>
+            <button className="oh-close" type="button" aria-label="도우미 닫기" onClick={requestClose}>
               <X />
             </button>
           </header>
@@ -305,10 +319,11 @@ function PageHelp({
               )}
             </div>
           ) : (
-            <Feedback />
+            <Feedback onDirtyChange={setIsWriting} />
           )}
         </dialog>
       )}
+      {guard.confirm}
       {step && (
         <Spotlight
           choice={step}
@@ -352,14 +367,14 @@ function Spotlight({ choice, close, back }: { choice: Choice; close: (restore?: 
         w = panel.offsetWidth;
       const top = r.bottom + 14 + h < innerHeight ? r.bottom + 14 : r.top - h - 14;
       Object.assign(frame.style, {
-        top: r.top + "px",
-        left: r.left + "px",
-        width: r.width + "px",
-        height: r.height + "px",
+        top: `${r.top}px`,
+        left: `${r.left}px`,
+        width: `${r.width}px`,
+        height: `${r.height}px`,
       });
       Object.assign(panel.style, {
-        left: Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + "px",
-        top: Math.max(8, top) + "px",
+        left: `${Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))}px`,
+        top: `${Math.max(8, top)}px`,
       });
     };
     target.scrollIntoView({ block: "center", behavior: "instant" });

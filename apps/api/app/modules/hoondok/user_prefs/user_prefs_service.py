@@ -5,20 +5,19 @@
 """
 
 import uuid
+from typing import Any
+
 from fastapi import HTTPException
+from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
+
+from app.core.common.clock import utcnow
 from app.modules.hoondok.user_prefs.card_photos import (
     CardPhoto,
     CardPhotoInput,
     clean_photo,
 )
-from app.modules.hoondok.user_prefs_models import CardPhotoRow
-from typing import Any
-
-from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
-
-from app.core.common.clock import utcnow
 from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
 from app.modules.hoondok.user_prefs.user_prefs_schemas import (
     CARD_LOOKS_MAX,
@@ -31,7 +30,7 @@ from app.modules.hoondok.user_prefs.user_prefs_schemas import (
     UserPrefs,
     UserPrefsPatch,
 )
-from app.modules.hoondok.user_prefs_models import UserPrefsRow
+from app.modules.hoondok.user_prefs_models import CardPhotoRow, UserPrefsRow
 
 
 def _favorites(raw: object) -> Favorites:
@@ -108,9 +107,7 @@ class UserPrefsService:
         color = current.highlight_color
         is_device = data.source == "device"
         if data.favorites is not None:
-            favorites = (
-                _union(favorites, data.favorites) if is_device else data.favorites
-            )
+            favorites = _union(favorites, data.favorites) if is_device else data.favorites
         if data.card_looks is not None:
             for card_id, look in data.card_looks.items():
                 if is_device and card_id in looks:
@@ -149,7 +146,9 @@ class UserPrefsService:
             raise HTTPException(409, "이미 추가한 사진입니다.")
         row = CardPhotoRow(user_id=user_id, slot=min(free), jpeg=jpeg)
         result = CardPhoto.from_row(row)
-        self.repo.add_photo(row)
+        if not await self.repo.add_photo(row):
+            await self.repo.rollback()
+            raise HTTPException(401, "로그인이 필요합니다")
         try:
             await self.repo.commit()
         except IntegrityError:

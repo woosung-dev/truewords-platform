@@ -8,6 +8,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const WEB_ROOT = path.resolve(__dirname, "../..");
 const PUBLIC_DIR = path.join(WEB_ROOT, "public");
 const HOONDOK_CSS = readFileSync(path.join(WEB_ROOT, "src/app/hoondok.css"), "utf8");
+const SW_SOURCE = readFileSync(path.join(PUBLIC_DIR, "sw.js"), "utf8");
+const GLOBALS_CSS = readFileSync(path.join(WEB_ROOT, "src/app/globals.css"), "utf8");
 const PAPER = HOONDOK_CSS.match(/--paper:\s*(#[0-9a-f]{6})/i)?.[1];
 
 type ManifestIcon = { src: string; sizes: string; type: string; purpose: string };
@@ -86,6 +88,8 @@ describe("훈독 PWA 설치 메타", () => {
     expect(PAPER).toBeDefined();
     expect(manifest.theme_color).toBe(PAPER);
     expect(manifest.background_color).toBe(PAPER);
+    // 문서 바탕(html·body)이 다르면 화면 위아래 끝이 다른 색 띠로 보인다
+    expect(GLOBALS_CSS.match(/--background:\s*(#[0-9a-f]{6});/i)?.[1]).toBe(PAPER);
   });
 
   it("아이콘 파일이 존재하고 PNG 크기가 sizes 와 같다 (192·512 any · 512 maskable · apple 180 · 파비콘 32)", () => {
@@ -220,6 +224,35 @@ describe("훈독 서비스워커 등록 컴포넌트 (Phase 3 D)", () => {
     } finally {
       Reflect.deleteProperty(navigator, "serviceWorker");
       Reflect.deleteProperty(document, "visibilityState");
+    }
+  });
+
+  it("설치한 앱 창만 SW 에 자기를 알린다", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOONDOK_ENABLED", "1");
+    vi.resetModules();
+    const { HoondokServiceWorker, HOONDOK_APP_WINDOW_MESSAGE } = await import("../features/hoondok/service-worker");
+    expect(SW_SOURCE).toContain(`const APP_WINDOW_MESSAGE = "${HOONDOK_APP_WINDOW_MESSAGE}";`);
+    const postMessage = vi.fn();
+    const container = {
+      controller: {},
+      register: vi.fn(async () => ({ active: { postMessage } })),
+      getRegistrations: vi.fn(async () => []),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    Object.defineProperty(navigator, "serviceWorker", { value: container, configurable: true });
+    try {
+      const tab = render(createElement(HoondokServiceWorker));
+      await act(async () => undefined);
+      expect(postMessage).not.toHaveBeenCalled();
+      tab.unmount();
+
+      Object.defineProperty(navigator, "standalone", { value: true, configurable: true });
+      render(createElement(HoondokServiceWorker));
+      await vi.waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: HOONDOK_APP_WINDOW_MESSAGE }));
+    } finally {
+      Reflect.deleteProperty(navigator, "serviceWorker");
+      Reflect.deleteProperty(navigator, "standalone");
     }
   });
 

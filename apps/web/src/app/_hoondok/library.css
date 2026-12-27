@@ -1125,7 +1125,7 @@
       padding-bottom: calc(80px + env(safe-area-inset-bottom));
     }
   }
-  /* 원문 뷰 머리줄 = 뒤로 · 제목 · 검색 · Aa · 읽던 자리(시안 03). Aa·읽던 자리는 원문 화면이 앱바 줄에 포털로 붙인다.
+  /* 원문 뷰 머리줄 = 뒤로 · 제목 · 검색 · Aa · 북마크. Aa·북마크는 원문 화면이 앱바 줄에 포털로 붙인다.
      폰(<768px)에서만 셸의 관리·알림센터·메뉴를 뺀다. 태블릿(768~1023px)은 하단 탭은 숨기지만 셸 아이콘은 둔다
      — 머리줄 폭이 넉넉하고, 탭이 없는 동안 메뉴로 나갈 길이 된다. 1024px 이상은 셸이 이미 앱바에서 그 셋을 숨긴다. 불러오는 중에도 같은 줄이 되게 data-reader 로 건다 */
   @media (max-width: 767.98px) {
@@ -1204,7 +1204,7 @@
     background: var(--hl-3);
   }
 
-  /* 리더 바 : ≥1024px 본문 칸 아래에 붙는 도구줄(결정 59·64, §4.3). 폰·태블릿은 하단 도구 막대(.wd-dock)가 같은 도구(형광펜·노트·AI 요약·목차, AI 요약은 요약이 있는 장만)를 보인다 */
+  /* 리더 바 : ≥1024px 본문 칸 아래에 붙는 도구줄(결정 59·64, §4.3). 폰·태블릿은 하단 도구 막대(.wd-dock)가 같은 도구(노트·AI 요약·목차, AI 요약은 요약이 있는 장만)를 보인다 */
   .reader {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1434,6 +1434,10 @@
     gap: 4px;
     margin-top: 6px;
   }
+  /* 날짜·장소 줄이 진행 막대에 붙지 않게 */
+  .masthead + .src {
+    margin-top: 8px;
+  }
   .wd-parts i {
     flex: 1;
     height: 3px;
@@ -1598,7 +1602,7 @@
     flex: 2 1 0;
   }
 
-  /* 노트 탭 목록 */
+  /* 노트 목록 */
   .rd-notes {
     list-style: none;
     margin: 0;
@@ -1730,6 +1734,14 @@
     margin-top: max(0px, calc(0.7em + var(--rd-pg, 0px)));
   }
   /* 지금 소리 내어 읽는 단락 — 선택(.verse--on, 강조색 선)과 구분되게 은은한 바탕 + 회색 선 */
+  /* 낭독이 읽지 않는 글자(관리자 낭독 제외 항목) — opacity 대신 색으로 흐리게 해 글자 대비를 지킨다 */
+  .verse__skip {
+    color: var(--ink-3);
+  }
+  /* 형광펜 위에서는 한 단계 진하게 — 분홍·초록 칠에서 --ink-3 은 4.5:1 에 못 미친다 */
+  mark.hl .verse__skip {
+    color: var(--ink-2);
+  }
   .verse--speaking .verse__tx {
     background: var(--surface-2);
     box-shadow: inset 3px 0 0 var(--ink-3);
@@ -1828,10 +1840,16 @@
   .tts-next {
     margin-top: 8px;
   }
+  /* 듣는 시간이 다 돼 멈춘 까닭 한 줄. 아래는 .wd-chrome 여백 12px 라 위도 같게 둔다 */
+  .tts-rest {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
 
-  /* ---------- PLAN-HD-011 낭독 목소리 시트 (1안 조용한 목록) ----------
+  /* ---------- PLAN-HD-011 듣기 설정 시트 (1안 조용한 목록) ----------
      시트 껍데기는 sheet.css 의 .sheet/.sheet__panel 이다. 여기서는 좌우 여백을 줄 안쪽으로 옮기고
-     (구분선이 패널 끝까지 닿게) 머리글·목록·속도 세그먼트만 그린다. 카드 테두리·확인 버튼은 없다. */
+     (구분선이 패널 끝까지 닿게) 머리글·목록·듣는 시간·속도 줄만 그린다. 설정 줄은 목소리 줄과 높이·여백이 같다. 카드 테두리·확인 버튼은 없다. */
   .vs .sheet__panel {
     padding: 6px 0 16px;
   }
@@ -1894,29 +1912,28 @@
   .vs__st {
     flex: none;
     width: 24px;
+    margin-right: -2px; /* 아이콘 안쪽 여백만큼 — 아래 버튼 줄과 오른쪽 끝을 맞춘다 */
     display: grid;
-    place-items: center;
+    align-items: center;
+    justify-items: end;
     color: var(--accent);
   }
   .vs__note {
-    margin: 4px var(--gutter) 0;
+    margin: 4px var(--gutter) 12px;
     font-size: var(--fs-xs);
     color: var(--ink-2);
   }
-  .vs__rate {
+  .vs__set {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-top: 4px;
-    padding: 12px var(--gutter) 4px;
+    min-height: 64px;
+    padding: 8px var(--gutter);
     border-top: 1px solid var(--line);
-  }
-  .vs__rate > span {
-    flex: 1;
     font-size: var(--fs-sm);
-    color: var(--ink-2);
   }
   .vs__seg {
+    flex: none;
     display: inline-flex;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
@@ -1936,6 +1953,15 @@
     background: var(--ink);
     color: var(--paper);
     font-weight: 600;
+  }
+  /* 아주 좁은 폰(320px)에서도 시간 네 칸이 이름과 한 줄에 들어간다 */
+  @media (max-width: 359px) {
+    .vs__set {
+      gap: 8px;
+    }
+    .vs__seg button {
+      min-width: 48px;
+    }
   }
 
   /* 트랙 C: 원문 로딩 자리 — 머리글 + 단락 4개 높이. 토큰 색만, 모션 줄이기면 멈춘다 */
@@ -2297,7 +2323,24 @@
     line-clamp: 3;
     overflow: hidden;
   }
-  /* 노트 탭 맨 위 묵상 답 — 책 종이 바탕으로 형광펜 노트와 나눈다. 질문(작게) · 답(본문 글꼴) · 날짜와 요약 제목 */
+  .rd-notes-tip {
+    margin: 20px 0 0;
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    color: var(--ink-2);
+    word-break: keep-all;
+  }
+  .rd-notes__quote--2 {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .sheet .rd-notes-sect:first-of-type {
+    margin-top: 12px;
+  }
+  .rd-notes-sect + .rd-notes-sect {
+    margin-top: 24px;
+  }
+  /* 노트 맨 위 묵상 답 — 책 종이 바탕으로 형광펜 노트와 나눈다. 질문(작게) · 답(본문 글꼴) · 날짜와 요약 제목 */
   .rd-med {
     margin-bottom: 20px;
   }
@@ -2398,7 +2441,7 @@
 }
 
 /* ---------- 원문 뷰 읽기 크롬 · 하단 도구 막대 · 구간 끝 ----------
-   폰·태블릿: 세그먼트+듣기 바(.wd-chrome)는 앱바 아래에 붙고, 내리면 앱바 뒤로 접혔다가 올리면 돌아온다.
+   폰·태블릿: 듣기 바(.wd-chrome)는 앱바 아래에 붙고, 내리면 앱바 뒤로 접혔다가 올리면 돌아온다.
    하단 도구 막대(.wd-dock)는 같은 신호로 화면 아래로 가라앉는다. 듣는 중이면 접히지 않고 미니 플레이어를 함께 둔다.
    상태는 section.words 의 data-chrome · data-stuck (use-reading-chrome) 이다. 접힐 때 180~220ms ease-in,
    나타날 때 260ms ease-out. 동작 줄이기에서는 hoondok.css 포괄 규칙이 모션을 끈다.

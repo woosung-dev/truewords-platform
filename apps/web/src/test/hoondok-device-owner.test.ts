@@ -1,5 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { markKeepIntent, writeGuestDraft } from "@/features/hoondok/meditate/guest-draft";
+import { freshProgress } from "@/features/hoondok/meditate/progress";
 import { claimDeviceForUser } from "@/features/identity/device-owner";
 
 const USER_A = "11111111-1111-4111-8111-111111111111";
@@ -22,6 +24,7 @@ describe("기기 기록 소유자", () => {
     localStorage.clear();
     sessionStorage.clear();
   });
+  afterEach(() => vi.useRealTimers());
 
   it("다른 계정이 로그인하면 앞 계정의 질문·이어 읽기·최근 검색을 지운다", () => {
     seedDeviceRecords();
@@ -89,6 +92,31 @@ describe("기기 기록 소유자", () => {
     claimDeviceForUser(USER_A, false);
 
     expect(sessionStorage.getItem("hoondok:guest:meditate")).toBe("{}");
+  });
+
+  it("'간직하기'로 시작한 로그인이면 그날 훈독 화면에 적은 오늘의 한 줄도 남기고, 다른 날·다른 화면의 글은 지운다", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-15T09:00:00+09:00") });
+    seedGuestTab();
+    sessionStorage.setItem("hoondok:guest:note:2026-12-14", "어제 적은 한 줄");
+    writeGuestDraft({ id: "content-1", open_date: "2026-12-15" }, { ...freshProgress(), finished: true });
+    markKeepIntent();
+
+    claimDeviceForUser(USER_A, false);
+
+    expect(sessionStorage.getItem("hoondok:guest:note:2026-12-15")).toBe("오늘의 한 줄");
+    expect(sessionStorage.getItem("hoondok:guest:note:2026-12-14")).toBeNull();
+    expect(sessionStorage.getItem("hoondok:guest:pray")).toBeNull();
+  });
+
+  it("'간직하기'를 누른 훈독이 어제 것이면 그날 한 줄은 넘기지 않는다", () => {
+    vi.useFakeTimers({ now: new Date("2026-12-16T09:00:00+09:00") });
+    seedGuestTab();
+    writeGuestDraft({ id: "content-1", open_date: "2026-12-15" }, { ...freshProgress(), finished: true });
+    markKeepIntent();
+
+    claimDeviceForUser(USER_A, false);
+
+    expect(sessionStorage.getItem("hoondok:guest:note:2026-12-15")).toBeNull();
   });
 
   it("앞 계정이 쓰던 기기에서 가입하면 앞 계정 기록을 지운다", () => {

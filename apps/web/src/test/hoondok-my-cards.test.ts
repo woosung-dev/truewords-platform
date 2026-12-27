@@ -5,7 +5,7 @@ import { mergeCollectionItems } from "@/features/hoondok/cards/collections";
 import { meditationShareText, shouldAutoKeep } from "@/features/hoondok/meditate/card-keep";
 
 describe("모음 상세 섞기", () => {
-  it("책갈피와 훈독 카드를 담은 때 최근 순으로 섞고, 훈독 카드 목록이 없으면 책갈피만 쓴다", () => {
+  it("말씀 카드와 훈독 카드를 담은 때 최근 순으로 섞고, 훈독 카드 목록이 없으면 말씀 카드만 쓴다", () => {
     const bookmark = (id: string, added_at: string) =>
       ({ kind: "bookmark", added_at, card: { id } }) as unknown as CollectionCardItem;
     const meditation = (id: string, added_at: string) =>

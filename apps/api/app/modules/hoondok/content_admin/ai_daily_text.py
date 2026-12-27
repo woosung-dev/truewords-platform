@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from app.modules.hoondok.content_admin.evidence_text import evidence_paragraphs, join_chunks
+from app.modules.hoondok.content_admin.source_chunks import TAIL_CHUNKS
 
 # 번호가 붙은 말씀 문단(소제목 제외). LLM 입력과 인용 검증은 이것만 쓴다.
 NUMBERED = re.compile(r"^\d{1,3} ")
@@ -37,6 +38,19 @@ def chapter_range(sections, entry: dict) -> tuple[int, int] | None:
         elif section.level == 2 and pyeon and norm(section.title) == norm(entry["jang_title"]):
             return section.start_chunk_index, section.end_chunk_index
     return pyeon
+
+
+def jeol_window(sections, entry: dict, rows: tuple[dict, ...]) -> tuple[int, int, tuple[int, str] | None] | None:
+    """절 원문을 뽑으려고 읽을 청크 [lo, hi] 와 다음 절 제목(마지막 절이면 None). 장 구간을 못 찾으면 None.
+
+    rows 는 entry 가 든 경전 목차 전체(목차 순)다. 장 구간 한 칸 앞부터 꼬리 청크까지 읽는다."""
+    span = chapter_range(sections, entry)
+    if span is None:
+        return None
+    position = rows.index(entry)
+    following = rows[position + 1] if position + 1 < len(rows) else None
+    next_heading = (following["jeol_no"], following["jeol_title"]) if following else None
+    return max(span[0] - 1, 0), span[1] + TAIL_CHUNKS - 1, next_heading
 
 
 def heading_pattern(jeol_no: int, jeol_title: str) -> re.Pattern[str]:
@@ -82,9 +96,7 @@ def extract_jeol(
     return paragraphs if numbers == list(range(start, end + 1)) else None
 
 
-def start_chunk(
-    chunks: list[str], jeol_no: int, jeol_title: str, paragraph: str
-) -> int | None:
+def start_chunk(chunks: list[str], jeol_no: int, jeol_title: str, paragraph: str) -> int | None:
     """paragraph(번호 말씀 하나)의 앞부분이 처음 나오는 청크 순번. 절 제목 뒤부터만 찾는다 — 말씀 번호가 절마다
     다시 1부터라 앞 절의 같은 번호 말씀을 잡지 않게. 청크는 겹치므로 공백을 뺀 앞 30자로 찾는다. 못 찾으면 None."""
     head = "".join(paragraph.split())[:30]
@@ -95,11 +107,7 @@ def start_chunk(
             continue
         texts = [text[found.end() :], *chunks[begin + 1 :]]
         return next(
-            (
-                begin + i
-                for i, t in enumerate(texts)
-                if head and head in "".join(t.split())
-            ),
+            (begin + i for i, t in enumerate(texts) if head and head in "".join(t.split())),
             None,
         )
     return None
@@ -111,13 +119,7 @@ def numbered(paragraphs: list[str]) -> list[str]:
 
 def normalize_quote(text: str) -> str:
     """공백을 지우고 굽은 따옴표를 곧은 따옴표로 맞춘다."""
-    return (
-        re.sub(r"\s+", "", text)
-        .replace("‘", "'")
-        .replace("’", "'")
-        .replace("“", '"')
-        .replace("”", '"')
-    )
+    return re.sub(r"\s+", "", text).replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
 
 
 def quote_matches(sentence: str, paragraphs: list[str]) -> bool:

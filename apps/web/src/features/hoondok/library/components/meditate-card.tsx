@@ -10,10 +10,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { SummaryDetail, SummaryPublicImage } from "@truewords/api-client-ts/types";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { type SyntheticEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type SyntheticEvent, useEffect, useId, useRef, useState } from "react";
 import { openDialog } from "@/components/hoondok/dialog-sheet";
 import { RecordLoginSheet } from "@/features/hoondok/components/record-login-sheet";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { MEDITATE_MAX, useMeditateNotes } from "../../note/use-meditate-notes";
 import { aiSummaryKey } from "../../query-keys";
 import { AI_NOTICE } from "../../summaries/ai-notice";
@@ -45,20 +46,6 @@ export function meditateQuestions(detail: SummaryDetail | undefined): string[] {
 export function meditatePicture(detail: SummaryDetail | undefined): SummaryPublicImage | null {
   const images = detail?.images ?? [];
   return images.find((image) => image.kind === "scene") ?? images[0] ?? null;
-}
-
-function subscribeWide(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-function useWide(): boolean {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches,
-    () => false,
-  );
 }
 
 function Picture({ image }: { image: SummaryPublicImage | null }) {
@@ -103,6 +90,7 @@ export function MeditateCard({
   scope,
   drafts,
   onDraft,
+  leave,
   onClose,
   onOpenSummary,
 }: {
@@ -113,7 +101,9 @@ export function MeditateCard({
   sectionPosition: number | null;
   /** 아직 저장하지 않은 답(원문 화면이 들고 있다) */
   drafts: Readonly<Record<string, string>>;
-  onDraft: (key: string, text: string | null) => void;
+  onDraft: (key: string, text: string | null, saved?: string) => void;
+  /** 이 화면 가드의 leave — 로그인하러 떠날 때 거친다 */
+  leave: (go: () => void) => void;
   /** 문구용 — "이 장을 마치며"·"이 절을 마치며" */
   scope: "장" | "절";
   /** 원문으로 돌아간다(읽던 자리 그대로) */
@@ -125,7 +115,7 @@ export function MeditateCard({
   const openerRef = useRef<Element | null>(null);
   const titleId = useId();
   const descId = useId();
-  const isWide = useWide();
+  const isWide = useMediaQuery(WIDE);
   const summary = useMeditateSummary(summaryId);
   const detail = summary.data;
   const questions = meditateQuestions(detail);
@@ -231,6 +221,7 @@ export function MeditateCard({
                     labelId={questionId}
                     drafts={drafts}
                     onDraft={onDraft}
+                    leave={leave}
                   />
                 </>
               )}
@@ -286,6 +277,7 @@ export function MeditateWrite({
   labelId,
   drafts,
   onDraft,
+  leave,
 }: {
   summaryId: string;
   volume: string;
@@ -294,7 +286,8 @@ export function MeditateWrite({
   question: string;
   labelId: string;
   drafts: Readonly<Record<string, string>>;
-  onDraft: (key: string, text: string | null) => void;
+  onDraft: (key: string, text: string | null, saved?: string) => void;
+  leave: (go: () => void) => void;
 }) {
   const { user, isLoading } = useCurrentUser();
   const userId = user?.id ?? null;
@@ -311,7 +304,7 @@ export function MeditateWrite({
 
   function change(value: string) {
     // jsdom·붙여넣기 등 maxLength 가 막지 못한 글도 500자에서 자른다
-    onDraft(draftKey, value.slice(0, MEDITATE_MAX));
+    onDraft(draftKey, value.slice(0, MEDITATE_MAX), saved);
     if (state !== "idle") setState("idle");
   }
   function askLogin() {
@@ -319,28 +312,28 @@ export function MeditateWrite({
   }
   function submit() {
     if (!userId) return askLogin();
-    save.mutate(
-      {
+    // 응답 전에 카드를 닫거나 다음 질문으로 넘어가도 적던 글을 치우게 promise 로 받는다(mutate 의 콜백은 칸이 사라지면 불리지 않는다)
+    save
+      .mutateAsync({
         summary_id: summaryId,
         question_index: questionIndex,
         question: question.slice(0, QUESTION_MAX),
         volume,
         section_position: sectionPosition,
         text,
-      },
-      {
-        onSuccess: ({ note }) => {
-          onDraft(draftKey, null);
+      })
+      .then(
+        ({ note }) => {
+          onDraft(draftKey, null, text.trim());
           setState(note ? "idle" : "deleted");
         },
-        onError: (error) => {
+        (error: unknown) => {
           if (error instanceof ApiError && error.status === 401) {
             setState("expired");
             askLogin();
           } else setState("failed");
         },
-      },
-    );
+      );
   }
 
   const meta =
@@ -406,6 +399,7 @@ export function MeditateWrite({
           skipLabel="다음에 할게요"
           // 로그인하러 떠나며 적던 글을 이 탭에 맡긴다 — 돌아온 화면이 되읽는다(저장은 다시 눌러야 한다)
           onRecord={() => stashMeditateDrafts(drafts)}
+          leave={leave}
           onSkip={() => {}}
           onClose={() => setReturnTo(null)}
         />

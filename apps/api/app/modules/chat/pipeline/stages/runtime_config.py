@@ -12,6 +12,7 @@ class RuntimeConfigStage:
     """ChatbotService.build_runtime_config 결과를 ctx.runtime_config 에 저장.
 
     None 반환 시 default_config 로 fallback (chatbot_id=None 또는 미존재 처리).
+    캐시 키를 만들 때 이미 읽었으면 그대로 쓴다.
     """
 
     def __init__(
@@ -25,9 +26,9 @@ class RuntimeConfigStage:
 
     async def execute(self, ctx: ChatContext) -> ChatContext:
         check_precondition(self.__class__.__name__, ctx)
-        ctx.runtime_config = (
-            await self.chatbot_service.build_runtime_config(ctx.request.chatbot_id)
-            or self.default_config
-        )
+        if ctx.runtime_config is None:
+            ctx.runtime_config = (
+                await self.chatbot_service.build_runtime_config(ctx.request.chatbot_id) or self.default_config
+            )
         ctx.pipeline_state = PipelineState.RUNTIME_RESOLVED
         return ctx

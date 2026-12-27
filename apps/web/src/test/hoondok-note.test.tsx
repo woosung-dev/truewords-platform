@@ -6,8 +6,8 @@ import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TodayNote } from "@/features/hoondok/note/components/today-note";
-import { flushNotes, readNoteOutbox } from "@/features/hoondok/note/note-sync";
-import { NOTE_MAX, readNote, subscribeNote, writeNote } from "@/features/hoondok/note/storage";
+import { flushNotes, readNoteOutbox, savePrayNote } from "@/features/hoondok/note/note-sync";
+import { NOTE_MAX, readAllNotes, subscribeNote, writeNote } from "@/features/hoondok/note/storage";
 import { NOTE_KEY as PRAY_KEY } from "@/features/hoondok/personal/storage";
 
 const api = vi.hoisted(() => ({ saveDaily: vi.fn(), list: vi.fn(), addPray: vi.fn(), remove: vi.fn() }));
@@ -51,16 +51,15 @@ describe("note/storage (예전 기기 값)", () => {
   it("KST 날짜 키에 저장하고 200자에서 자르며 빈 값은 키를 지운다", () => {
     writeNote(DATE, "오늘은 감사로 시작하기");
     expect(localStorage.getItem(KEY)).toBe("오늘은 감사로 시작하기");
-    expect(readNote(DATE)).toBe("오늘은 감사로 시작하기");
-    // 날짜가 바뀌면 다른 키라 빈 칸이다 (자정 전환)
-    expect(readNote("2026-09-21")).toBe("");
+    // 저장한 날짜 하나만 있다 — 다른 날짜는 다른 키다
+    expect(readAllNotes()).toEqual([{ date: DATE, text: "오늘은 감사로 시작하기" }]);
 
     writeNote(DATE, "가".repeat(NOTE_MAX + 10));
     expect(localStorage.getItem(KEY)).toHaveLength(NOTE_MAX);
 
     // 밖에서 길이가 깨진 값이 들어와도 읽을 때 잘라 준다
     localStorage.setItem(KEY, "나".repeat(NOTE_MAX + 10));
-    expect(readNote(DATE)).toHaveLength(NOTE_MAX);
+    expect(readAllNotes()[0]?.text).toHaveLength(NOTE_MAX);
 
     writeNote(DATE, "");
     expect(localStorage.getItem(KEY)).toBeNull();
@@ -81,7 +80,7 @@ describe("TodayNote (비로그인 탭 임시본)", () => {
   it("입력 후 300ms 가 지나야 탭에 저장되고, 저장됨 안내는 1.5초 뒤 사라진다 — 서버·기기 저장소에는 쓰지 않는다", () => {
     vi.useFakeTimers();
     render(wrap(<TodayNote readingDate={DATE} />));
-    expect(screen.getByText("로그인하면 계정에 남아요")).toBeInTheDocument();
+    expect(screen.getByText("‘간직하기’로 로그인하면 계정에 남아요")).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "오늘은 감사" } });
     act(() => {
@@ -223,5 +222,19 @@ describe("note-sync — 로그인하면 계정으로 넘기기", () => {
     const [first, second] = api.addPray.mock.calls.map(([body]) => body);
     expect(first).toEqual(second);
     expect(first).toMatchObject({ note_date: DATE, card_id: null, text: "먼저 듣기" });
+  });
+
+  it("마음 한 장 한 줄을 고쳐 다시 남기면 새 글을 보낸 뒤 앞 글을 지우고, 지우다 끊기면 다음에 다시 지운다", async () => {
+    const [before, after] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
+    api.remove.mockReset().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValue(undefined);
+    const note = { note_date: DATE, card_id: null };
+    await savePrayNote(USER.id, { ...note, id: before, text: "먼저 듣기" });
+
+    expect(await savePrayNote(USER.id, { ...note, id: after, text: "끝까지 듣기", replaces: before })).toBe("retry");
+    expect(await flushNotes(USER.id)).toBe(1);
+    expect(api.remove.mock.calls).toEqual([[before], [before]]);
+    // 서버 본문에는 replaces 를 싣지 않는다
+    expect(api.addPray).toHaveBeenLastCalledWith({ ...note, id: after, text: "끝까지 듣기" });
+    expect(await flushNotes(USER.id)).toBe(0);
   });
 });

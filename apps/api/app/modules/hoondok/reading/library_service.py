@@ -1,16 +1,30 @@
-"""말씀 서고 3계층·읽기 기록 (API-HD-023~028·053). 권리 게이트는 API-HD-016 과 같은 기준을 쓴다."""
+"""말씀 서고 3계층·읽기 기록 (API-HD-023~028·053·155). 권리 게이트는 API-HD-016 과 같은 기준을 쓴다."""
 
 import uuid
 from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.exc import IntegrityError
+
+from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.modules.admin.service import AdminService
-from app.core.common.clock import utcnow
-from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.media import read_image
+from app.modules.hoondok.models import (
+    ContentRight,
+    PassageHighlight,
+    PassageMark,
+    SeriesCover,
+    VolumeSection,
+)
+from app.modules.hoondok.reading.library_repository import BOOKMARK_KIND, LibraryRepository
 from app.modules.hoondok.reading.library_schemas import (
+    BookmarkInput,
+    BookmarkItem,
+    BookmarksResponse,
     BulkRightsInput,
     BulkRightsResponse,
     HighlightInput,
@@ -28,8 +42,6 @@ from app.modules.hoondok.reading.library_schemas import (
     SeriesVolume,
 )
 from app.modules.hoondok.reading.library_series import series_title, volume_label, volume_sort_key
-from app.modules.hoondok.media import read_image
-from app.modules.hoondok.models import ContentRight, PassageHighlight, SeriesCover
 from app.modules.qdrant import RawQdrantClient
 
 DEFAULT_GRADE = "R"
@@ -62,9 +74,7 @@ def majority_grade(grades: list[str]) -> str:
 
 
 class LibraryService:
-    def __init__(
-        self, repo: LibraryRepository, client: RawQdrantClient, media_dir: str | Path | None = None
-    ) -> None:
+    def __init__(self, repo: LibraryRepository, client: RawQdrantClient, media_dir: str | Path | None = None) -> None:
         self.repo = repo
         # 표시 목록의 발췌(API-HD-026 `excerpt=true`)만 Qdrant 를 읽는다.
         self.client = client
@@ -87,17 +97,15 @@ class LibraryService:
 
     async def _readable(self, volume: str) -> ContentRight:
         """원문(full_text)이 열린 권만 통과. 아니면 존재 자체를 알리지 않는 404."""
-        for right in await self._rights():
-            if right.volume == volume and right.allows_full_text:
-                return right
-        raise NotFoundError("원문을 찾을 수 없습니다")
+        right = await self.repo.right_for(volume)
+        if right is None or not right.allows_full_text:
+            raise NotFoundError("원문을 찾을 수 없습니다")
+        return right
 
     # --- API-HD-023 시리즈 상세 ---------------------------------------------
 
     async def series_detail(self, series: str) -> SeriesDetailResponse:
-        rights = [
-            r for r in await self._rights() if r.book_series == series and self._is_visible(r)
-        ]
+        rights = [r for r in await self._rights() if r.book_series == series and self._is_visible(r)]
         if not rights:
             raise NotFoundError("저작물을 찾을 수 없습니다")
         counts = await self.repo.section_counts([r.volume for r in rights])
@@ -143,9 +151,7 @@ class LibraryService:
     # --- API-HD-025 이어 읽기 ------------------------------------------------
 
     @staticmethod
-    def _label_of(
-        volume: str, rights: dict[str, ContentRight]
-    ) -> tuple[str, str | None, str]:
+    def _label_of(volume: str, rights: dict[str, ContentRight]) -> tuple[str, str | None, str]:
         """표시용 (work_title, series, label). 권리가 사라진 권도 목록에서는 볼륨 키로 보여 준다.
 
         원장은 목록 진입점에서 1회만 읽어 dict 로 넘긴다 — 행마다 전량 재조회하면 N+1 이다.
@@ -183,27 +189,28 @@ class LibraryService:
             )
         return ReadingPositionsResponse(items=items)
 
-    async def save_position(
-        self, user_id: uuid.UUID, volume: str, chunk_index: int
-    ) -> ReadingPositionItem:
+    async def save_position(self, user_id: uuid.UUID, volume: str, chunk_index: int) -> ReadingPositionItem:
         right = await self._readable(volume)
-        row = await self.repo.upsert_position(user_id, volume, chunk_index)
-        series = right.book_series or None
+        # 저장이 롤백되면 right 가 만료된다 — 쓸 값을 먼저 꺼내 둔다
+        work_title, series = right.work_title, right.book_series or None
+        try:
+            row = await self.repo.upsert_position(user_id, volume, chunk_index)
+        except IntegrityError:
+            # 같은 권의 첫 위치를 동시에 저장한 경우, 다시 하면 있는 행을 고친다
+            row = await self.repo.upsert_position(user_id, volume, chunk_index)
         return ReadingPositionItem(
             volume=row.volume,
             chunk_index=row.chunk_index,
             updated_at=row.updated_at,
-            work_title=right.work_title,
+            work_title=work_title,
             series=series,
-            label=volume_label(volume, series or "", right.work_title),
+            label=volume_label(volume, series or "", work_title),
         )
 
     # --- API-HD-053 구절 형광펜 ----------------------------------------------
 
     @staticmethod
-    def _highlight_item(
-        row: PassageHighlight, work_title: str, label: str, readable: bool
-    ) -> HighlightItem:
+    def _highlight_item(row: PassageHighlight, work_title: str, label: str, readable: bool) -> HighlightItem:
         return HighlightItem(
             id=str(row.id),
             volume=row.volume,
@@ -222,9 +229,7 @@ class LibraryService:
             readable=readable,
         )
 
-    async def list_highlights(
-        self, user_id: uuid.UUID, volume: str | None, limit: int
-    ) -> HighlightsResponse:
+    async def list_highlights(self, user_id: uuid.UUID, volume: str | None, limit: int) -> HighlightsResponse:
         """권리가 닫힌 권의 형광펜도 목록에서 빼지 않는다(원문 뷰 동작 유지) — `readable` 만 false 로 알린다."""
         rows = await self.repo.list_highlights(user_id, volume, limit)
         rights = await self._rights_by_volume()
@@ -274,12 +279,76 @@ class LibraryService:
         row = await self.repo.save_highlight(row)
         rights = await self._rights_by_volume()
         work_title, _series, label = self._label_of(row.volume, rights)
-        return self._highlight_item(
-            row, work_title, label, self._is_full_text(rights.get(row.volume))
-        )
+        return self._highlight_item(row, work_title, label, self._is_full_text(rights.get(row.volume)))
 
     async def delete_highlight(self, user_id: uuid.UUID, highlight_id: uuid.UUID) -> None:
         await self.repo.delete_highlight(user_id, highlight_id)
+
+    # --- API-HD-155 북마크 ---------------------------------------------------
+
+    @staticmethod
+    def _bookmark_item(
+        row: PassageMark, work_title: str, label: str, readable: bool, section_title: str | None
+    ) -> BookmarkItem:
+        """원문이 닫힌 권은 본문 앞부분과 장 제목을 내보내지 않는다."""
+        return BookmarkItem(
+            id=str(row.id),
+            volume=row.volume,
+            chunk_id=row.chunk_id,
+            chunk_index=row.chunk_index,
+            excerpt=row.excerpt if readable else None,
+            section_title=section_title if readable else None,
+            created_at=row.created_at,
+            work_title=work_title,
+            label=label,
+            readable=readable,
+        )
+
+    async def list_bookmarks(self, user_id: uuid.UUID, volume: str | None, limit: int) -> BookmarksResponse:
+        rows = await self.repo.list_bookmarks(user_id, volume, limit)
+        rights = await self._rights_by_volume()
+        sections: dict[str, list[VolumeSection]] = {}
+        for section in await self.repo.sections_of(sorted({row.volume for row in rows})):
+            sections.setdefault(section.volume, []).append(section)
+        items = []
+        for row in rows:
+            work_title, _series, label = self._label_of(row.volume, rights)
+            # 편·장·절이 겹치면 가장 좁은 칸(get_section_at 과 같은 규칙)
+            holding = [
+                s for s in sections.get(row.volume, []) if s.start_chunk_index <= row.chunk_index <= s.end_chunk_index
+            ]
+            narrowest = max(holding, key=lambda s: (s.level, s.position), default=None)
+            items.append(
+                self._bookmark_item(
+                    row,
+                    work_title,
+                    label,
+                    self._is_full_text(rights.get(row.volume)),
+                    narrowest.title if narrowest else None,
+                )
+            )
+        return BookmarksResponse(items=items)
+
+    async def add_bookmark(self, user_id: uuid.UUID, data: BookmarkInput) -> BookmarkItem:
+        right = await self._readable(data.volume)
+        # 저장이 롤백되면 right 가 만료된다 — 쓸 값을 먼저 꺼내 둔다
+        work_title, book_series = right.work_title, right.book_series or ""
+        row = await self.repo.add_bookmark(
+            PassageMark(
+                user_id=user_id,
+                volume=data.volume,
+                chunk_id=data.chunk_id,
+                chunk_index=data.chunk_index,
+                kind=BOOKMARK_KIND,
+                excerpt=data.excerpt.strip() or None,
+            )
+        )
+        section = await self.repo.get_section_at(row.volume, row.chunk_index)
+        label = volume_label(row.volume, book_series, work_title)
+        return self._bookmark_item(row, work_title, label, True, section.title if section else None)
+
+    async def delete_bookmark(self, user_id: uuid.UUID, bookmark_id: uuid.UUID) -> None:
+        await self.repo.delete_bookmark(user_id, bookmark_id)
 
     # --- API-HD-027·028 admin ------------------------------------------------
 
@@ -318,7 +387,9 @@ class LibraryService:
         items.sort(key=lambda i: i.title)
         return SeriesSummaryResponse(items=items)
 
-    async def bulk_update_with_audit(self, data: BulkRightsInput, audit: AdminService, actor_id: uuid.UUID) -> BulkRightsResponse:
+    async def bulk_update_with_audit(
+        self, data: BulkRightsInput, audit: AdminService, actor_id: uuid.UUID
+    ) -> BulkRightsResponse:
         result, target_id = await self.bulk_update(data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,
@@ -333,9 +404,7 @@ class LibraryService:
 
     async def cover_file(self, series: str, *, admin: bool = False) -> tuple[Path, str]:
         """공개 요청은 서고에 보이는 시리즈(허용 권 1건 이상)의 표지만 준다."""
-        if not admin and not any(
-            r.book_series == series and self._is_visible(r) for r in await self._rights()
-        ):
+        if not admin and not any(r.book_series == series and self._is_visible(r) for r in await self._rights()):
             raise NotFoundError(COVER_NOT_FOUND)
         cover = await self.repo.get_cover(series)
         if cover is None:
@@ -343,6 +412,7 @@ class LibraryService:
         path = self.media_dir / cover.image_filename
         if not path.is_file():
             raise NotFoundError(COVER_NOT_FOUND)
+        await self.repo.release()
         return path, cover.image_mime
 
     async def _series_anchor(self, series: str) -> uuid.UUID:
@@ -364,7 +434,7 @@ class LibraryService:
         새 파일을 먼저 쓰고 레코드 flush 뒤 감사 기록이 커밋한다. 실패하면 새 파일을 지우고, 성공하면 옛 파일을 지운다.
         """
         target_id = await self._series_anchor(series)
-        mime, ext, width, height = read_image(blob)
+        mime, ext, width, height = await run_in_threadpool(read_image, blob)
         self.media_dir.mkdir(parents=True, exist_ok=True)
         name = f"{uuid.uuid4()}.{ext}"
         (self.media_dir / name).write_bytes(blob)
@@ -389,9 +459,7 @@ class LibraryService:
         self._unlink(old)
         return SeriesCoverResponse(series=series, cover_url=cover_url(cover, admin=True))
 
-    async def delete_cover(
-        self, series: str, audit: AdminService, actor_id: uuid.UUID
-    ) -> SeriesCoverResponse:
+    async def delete_cover(self, series: str, audit: AdminService, actor_id: uuid.UUID) -> SeriesCoverResponse:
         """표지를 지우면 화면은 글자 표지로 돌아간다. 표지가 없어도 같은 응답(멱등)."""
         target_id = await self._series_anchor(series)
         cover = await self.repo.get_cover(series)

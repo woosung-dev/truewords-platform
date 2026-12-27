@@ -157,6 +157,18 @@ function AlertsPanel() {
 function SignedInAlerts() {
   const push = usePushNotifications();
 
+  // 설정 카드(ReadNotificationCard)와 같은 안내
+  if (push.support === "ready" && push.isPrefsSettled && !push.isPrefsReady) {
+    return (
+      <p className="st-note" role="alert">
+        알림 설정을 불러오지 못했어요.{" "}
+        <button className="ra-hint" type="button" onClick={push.retryPrefs}>
+          다시 시도
+        </button>
+      </p>
+    );
+  }
+
   // 설정 판정 전, 또는 켤 수 있는데 서버 수신 설정을 아직 못 읽었으면 "꺼짐" 이라 단정하지 않는다
   if (push.support === null || (push.support === "ready" && !push.isPrefsReady)) {
     return <span className="skeleton ac-skel--hero" role="status" aria-busy="true" aria-label="불러오는 중" />;

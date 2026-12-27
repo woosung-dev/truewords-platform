@@ -45,6 +45,7 @@ async def refresh_interest(
     targets = await repo.list_interest_targets()
     if not targets or not interest_due(max((t[3] for t in targets if t[3]), default=None), today):
         return
+    await repo.release()
     try:
         embeddings = {qid: emb or await embed(question) for qid, question, emb, _ in targets}
         since_ts = time.time() - INTEREST_WINDOW_DAYS * 86400
@@ -52,6 +53,4 @@ async def refresh_interest(
     except Exception as exc:
         logger.warning("public_question.interest_refresh_failed", extra={"error": repr(exc)})
         return
-    await repo.save_interest(
-        {qid: (emb, n) for (qid, emb), n in zip(embeddings.items(), counts, strict=True)}, today
-    )
+    await repo.save_interest({qid: (emb, n) for (qid, emb), n in zip(embeddings.items(), counts, strict=True)}, today)

@@ -12,7 +12,7 @@ import { useEffect } from "react";
 import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
 import { publicQuestionKey } from "../../query-keys";
 import { useBookmarkToggle } from "../bookmarks";
-import { askFullDate, sourceLabel } from "../format";
+import { askFullDate, renumberCitations, sourceLabel } from "../format";
 import { answerModeInfo } from "../modes";
 import { publicQuestionsAPI } from "../public-api";
 import { BookmarkButton } from "./bookmark-button";
@@ -138,7 +138,7 @@ export function AskPublic({ id }: { id: string }) {
             <Sparkles size={14} aria-hidden="true" />
             AI 설명 · 공식 해설 아님
           </div>
-          <AnswerMarkdown answer={question.answer_md} />
+          <AnswerMarkdown answer={renumberCitations(question.answer_md, question.sources)} />
         </div>
       </div>
 

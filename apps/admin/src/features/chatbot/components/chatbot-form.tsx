@@ -9,6 +9,7 @@
 
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { Label } from "@/components/ui/label";
 import SearchModeSelector from "@/features/chatbot/components/search-mode-selector";
 import SearchTierEditor from "@/features/chatbot/components/search-tier-editor";
 import WeightedSourceEditor from "@/features/chatbot/components/weighted-source-editor";
-import type { SearchTier, WeightedSource } from "@/features/chatbot/types";
+import type { SearchTier, SearchTiersConfig, WeightedSource } from "@/features/chatbot/types";
 
 export type ChatbotFormMode = "create" | "edit";
 
@@ -39,15 +40,24 @@ export interface ChatbotFormValues {
     query_rewrite_enabled: boolean;
     // 봇별 멀티턴(대화 이력) 토글. 기본 true.
     multiturn_enabled: boolean;
+    // 고민이 섞이지 않은 질문에 《참부모론 해설》 문단을 근거로 더한다. 기본 false.
+    doctrine_slot_enabled: boolean;
+    // 비중 검색 전용. 소스마다 20개까지만 남기고 뜻·낱말 등수를 합친 점수(× 비중)로 줄 세운다. 기본 false.
+    equal_slots_enabled: boolean;
     // 레드팀 시연 — RAG-only 대조군 봇. true 면 시스템 프롬프트 전부 우회.
     raw_rag_only: boolean;
   };
 }
 
+// 검색 설정은 API 응답 그대로 받는다. 빠진 키는 buildInitial 이 기본값으로 채운다.
+type ChatbotFormInitialValues = Partial<Omit<ChatbotFormValues, "search_tiers">> & {
+  search_tiers?: SearchTiersConfig;
+};
+
 export interface ChatbotFormProps {
   mode: ChatbotFormMode;
   duplicateId?: string;
-  initialValues?: Partial<ChatbotFormValues>;
+  initialValues?: ChatbotFormInitialValues;
   onSubmit: (values: ChatbotFormValues) => Promise<unknown> | undefined;
   isSubmitting: boolean;
   submitLabel: string;
@@ -67,10 +77,12 @@ export const SEARCH_TIERS_DEFAULTS = {
   dictionary_enabled: false,
   query_rewrite_enabled: false,
   multiturn_enabled: true,
+  doctrine_slot_enabled: false,
+  equal_slots_enabled: false,
   raw_rag_only: false,
 } as const;
 
-function buildInitial(initial?: Partial<ChatbotFormValues>): ChatbotFormValues {
+function buildInitial(initial?: ChatbotFormInitialValues): ChatbotFormValues {
   return {
     chatbot_id: initial?.chatbot_id ?? "",
     display_name: initial?.display_name ?? "",
@@ -88,6 +100,9 @@ function buildInitial(initial?: Partial<ChatbotFormValues>): ChatbotFormValues {
       query_rewrite_enabled:
         initial?.search_tiers?.query_rewrite_enabled ?? SEARCH_TIERS_DEFAULTS.query_rewrite_enabled,
       multiturn_enabled: initial?.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
+      doctrine_slot_enabled:
+        initial?.search_tiers?.doctrine_slot_enabled ?? SEARCH_TIERS_DEFAULTS.doctrine_slot_enabled,
+      equal_slots_enabled: initial?.search_tiers?.equal_slots_enabled ?? SEARCH_TIERS_DEFAULTS.equal_slots_enabled,
       raw_rag_only: initial?.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
     },
   };
@@ -105,14 +120,10 @@ export function ChatbotForm({
   cancelLabel,
 }: ChatbotFormProps) {
   const [values, setValues] = useState<ChatbotFormValues>(() => buildInitial(initialValues));
-  // edit 모드에서 initialValues 가 비동기(useQuery) 로 들어오는 경우 1회 반영.
-  const [initialized, setInitialized] = useState(mode === "create" || initialValues !== undefined);
-
-  if (mode === "edit" && initialValues && !initialized) {
-    setValues(buildInitial(initialValues));
-    setInitialized(true);
-  }
-
+  // 키 순서가 응답 모델과 같아 글자로 비교한다. 저장하면 initialValues 가 저장된 값이 되어 같아진다
+  const { requestLeave } = useLeaveGuard({
+    dirty: JSON.stringify(values) !== JSON.stringify(buildInitial(initialValues)),
+  });
   const idField = useRef<HTMLInputElement>(null);
   const idTaken = duplicateId !== undefined && values.chatbot_id === duplicateId;
   useEffect(() => {
@@ -260,10 +271,27 @@ export function ChatbotForm({
           {values.search_tiers.search_mode === "cascading" ? (
             <SearchTierEditor tiers={values.search_tiers.tiers} onChange={(t) => patchSearch("tiers", t)} />
           ) : (
-            <WeightedSourceEditor
-              sources={values.search_tiers.weighted_sources}
-              onChange={(s) => patchSearch("weighted_sources", s)}
-            />
+            <div className="space-y-4">
+              <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+                <Checkbox
+                  id="equal-slots-enabled"
+                  aria-describedby="equal-slots-enabled-hint"
+                  checked={values.search_tiers.equal_slots_enabled}
+                  onCheckedChange={(c) => patchSearch("equal_slots_enabled", c === true)}
+                />
+                <Label htmlFor="equal-slots-enabled" className="cursor-pointer text-sm">
+                  소스마다 20개씩 고르게 찾기
+                </Label>
+                <span id="equal-slots-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                  소스마다 문단을 20개까지만 남기고, 뜻과 낱말 순위를 합친 점수에 비중을 곱해 순서를 정합니다
+                </span>
+              </div>
+              <WeightedSourceEditor
+                sources={values.search_tiers.weighted_sources}
+                equalSlots={values.search_tiers.equal_slots_enabled}
+                onChange={(s) => patchSearch("weighted_sources", s)}
+              />
+            </div>
           )}
         </div>
         <details className="group/options border-t">
@@ -320,6 +348,22 @@ export function ChatbotForm({
 
             <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
               <Checkbox
+                id="doctrine-slot-enabled"
+                aria-describedby="doctrine-slot-enabled-hint"
+                checked={values.search_tiers.doctrine_slot_enabled}
+                onCheckedChange={(c) => patchSearch("doctrine_slot_enabled", c === true)}
+              />
+              <Label htmlFor="doctrine-slot-enabled" className="cursor-pointer text-sm">
+                《참부모론 해설》 문단 더하기
+              </Label>
+              <span id="doctrine-slot-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
+                고민이 섞이지 않은 질문이면 해설서에서 따로 찾은 문단을 답의 근거에 더합니다. 답이 인용하면 출처
+                카드로도 나옵니다
+              </span>
+            </div>
+
+            <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 gap-y-0.5">
+              <Checkbox
                 id="dictionary-enabled"
                 checked={values.search_tiers.dictionary_enabled}
                 onCheckedChange={(c) => patchSearch("dictionary_enabled", c === true)}
@@ -355,7 +399,7 @@ export function ChatbotForm({
       {/* 하단 액션 바 */}
       {/* 폼(page-form) 폭에 맞춘 하단 고정 버튼 바 — 좌우로 삐져나오지 않는다. */}
       <div className="sticky bottom-0 z-10 flex justify-end gap-2 rounded-b-lg border-t bg-card px-4 py-3 sm:px-5">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => requestLeave(onCancel)}>
           {cancelLabel}
         </Button>
         <Button type="submit" disabled={isSubmitting}>

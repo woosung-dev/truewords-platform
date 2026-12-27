@@ -8,7 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { SummaryEvidence } from "@truewords/api-client-ts/types";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Link from "next/link";
-import { type KeyboardEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { wordsHref } from "../library/api";
 import { ReaderSheet } from "../library/components/reader-sheet";
 import { aiSummaryKey } from "../query-keys";
@@ -29,36 +30,19 @@ export function rangeLabel(from: number, to: number) {
 
 const WIDE = "(min-width: 1024px)";
 /** 넓은 화면 여부. matchMedia 가 없는 환경(서버·jsdom)은 좁은 화면(시트)으로 본다. */
-function subscribeWide(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const media = window.matchMedia(WIDE);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
 export function useWide(): boolean {
-  return useSyncExternalStore(
-    subscribeWide,
-    () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches,
-    () => false,
-  );
+  return useMediaQuery(WIDE);
 }
 
-/** 열린 근거 번호(0부터)를 주소 `?ev=N`(1부터)과 맞춘다. 뒤로가기는 패널·시트만 닫는다.
- *  beforeChange 는 열림 상태가 바뀌기 직전(옛 화면이 그대로일 때) 불린다 — 스크롤 위치 보정용. */
-export function useEvidenceParam(count: number, beforeChange: () => void = () => {}) {
+/** 열린 근거 번호(0부터)를 주소 `?ev=N`(1부터)과 맞춘다. 뒤로가기는 패널·시트만 닫는다. */
+export function useEvidenceParam(count: number) {
   const [open, setOpen] = useState<number | null>(null);
   // 이 화면에서 pushState 로 만든 기록이 있으면 닫을 때 history.back() 으로 되돌린다(기록이 쌓이지 않게).
   const pushed = useRef(false);
-  // 부모가 매 렌더 새로 만드는 콜백이라 ref 로 최신 값만 들고 있는다(popstate 구독을 다시 걸지 않게)
-  const before = useRef(beforeChange);
-  useEffect(() => {
-    before.current = beforeChange;
-  });
   useEffect(() => {
     const read = () => {
       const raw = new URLSearchParams(window.location.search).get("ev");
       const n = raw && /^\d+$/.test(raw) ? Number(raw) - 1 : -1;
-      before.current();
       setOpen(n >= 0 && n < count ? n : null);
       if (!raw) pushed.current = false;
     };
@@ -75,7 +59,6 @@ export function useEvidenceParam(count: number, beforeChange: () => void = () =>
   return {
     open,
     show(index: number) {
-      before.current();
       if (open === null) {
         window.history.pushState(null, "", urlWith(index));
         pushed.current = true;
@@ -83,7 +66,6 @@ export function useEvidenceParam(count: number, beforeChange: () => void = () =>
       setOpen(index);
     },
     close() {
-      before.current();
       setOpen(null);
       if (pushed.current) {
         pushed.current = false;

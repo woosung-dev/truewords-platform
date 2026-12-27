@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import HoondokPrivacyPage from "@/app/(hoondok)/privacy/page";
-import { PRIVACY_CONTACT, PRIVACY_ITEMS, PRIVACY_PROCESSORS } from "@/features/hoondok/privacy/policy";
+import { PRIVACY_CONTACT, PRIVACY_ITEMS, PRIVACY_PROCESSOR_GROUPS } from "@/features/hoondok/privacy/policy";
 
 // 개인정보 처리방침 (/privacy). 구글 OAuth 동의 화면이 링크하는 공개 화면이다. 필수 기재사항만 짧게 둔다.
 describe("개인정보 처리방침", () => {
@@ -39,15 +39,20 @@ describe("개인정보 처리방침", () => {
     }
   });
 
-  it("처리를 맡기는 곳마다 나라·업무·항목·기간을 표 한 줄에 적는다 (국외 이전 고지)", () => {
+  it("맡기는 일마다 항목·기간을 적고, 업체는 이름·나라·연락처를 빠짐없이 단다 (위탁·국외 이전 고지)", () => {
     render(<HoondokPrivacyPage />);
-    const table = screen.getByRole("region", { name: "위탁 및 국외 이전 표" });
-    for (const p of PRIVACY_PROCESSORS) {
-      const row = within(table).getByRole("rowheader", { name: p.name }).closest("tr");
-      expect(row).not.toBeNull();
-      for (const v of [p.country, p.purpose, p.items, p.period]) {
-        expect(within(row as HTMLElement).getByText(v)).toBeInTheDocument();
-      }
+    for (const group of PRIVACY_PROCESSOR_GROUPS) {
+      const section = screen.getByRole("heading", { level: 3, name: group.task }).parentElement as HTMLElement;
+      expect(within(section).getByText(group.description)).toBeInTheDocument();
+      const items = within(section).getAllByRole("listitem");
+      expect(items).toHaveLength(group.processors.length);
+      group.processors.forEach((p, i) => {
+        for (const v of [p.name, p.country, p.contact, ...(p.detail ? [p.detail] : [])])
+          expect(items[i]).toHaveTextContent(v);
+      });
     }
+    // 국외 이전의 법적 근거와 거부 방법·효과
+    expect(screen.getByText(/제28조의8 제1항 제3호/)).toBeInTheDocument();
+    expect(screen.getByText(/계정 삭제를 요청할 수 있습니다\. 삭제하면/)).toBeInTheDocument();
   });
 });

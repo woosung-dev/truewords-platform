@@ -1,20 +1,25 @@
 // PLAN-HD-007 말씀 서고 3계층·읽기 기록. 기존 hoondok-library.test.tsx 가 검증한 평면 목록·검색은 그대로 두고
 // 여기서는 저작물 → 권 → 장, 단락 표시, AI 요약 전체 화면, 이어 읽기 병합과 구절 형광펜·메모(API-HD-053)를 본다.
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
-import type { HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
-import type { ReactNode } from "react";
+import type { BookmarkItem, HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
+import { type ReactNode, useInsertionEffect } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 let pathname = "/library";
-const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+const { push, replace, router } = vi.hoisted(() => {
+  const push = vi.fn();
+  const replace = vi.fn();
+  // 실제 앱처럼 렌더마다 같은 객체를 준다
+  return { push, replace, router: { push, replace } };
+});
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("NEXT_NOT_FOUND");
   },
   usePathname: () => pathname,
-  useRouter: () => ({ push, replace: vi.fn() }),
+  useRouter: () => router,
 }));
 vi.mock("@/features/hoondok/library/api", async (original) => ({
   ...(await original<object>()),
@@ -28,6 +33,9 @@ vi.mock("@/features/hoondok/library/api", async (original) => ({
     saveReadingPosition: vi.fn(),
     readRanges: vi.fn(),
     addReadRanges: vi.fn(),
+    bookmarks: vi.fn(),
+    addBookmark: vi.fn(),
+    removeBookmark: vi.fn(),
     highlights: vi.fn(),
     createHighlight: vi.fn(),
     updateHighlight: vi.fn(),
@@ -54,18 +62,19 @@ vi.mock("@/features/hoondok/note/notes-api", async (original) => {
 import SeriesPage from "@/app/(hoondok)/library/[series]/page";
 import LibraryPage from "@/app/(hoondok)/library/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
+import { cardsAPI } from "@/features/hoondok/cards/api";
+import { cardPath } from "@/features/hoondok/cards/share";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { shelfCategories } from "@/features/hoondok/library/library-query";
-import { resumeHref } from "@/features/hoondok/library/resume";
-import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
+import { stashMeditateDrafts } from "@/features/hoondok/library/meditate-drafts";
+import { ANSWER_DRAFTS_KEY, clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
 import { aiSummaryListKey, LIBRARY_KEY } from "@/features/hoondok/query-keys";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { identityAPI } from "@/features/identity/api";
-import { onboardingHref } from "@/features/identity/gate";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
 const VOLUME = "말씀선집   001권.pdf";
@@ -167,6 +176,28 @@ function show(children: ReactNode) {
 function loggedIn() {
   vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
 }
+let serverBookmarks: BookmarkItem[] = [];
+function bookmark(index: number): BookmarkItem {
+  return {
+    id: `bm-c${index}`,
+    volume: VOLUME,
+    chunk_id: `c${index}`,
+    chunk_index: index,
+    excerpt: "북마크한 구간의 앞부분",
+    section_title: null,
+    created_at: "2026-12-22T01:00:00Z",
+    work_title: ITEM.work_title,
+    label: ITEM.work_title,
+    readable: true,
+  };
+}
+/** 읽기 도구의 "노트" 로 시트를 연다 */
+async function openNotes() {
+  await screen.findByText("첫째 단락의 본문");
+  fireEvent.click(screen.getAllByRole("button", { name: "노트" })[0]);
+  return screen.findByRole("dialog", { name: "노트" });
+}
+
 async function showWords(searchParams: Record<string, string> = {}) {
   return show(
     await WordsPage({
@@ -183,6 +214,16 @@ beforeEach(() => {
   clearPrefsCache();
   window.getSelection()?.removeAllRanges();
   serverHighlights = [];
+  serverBookmarks = [];
+  vi.mocked(libraryAPI.bookmarks).mockImplementation(async () => ({ items: [...serverBookmarks] }));
+  vi.mocked(libraryAPI.addBookmark).mockImplementation(async (input) => {
+    const item = { ...bookmark(input.chunk_index), excerpt: input.excerpt };
+    serverBookmarks = [item, ...serverBookmarks];
+    return item;
+  });
+  vi.mocked(libraryAPI.removeBookmark).mockImplementation(async (id) => {
+    serverBookmarks = serverBookmarks.filter((item) => item.id !== id);
+  });
   let created = 0;
   vi.mocked(libraryAPI.highlights).mockImplementation(async () => ({ items: [...serverHighlights] }));
   vi.mocked(libraryAPI.createHighlight).mockImplementation(async (input: HighlightInput) => {
@@ -824,6 +865,50 @@ describe("구절 형광펜", () => {
     expect(readAccountPrefs()?.highlightColor).toBe(2);
     expect(localStorage.getItem("hoondok:hl-color")).toBeNull();
   });
+  it("낭독이 읽지 않는 흐린 글자를 걸쳐 골라도 위치와 인용이 그대로다", async () => {
+    loggedIn();
+    const text = "참사랑의 근원입니다.(12-34, 1959.1.2) 다음 말씀";
+    const start = text.indexOf("(");
+    const end = text.indexOf(")") + 1;
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      chunks: [
+        { chunk_id: "c0", chunk_index: 0, text: "", display_text: text, skip_ranges: [{ start, end }] },
+        ...WORDS.chunks.slice(1),
+      ],
+    });
+    const view = await showWords();
+    await waitFor(() => expect(libraryAPI.highlights).toHaveBeenCalled());
+    const paragraph = await screen.findByText(
+      (_, element) => element?.className === "verse__para" && element.textContent === text,
+    );
+    const range = document.createRange();
+    range.setStart(paragraph.firstChild as Text, 5);
+    range.setEnd(paragraph.lastChild as Text, 3);
+    window.getSelection()?.addRange(range);
+    fireEvent.mouseUp(document);
+    const toolbar = within(await screen.findByRole("toolbar", { name: "고른 구절" }));
+    fireEvent.click(toolbar.getByRole("button", { name: "초록 형광펜" }));
+    await waitFor(() =>
+      expect(libraryAPI.createHighlight).toHaveBeenCalledWith(
+        expect.objectContaining({ start_offset: 5, end_offset: end + 3, quote: text.slice(5, end + 3) }),
+      ),
+    );
+    await waitFor(() => expect(view.container.querySelector("mark.hl-2 .verse__skip")).toHaveTextContent("(12-34"));
+    expect(paragraph.textContent).toBe(text);
+  });
+  it("손가락으로 메뉴 밖을 누르는 동안 메뉴를 지웠다 다시 그리지 않고, 브라우저가 선택을 풀면 닫는다", async () => {
+    await showWords();
+    await selectText("첫째 단락의 본문", 3, 6);
+    const menu = screen.getByRole("toolbar", { name: "고른 구절" });
+    // 중간에 다시 그리면 iPhone 이 누르기를 취소해 선택이 풀리지 않는다
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect(screen.getByRole("toolbar", { name: "고른 구절" })).toBe(menu);
+    fireEvent.touchEnd(document.body);
+    window.getSelection()?.removeAllRanges();
+    fireEvent(document, new Event("selectionchange"));
+    await waitFor(() => expect(screen.queryByRole("toolbar", { name: "고른 구절" })).toBeNull());
+  });
   it("저장에 실패하면 칠을 되돌리고 알린다", async () => {
     loggedIn();
     vi.mocked(libraryAPI.createHighlight).mockRejectedValue(new ApiError(422, { message: "invalid" }));
@@ -924,6 +1009,17 @@ describe("구절 형광펜", () => {
     vi.useRealTimers();
     await waitFor(() => expect(libraryAPI.deleteHighlight).toHaveBeenCalledWith("h1"));
     expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
+  });
+  it("되돌리기에 초점이 있으면 5초가 지나도 남고, 초점이 나가면 사라진다", async () => {
+    await eraseWithFakeClock();
+    const undo = screen.getByRole("button", { name: "되돌리기" });
+    act(() => undo.focus());
+    act(() => vi.advanceTimersByTime(10000));
+    expect(screen.getByRole("button", { name: "되돌리기" })).toHaveFocus();
+    act(() => undo.blur());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.queryByRole("button", { name: "되돌리기" })).toBeNull();
+    expect(screen.queryByText("형광펜을 지웠어요")).toBeNull();
   });
   it("형광펜 도구에서 다른 색을 고르면 색만 바꾼다", async () => {
     loggedIn();
@@ -1031,6 +1127,28 @@ describe("구절 형광펜", () => {
     expect(sheet.getByLabelText("노트")).toHaveValue("지켜야 할 글");
     expect(sheet.getByRole("button", { name: "저장" })).toBeEnabled();
   });
+  it("연결이 끊긴 채 노트를 저장하면 바로 알리고 시트에 갇히지 않는다", async () => {
+    loggedIn();
+    serverHighlights = [highlight({ note: "기억할 문장" })];
+    await showWords();
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "고치기" }),
+    );
+    const sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "지켜야 할 글" } });
+    onTestFinished(() => onlineManager.setOnline(true));
+    onlineManager.setOnline(false);
+    fireEvent.click(sheet.getByRole("button", { name: "저장" }));
+    expect(await sheet.findByText(/기록을 저장하지 못했어요/)).toBeInTheDocument();
+    expect(sheet.getByLabelText("노트")).toHaveValue("지켜야 할 글");
+    fireEvent.click(sheet.getByRole("button", { name: "닫기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "지우고 나가기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // 지웠다고 고른 노트가 연결이 돌아온 뒤 저장되지 않는다
+    await act(async () => onlineManager.setOnline(true));
+    expect(libraryAPI.updateHighlight).not.toHaveBeenCalled();
+  });
   it("비로그인은 색·메모를 누르면 로그인 안내를 보고 아무것도 보내지 않는다", async () => {
     await showWords();
     const toolbar = await selectText("첫째 단락의 본문", 0, 2);
@@ -1107,10 +1225,10 @@ describe("구절 형광펜", () => {
     await screen.findByText("첫째 단락의 본문");
     expect(screen.queryByText(/글자를 길게 누르면 원하는 구절에/)).toBeNull();
   });
-  it("요약이 없는 장의 읽기 도구는 형광펜·노트·목차 셋이다: 형광펜은 고르는 법을 알리고 노트는 노트 탭으로 간다", async () => {
+  it("요약이 없는 장의 읽기 도구는 노트·목차 둘이고 노트는 시트로 연다", async () => {
     await showWords();
     await screen.findByText("첫째 단락의 본문");
-    // 폰·태블릿 하단 독과 ≥1024px 본문 아래 도구줄이 같은 도구를 보인다. 북마크는 단락 시트에서만 한다
+    // 폰·태블릿 하단 독과 ≥1024px 본문 아래 도구줄이 같은 도구를 보인다. 북마크는 앱바 버튼이 맡는다
     const bars = screen.getAllByLabelText("읽기 도구");
     expect(bars).toHaveLength(2);
     for (const bar of bars)
@@ -1118,18 +1236,110 @@ describe("구절 형광펜", () => {
         within(bar)
           .getAllByRole("button")
           .map((button) => button.textContent),
-      ).toEqual(["형광펜", "노트", "목차"]);
+      ).toEqual(["노트", "목차"]);
     const bar = bars[1];
-    fireEvent.click(within(bar).getByRole("button", { name: "형광펜" }));
-    expect(
-      await screen.findByText("칠할 구절을 길게 눌러 고르세요. PC에서는 끌어서 고를 수 있어요."),
-    ).toBeInTheDocument();
     fireEvent.click(within(bar).getByRole("button", { name: "노트" }));
-    expect(screen.getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByRole("dialog", { name: "노트" })).toBeInTheDocument();
   });
 });
 
-describe("노트 탭", () => {
+describe("북마크 (API-HD-155)", () => {
+  /** Aa·북마크가 포털로 붙는 앱 셸의 앱바 줄 */
+  function withAppbar() {
+    const appbar = document.createElement("header");
+    appbar.innerHTML = '<div class="appbar__in"></div>';
+    document.body.append(appbar);
+    onTestFinished(() => appbar.remove());
+  }
+  const findMark = () => screen.findByRole("button", { name: "이 구간 북마크" });
+
+  it("누르면 지금 구간을 남기고, 다시 누르면 빼며, 되돌릴 수 있다", async () => {
+    loggedIn();
+    withAppbar();
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toBeEnabled());
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(mark);
+    expect(await screen.findByText("북마크했어요")).toBeInTheDocument();
+    expect(vi.mocked(libraryAPI.addBookmark).mock.calls[0][0]).toMatchObject({
+      volume: VOLUME,
+      chunk_id: "c0",
+      chunk_index: 0,
+      excerpt: expect.stringContaining("첫째 단락의 본문"),
+    });
+    expect(mark).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "목록 보기" }));
+    const notes = within(await screen.findByRole("dialog", { name: "노트" }));
+    expect(notes.getByRole("heading", { name: /북마크 1개/ })).toBeInTheDocument();
+    fireEvent.click(notes.getByRole("button", { name: "닫기" }));
+
+    fireEvent.click(mark);
+    expect(await screen.findByText("북마크를 뺐어요")).toBeInTheDocument();
+    expect(libraryAPI.removeBookmark).toHaveBeenCalledWith("bm-c0");
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: "되돌리기" }));
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
+  });
+  it("구간 안 다른 단락에 남은 북마크도 켜진 것으로 보고, 다른 구간의 것은 보지 않는다", async () => {
+    loggedIn();
+    withAppbar();
+    serverBookmarks = [bookmark(1), bookmark(40)];
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
+    fireEvent.click(mark);
+    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "false"));
+    expect(serverBookmarks.map((item) => item.chunk_index)).toEqual([40]);
+  });
+  it("저장하지 못하면 꺼진 상태로 돌아가고 알린다", async () => {
+    loggedIn();
+    withAppbar();
+    vi.mocked(libraryAPI.addBookmark).mockRejectedValue(new ApiError(500, { message: "x" }));
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    expect(
+      await screen.findByText("기록을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요."),
+    ).toBeInTheDocument();
+    expect(mark).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("북마크했어요")).toBeNull();
+  });
+  it("비로그인이 누르면 로그인 안내를 띄우고 요청하지 않는다", async () => {
+    withAppbar();
+    await showWords();
+    const mark = await findMark();
+    await waitFor(() => expect(mark).toBeEnabled());
+    fireEvent.click(mark);
+    const sheet = within(await screen.findByRole("dialog", { name: "북마크" }));
+    expect(sheet.getByRole("link", { name: "로그인하고 북마크하기" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/onboarding"),
+    );
+    expect(libraryAPI.bookmarks).not.toHaveBeenCalled();
+    expect(libraryAPI.addBookmark).not.toHaveBeenCalled();
+  });
+  it("노트 시트에서 지금 구간의 북마크를 누르면 시트를 닫고 그 단락으로 내린다", async () => {
+    loggedIn();
+    serverBookmarks = [bookmark(1)];
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      await showWords();
+      const sheet = within(await openNotes());
+      const link = await sheet.findByRole("link", { name: /단락 2/ });
+      scrollIntoView.mockClear();
+      expect(fireEvent.click(link)).toBe(false); // 같은 구간이라 문서 이동을 막는다
+      expect(screen.queryByRole("dialog", { name: "노트" })).toBeNull();
+      await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(document.getElementById("verse-1")));
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+});
+
+describe("노트 시트", () => {
   it("이 권의 형광펜을 본문 순서로 색 이름·단락·메모와 함께 모은다", async () => {
     loggedIn();
     serverHighlights = [
@@ -1146,27 +1356,25 @@ describe("노트 탭", () => {
       highlight({ id: "early", note: "붙들 말씀", color: 1 }),
     ];
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
-    const items = await screen.findAllByRole("listitem");
+    const items = await within(await openNotes()).findAllByRole("listitem");
     expect(items.map((item) => item.textContent)).toEqual(["노랑 · 단락 1단락의붙들 말씀", "분홍 · 단락 2둘째"]);
     expect(within(items[0]).getByRole("link")).toHaveAttribute("href", wordsHref(VOLUME, "c0"));
-    // 누르면 본문 탭으로 돌아간다(같은 화면 안 이동이라 탭 상태가 남지 않게). jsdom 의 문서 이동은 막는다
-    const stayHere = (event: MouseEvent) => event.preventDefault();
-    document.addEventListener("click", stayHere);
+    // 기록이 있어도 형광펜을 칠하는 법은 늘 보인다
+    expect(screen.getByText(/형광펜을 칠할 수 있어요/)).toBeInTheDocument();
+    // 누르면 시트를 닫고 본문으로 돌아간다
     fireEvent.click(within(items[1]).getByRole("link"));
-    document.removeEventListener("click", stayHere);
-    expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("dialog", { name: "노트" })).toBeNull();
   });
   it("비어 있으면 길게 눌러 고르는 법을 알린다", async () => {
     loggedIn();
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
-    expect(await screen.findByText("이 권에 남긴 형광펜·노트가 아직 없어요")).toBeInTheDocument();
+    await openNotes();
+    expect(await screen.findByText("이 권에 남긴 기록이 아직 없어요")).toBeInTheDocument();
     expect(screen.getByText(/본문 글자를 길게 누르면/)).toBeInTheDocument();
   });
   it("비로그인은 로그인 안내를 보인다", async () => {
     await showWords();
-    fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
+    await openNotes();
     expect(screen.getByText("로그인하면 기록이 남아요")).toBeInTheDocument();
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
   });
@@ -1193,11 +1401,10 @@ describe("넓은 PC 오른쪽 칸", () => {
       Reflect.deleteProperty(window, "matchMedia");
     });
   }
-  it("가운데 본문/노트 전환 대신 오른쪽 칸 탭을 두고, Aa 와 노트 도구는 그 칸의 탭을 연다", async () => {
+  it("노트 시트 대신 오른쪽 칸 탭을 두고, Aa 와 노트 도구는 그 칸의 탭을 연다", async () => {
     wideScreen();
     await showWords();
     const side = await screen.findByRole("tablist", { name: "오른쪽 칸" });
-    expect(screen.queryByRole("tablist", { name: "원문 보기" })).toBeNull();
     expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "읽기 설정" }));
@@ -1207,13 +1414,13 @@ describe("넓은 PC 오른쪽 칸", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "노트" })[0]);
     expect(within(side).getByRole("tab", { name: "노트" })).toHaveAttribute("aria-selected", "true");
-    expect(document.getElementById("wd-seg-panel")?.querySelector(".verse")).not.toBeNull();
+    expect(document.querySelector(".wd-panel")?.querySelector(".verse")).not.toBeNull();
   });
 
-  it("1224~1399px 은 목차 | 본문 두 칸이라 오른쪽 칸 없이 가운데 전환을 쓴다(2026-12-20 7차)", async () => {
+  it("1224~1399px 은 목차 | 본문 두 칸이라 오른쪽 칸 없이 노트를 시트로 연다", async () => {
     wideScreen(1300);
     await showWords();
-    expect(await screen.findByRole("tablist", { name: "원문 보기" })).toBeInTheDocument();
+    await openNotes();
     expect(screen.queryByRole("tablist", { name: "오른쪽 칸" })).toBeNull();
   });
 });
@@ -1259,11 +1466,11 @@ describe("AI 요약 전체 화면", () => {
         within(bar)
           .getAllByRole("button")
           .map((button) => button.textContent),
-      ).toEqual(["형광펜", "노트", "목차"]);
+      ).toEqual(["노트", "목차"]);
     expect(screen.queryByRole("button", { name: /오늘 말씀 읽/ })).toBeNull();
   }
 
-  it("요약이 있는 장은 읽기 도구에 AI 요약을 끼우고, 원문 탭은 본문·노트 둘이다", async () => {
+  it("요약이 있는 장은 읽기 도구에 AI 요약을 끼운다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
     await showWords();
     await waitFor(() => expect(screen.getAllByRole("button", { name: "AI 요약" })).toHaveLength(2));
@@ -1272,8 +1479,7 @@ describe("AI 요약 전체 화면", () => {
         within(bar)
           .getAllByRole("button")
           .map((button) => button.textContent),
-      ).toEqual(["형광펜", "노트", "AI 요약", "목차"]);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["본문", "노트"]);
+      ).toEqual(["노트", "AI 요약", "목차"]);
     expect(screen.getByRole("button", { name: "오늘 말씀 읽었습니다" })).toBeInTheDocument();
   });
   it("AI 요약을 누르면 원문 위에 전체 화면으로 요약 글을 보이고, 뒤로 가면 원문 그대로다", async () => {
@@ -1288,7 +1494,6 @@ describe("AI 요약 전체 화면", () => {
     expect(screen.getByText("첫째 단락의 본문")).toBeInTheDocument();
     fireEvent.click(layer.getByRole("button", { name: "원문으로 돌아가기" }));
     expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
-    expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
   });
   it("근거 원문 시트에서 원문 보기를 누르면 요약을 닫고 그 단락으로 내려 준다", async () => {
     vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
@@ -1298,8 +1503,6 @@ describe("AI 요약 전체 화면", () => {
     Element.prototype.scrollIntoView = scrollIntoView;
     try {
       await showWords();
-      // 노트 탭을 보다가 요약을 열어도 원문 보기는 본문 탭의 그 단락으로 돌아온다
-      fireEvent.click(await screen.findByRole("tab", { name: "노트" }));
       const layer = within(await openSummaryScreen());
       fireEvent.click(await layer.findByRole("button", { name: "말씀 5–7 근거 원문 보기" }));
       const sheet = await screen.findByRole("dialog", { name: "말씀 5–7" });
@@ -1307,13 +1510,12 @@ describe("AI 요약 전체 화면", () => {
       expect(summariesAPI.evidence).toHaveBeenCalledWith("s1", 0, expect.anything());
       scrollIntoView.mockClear();
       fireEvent.click(within(sheet).getByRole("button", { name: /원문에서 앞뒤 읽기/ }));
-      // 같은 구간의 단락이면 페이지를 옮기지 않는다 — 요약 화면이 닫히고 본문 탭의 그 단락이 화면 가운데로 온다
+      // 같은 구간의 단락이면 페이지를 옮기지 않는다 — 요약 화면이 닫히고 그 단락이 화면 가운데로 온다
       await waitFor(() => expect(scrollIntoView.mock.contexts).toContain(document.getElementById("verse-1")));
       const call = scrollIntoView.mock.contexts.indexOf(document.getElementById("verse-1"));
       expect(scrollIntoView.mock.calls[call][0]).toMatchObject({ block: "center" });
       expect(screen.queryByRole("dialog", { name: "AI 요약" })).toBeNull();
       expect(screen.queryByRole("dialog", { name: "말씀 5–7" })).toBeNull();
-      expect(screen.getByRole("tab", { name: "본문" })).toHaveAttribute("aria-selected", "true");
       expect(push).not.toHaveBeenCalled();
     } finally {
       delete (Element.prototype as Partial<Element>).scrollIntoView;
@@ -1431,6 +1633,8 @@ describe("AI 요약 전체 화면", () => {
       vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
       vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
       vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [], next_before: null });
+      // 맡긴 글은 적은 화면의 경로로 되찾는다
+      pathname = window.location.pathname;
     });
     it("읽기 끝에 입구만 보이고 저절로 열지 않으며, 누르면 그림·질문 카드가 열린다", async () => {
       loggedIn();
@@ -1483,6 +1687,11 @@ describe("AI 요약 전체 화면", () => {
     });
 
     const QUESTION = "오늘 누구의 말을 끝까지 들었나요?";
+    const ASK = "쓰던 묵상을 지우고 나갈까요?";
+    /** jsdom 의 뒤로 가기는 나중에 일어난다. 가드가 넣은 칸을 되돌리는 이동까지 기다린다 */
+    const settleHistory = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    /** 가드가 뒤로 가기를 받으려고 넣은 칸 위에 있는가 */
+    const onGuard = () => window.history.state?.hoondokLeaveGuard !== undefined;
     /** 입구를 눌러 카드를 열고 첫 질문 장으로 간다 */
     async function openQuestion() {
       await showWords();
@@ -1525,8 +1734,11 @@ describe("AI 요약 전체 화면", () => {
       fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
       fireEvent.click(card.getByRole("button", { name: "로그인하고 저장하기" }));
       const sheet = within(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" }));
+      expect(onGuard()).toBe(true);
       fireEvent.click(sheet.getByRole("button", { name: "로그인하고 저장하기" }));
-      expect(push).toHaveBeenCalled();
+      await waitFor(() => expect(push).toHaveBeenCalled());
+      // 넣은 칸을 되돌리고 떠난다 — 남기면 돌아온 뒤 뒤로 가기를 한 번 더 눌러야 한다
+      expect(onGuard()).toBe(false);
 
       // 로그인 화면에 다녀온다 — 다른 계정의 기기 정리(claimDeviceForUser)도 맡긴 글은 남긴다
       cleanup();
@@ -1536,9 +1748,224 @@ describe("AI 요약 전체 화면", () => {
       expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("엄마 말");
       expect(card.getByRole("button", { name: "저장" })).toBeEnabled();
       expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+      // 되살아난 글이 있다고 떠나지도 않는데 묻지 않는다
+      await settleHistory();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
       // 한 번 되읽으면 지운다 — 새로고침이 저장한 글을 덮지 않는다
       expect(sessionStorage.length).toBe(0);
     });
+
+    /** 폰의 뒤로 가기 */
+    async function goBack() {
+      window.history.back();
+      await settleHistory();
+    }
+    /** 입구를 다시 눌러 첫 질문의 답 칸을 찾는다 */
+    async function reopenBox() {
+      fireEvent.click(screen.getByRole("button", { name: /잠깐 머물러 볼까요/ }));
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      return { card, box: card.getByRole("textbox", { name: QUESTION }) };
+    }
+
+    it("카드를 닫을 때는 묻지 않고, 원문을 떠날 때 물으며, 나가기를 고르면 글을 정말 비운다", async () => {
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+
+      await goBack();
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "계속 쓰기" }));
+      let again = await reopenBox();
+      expect(again.box).toHaveValue("엄마 말");
+      fireEvent.click(again.card.getByRole("button", { name: "닫기" }));
+
+      await goBack();
+      fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+      // 같은 책의 앞 구간으로 돌아가면 화면이 남는다 — 글은 비고, 다시 적으면 다시 묻는다
+      await settleHistory();
+      again = await reopenBox();
+      expect(again.box).toHaveValue("");
+      fireEvent.change(again.box, { target: { value: "아빠 말" } });
+      await goBack();
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+    });
+
+    it("구절 사진을 내려받는 링크는 화면을 떠나지 않으므로 묻지 않는다", async () => {
+      vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(["png"]) }) as Response),
+      );
+      onTestFinished(() => {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+      });
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      const toolbar = await selectText("첫째 단락의 본문", 3, 9);
+      fireEvent.click(toolbar.getByRole("button", { name: "보내기" }));
+      const sheet = within(await screen.findByRole("dialog", { name: "사진 카드로 보내기" }));
+      // fireEvent 는 기본 동작(내려받기)이 막히면 false 를 준다
+      expect(fireEvent.click(sheet.getByRole("link", { name: "사진 저장" }))).toBe(true);
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+    });
+
+    it("말씀 카드로 돌아가는 버튼도 묻고, 나가기를 골라야 넘어간다", async () => {
+      vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+      onTestFinished(() => void vi.unstubAllEnvs());
+      vi.spyOn(cardsAPI, "get").mockResolvedValue({ id: "k1", text: "첫째 단락", chunk_id: "c0" } as never);
+      vi.spyOn(cardsAPI, "today").mockResolvedValue({ card: null } as never);
+      await showWords({ chunk_id: "c0", card: "k1" });
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      const { card, box } = await reopenBox();
+      fireEvent.change(box, { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+
+      fireEvent.click(await screen.findByRole("button", { name: "말씀 카드로 돌아가기" }));
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+      await settleHistory();
+      expect(push).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+      await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(cardPath("k1")));
+    });
+
+    it("로그인하러 떠나며 맡긴 글을 다른 화면이 되읽어 묻지 않는다", async () => {
+      onTestFinished(() => {
+        sessionStorage.clear();
+        window.history.replaceState(null, "", "/");
+      });
+      window.history.replaceState(null, "", "/words/other");
+      stashMeditateDrafts({ "other:0": "다른 책에 적은 글" });
+      window.history.replaceState(null, "", "/words/this");
+      pathname = "/words/this";
+      await showWords();
+      await screen.findByText("첫째 단락의 본문");
+      await goBack();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+      expect(sessionStorage.getItem(ANSWER_DRAFTS_KEY)).toBeNull();
+    });
+
+    it("로그인하고 돌아온 첫 그림에서 주소가 아직 로그인 화면이어도 맡긴 글을 되살린다", async () => {
+      onTestFinished(() => {
+        sessionStorage.clear();
+        window.history.replaceState(null, "", "/");
+      });
+      window.history.replaceState(null, "", "/words/this");
+      stashMeditateDrafts({ "s1:0": "엄마 말" });
+      window.history.replaceState(null, "", "/onboarding/done");
+      pathname = "/words/this";
+      loggedIn();
+      /** Next 는 router.replace 때 새 화면을 먼저 그리고 주소는 그린 것을 반영할 때 바꾼다 */
+      function CommitUrl() {
+        useInsertionEffect(() => window.history.replaceState(null, "", "/words/this"), []);
+        return null;
+      }
+      const page = await WordsPage({
+        params: Promise.resolve({ id: encodeURIComponent(VOLUME) }),
+        searchParams: Promise.resolve({}),
+      });
+      show(
+        <>
+          <CommitUrl />
+          {page}
+        </>,
+      );
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      expect((await reopenBox()).box).toHaveValue("엄마 말");
+    });
+
+    it("저장을 누르고 응답 전에 카드를 닫아도, 저장되면 떠날 때 묻지 않는다", async () => {
+      loggedIn();
+      let respond: () => void = () => {};
+      vi.mocked(notesAPI.saveMeditate).mockReturnValueOnce(
+        new Promise((resolve) => {
+          respond = () => resolve({ note: savedNote("엄마 말") });
+        }),
+      );
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말 " } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      await waitFor(() => expect(notesAPI.saveMeditate).toHaveBeenCalled());
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      await act(async () => respond());
+      await goBack();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+    });
+
+    it("저장을 기다리는 사이 카드를 다시 열어 더 적은 글은 저장이 끝나도 남고, 떠날 때 묻는다", async () => {
+      loggedIn();
+      let respond: () => void = () => {};
+      vi.mocked(notesAPI.saveMeditate).mockReturnValueOnce(
+        new Promise((resolve) => {
+          respond = () => resolve({ note: savedNote("엄마 말") });
+        }),
+      );
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      await waitFor(() => expect(notesAPI.saveMeditate).toHaveBeenCalled());
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      const { box } = await reopenBox();
+      fireEvent.change(box, { target: { value: "엄마 말과 아빠 말" } });
+      await act(async () => respond());
+      expect(box).toHaveValue("엄마 말과 아빠 말");
+      await goBack();
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+    });
+
+    it("저장한 답과 같으면(끝에 띄어쓰기만 더해도) 묻지 않고 나간다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [savedNote("있던 답")], next_before: null });
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      await waitFor(() => expect(box).toHaveValue("있던 답"));
+      fireEvent.change(box, { target: { value: "있던 답 하나 더" } });
+      fireEvent.change(box, { target: { value: "있던 답 " } });
+      expect(card.getByText("내 계정에 저장했어요")).toBeInTheDocument();
+      await goBack();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+    });
+
+    it("적은 뒤 원문을 다시 받지 못한 화면에서도 떠날 때 묻는다", async () => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const page = await WordsPage({
+        params: Promise.resolve({ id: encodeURIComponent(VOLUME) }),
+        searchParams: Promise.resolve({}),
+      });
+      render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      const { box } = await reopenBox();
+      fireEvent.change(box, { target: { value: "엄마 말" } });
+      vi.mocked(libraryAPI.words).mockRejectedValue(new ApiError(500, { message: "down" }));
+      await act(() => client.invalidateQueries());
+      fireEvent.click(await screen.findByRole("link", { name: "서고로 돌아가기" }));
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+    });
+
+    it.each([
+      { button: "로그인하고 기록", isStashed: true },
+      { button: "이번엔 그냥 마칠게요", isStashed: false },
+    ])(
+      "비로그인이 묵상을 적고 '오늘 말씀 읽었습니다'에서 '$button'를 고르면 맡긴 글이 있다: $isStashed",
+      async ({ button, isStashed }) => {
+        sessionStorage.clear();
+        onTestFinished(() => sessionStorage.clear());
+        const card = await openQuestion();
+        fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+        fireEvent.click(card.getByRole("button", { name: "닫기" }));
+        fireEvent.click(screen.getByRole("button", { name: "오늘 말씀 읽었습니다" }));
+        const sheet = within(await screen.findByRole("dialog", { name: "오늘 기록을 남길까요?" }));
+        fireEvent.click(sheet.getByRole("button", { name: button }));
+        await settleHistory();
+        expect(push).toHaveBeenCalledTimes(isStashed ? 1 : 0);
+        expect(onGuard()).toBe(!isStashed);
+        expect(sessionStorage.getItem(ANSWER_DRAFTS_KEY)?.includes("엄마 말") ?? false).toBe(isStashed);
+        expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+      },
+    );
 
     it("500자에서 자르고, 저장 버튼을 눌러야 보내며, 닫았다 열어도 저장한 답이 보인다", async () => {
       loggedIn();
@@ -1588,6 +2015,24 @@ describe("AI 요약 전체 화면", () => {
       expect(box).toHaveValue("동생 말");
     });
 
+    it("연결이 끊긴 채 저장하면 바로 알리고, 지우고 나간 글은 연결이 돌아와도 보내지 않는다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.saveMeditate).mockRejectedValueOnce(new TypeError("fetch failed"));
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "지울 글" } });
+      onTestFinished(() => onlineManager.setOnline(true));
+      onlineManager.setOnline(false);
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await card.findByRole("alert")).toHaveTextContent("적은 글은 그대로 있어요");
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      await goBack();
+      fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+      await settleHistory();
+      await act(async () => onlineManager.setOnline(true));
+      // 끊긴 채 보낸 한 번뿐이다
+      expect(notesAPI.saveMeditate).toHaveBeenCalledTimes(1);
+    });
+
     it("저장한 답을 비우고 저장하면 빈 글을 보내 지운다", async () => {
       loggedIn();
       vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [savedNote("있던 답")], next_before: null });
@@ -1619,12 +2064,26 @@ describe("듣기 바", () => {
     expect(await screen.findByText("이 브라우저는 소리 내어 읽기를 지원하지 않아요.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "듣기 시작" })).toBeNull();
   });
-  it("읽는 단락을 표시하고 구간 끝에서 다음 구간 링크만 보인다(자동 이동 없음)", async () => {
-    const spoken: { onend: (() => void) | null }[] = [];
+  it.each([
+    {
+      name: "시트가 열려 있으면",
+      open: async () => {
+        fireEvent.click(screen.getByRole("button", { name: "단락 1 표시하기" }));
+        await screen.findByRole("dialog");
+      },
+      close: () => fireEvent.click(screen.getByRole("dialog")), // 배경막
+    },
+    {
+      name: "구절을 고르는 중이면",
+      open: () => selectText("첫째 단락의 본문", 3, 6),
+      close: () => fireEvent.keyDown(document, { key: "Escape" }),
+    },
+  ])("구간 끝에서 다음 구간으로 이어 읽으며 화면을 옮긴다. $name 끝낸 뒤 옮긴다", async ({ open, close }) => {
+    const spoken: { text: string; onend: (() => void) | null }[] = [];
     Object.defineProperty(window, "speechSynthesis", {
       configurable: true,
       value: {
-        speak: (utterance: { onend: (() => void) | null }) => spoken.push(utterance),
+        speak: (utterance: { text: string; onend: (() => void) | null }) => spoken.push(utterance),
         cancel: vi.fn(),
         pause: vi.fn(),
         resume: vi.fn(),
@@ -1641,6 +2100,12 @@ describe("듣기 바", () => {
       },
     });
     try {
+      const nextWords = {
+        ...WORDS,
+        page: 2,
+        chunks: [{ chunk_id: "c2", chunk_index: 2, text: "다음 구간의 본문", display_text: "다음 구간의 본문" }],
+      };
+      vi.mocked(libraryAPI.words).mockImplementation(async (_volume, page) => (page === 2 ? nextWords : WORDS));
       const view = await showWords();
       // 재생 전에는 총 단락 수만 보인다
       expect(await screen.findByText("2단락")).toBeInTheDocument();
@@ -1651,14 +2116,17 @@ describe("듣기 바", () => {
       expect(screen.getByRole("button", { name: "일시정지 · 단락 1 / 2" })).toBeInTheDocument();
       act(() => spoken[0].onend?.());
       await waitFor(() => expect(document.getElementById("verse-1")).toHaveClass("verse--speaking"));
+      await waitFor(() => expect(libraryAPI.words).toHaveBeenCalledWith(VOLUME, 2));
+
+      await open();
       act(() => spoken[1].onend?.());
-      expect(await screen.findByRole("link", { name: "다음 구간 이어 듣기" })).toHaveAttribute(
-        "href",
-        `${wordsHref(VOLUME)}?page=2`,
-      );
+      expect(spoken[2].text).toBe("다음 구간의 본문");
+      expect(screen.getByRole("button", { name: "일시정지 · 단락 1 / 1" })).toBeInTheDocument();
       expect(view.container.querySelector(".verse--speaking")).toBeNull();
-      expect(screen.getByText("2단락")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: /· 단락/ })).toBeNull();
+      expect(replace).not.toHaveBeenCalled();
+      close();
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(`${wordsHref(VOLUME)}?page=2`));
+      expect(replace).toHaveBeenCalledTimes(1);
     } finally {
       Reflect.deleteProperty(window, "speechSynthesis");
       Reflect.deleteProperty(window, "SpeechSynthesisUtterance");
@@ -1704,6 +2172,70 @@ describe("이 단락부터 듣기", () => {
       fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "이 단락부터 듣기" }));
       expect(spoken.at(-1)?.text).toBe("첫째 단락의 본문");
       await waitFor(() => expect(document.getElementById("verse-0")).toHaveClass("verse--speaking"));
+    } finally {
+      Reflect.deleteProperty(window, "speechSynthesis");
+      Reflect.deleteProperty(window, "SpeechSynthesisUtterance");
+    }
+  });
+  it("낭독이 읽지 않는 글자는 흐리게 보이고 소리에서 빠지며, 남는 말이 없는 단락은 건너뛴다", async () => {
+    const spoken: { text: string; onend: (() => void) | null }[] = [];
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        speak: (utterance: { text: string; onend: (() => void) | null }) => spoken.push(utterance),
+        cancel: vi.fn(),
+        pause: vi.fn(),
+        resume: vi.fn(),
+        getVoices: () => [{ lang: "ko-KR", name: "유나" }],
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+    });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      configurable: true,
+      value: class {
+        onend: (() => void) | null = null;
+        constructor(readonly text: string) {}
+      },
+    });
+    const source = "(12-34, 1959.1.2)";
+    const first = `참사랑의 근원입니다.${source}`;
+    vi.mocked(libraryAPI.words).mockResolvedValue({
+      ...WORDS,
+      total_pages: 1,
+      chunks: [
+        {
+          chunk_id: "c0",
+          chunk_index: 0,
+          text: "",
+          display_text: first,
+          skip_ranges: [{ start: first.length - source.length, end: first.length }],
+        },
+        {
+          chunk_id: "c1",
+          chunk_index: 1,
+          text: "",
+          display_text: source,
+          skip_ranges: [{ start: 0, end: source.length }],
+        },
+        { chunk_id: "c2", chunk_index: 2, text: "", display_text: "셋째 단락의 본문" },
+      ],
+    });
+    try {
+      await showWords();
+      const [dimmed] = await screen.findAllByText(source);
+      expect(dimmed).toHaveClass("verse__skip");
+      expect(document.getElementById("verse-0")).toHaveTextContent(first); // 화면의 글은 그대로다
+      fireEvent.click(await screen.findByRole("button", { name: "듣기 시작" }));
+      await waitFor(() => expect(document.getElementById("verse-0")).toHaveClass("verse--speaking"));
+      expect(spoken[0].text.trim()).toBe("참사랑의 근원입니다.");
+      act(() => spoken[0].onend?.());
+      await waitFor(() => expect(document.getElementById("verse-2")).toHaveClass("verse--speaking"));
+      expect(spoken[1].text).toBe("셋째 단락의 본문");
+      // 출처뿐인 단락을 고르면 그다음 단락부터 읽는다
+      fireEvent.click(screen.getByRole("button", { name: "단락 2 표시하기" }));
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "이 단락부터 듣기" }));
+      expect(spoken.at(-1)?.text).toBe("셋째 단락의 본문");
     } finally {
       Reflect.deleteProperty(window, "speechSynthesis");
       Reflect.deleteProperty(window, "SpeechSynthesisUtterance");
@@ -1813,66 +2345,6 @@ describe("이어 읽기", () => {
     expect(localStorage.getItem("hoondok:read:ranges")).toBeNull();
   });
 
-  /** 앱 셸의 앱바 줄을 흉내 내고, 첫 단락은 앱바 뒤로 지나간 것처럼 둔다 — 지금 읽는 단락은 둘째(chunk 1)다 */
-  function scrolledPastFirst() {
-    const appbar = document.createElement("header");
-    appbar.className = "appbar";
-    appbar.innerHTML = '<div class="appbar__in"></div>';
-    document.body.append(appbar);
-    const rect = (bottom: number) => ({ top: bottom - 40, bottom }) as DOMRect;
-    const spy = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      // 앱바·세그먼트 바는 위쪽 56px 까지 덮는다
-      if (!this.classList.contains("verse")) return rect(56);
-      return rect(this.id === "verse-0" ? 40 : 400);
-    });
-    onTestFinished(() => {
-      spy.mockRestore();
-      appbar.remove();
-    });
-  }
-  it("머리줄 읽던 자리를 누르면 지금 읽는 단락을 계정에 남기고 눌린 상태가 된다", async () => {
-    loggedIn();
-    scrolledPastFirst();
-    await showWords();
-    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenCalledWith(VOLUME, 0));
-    const mark = await screen.findByRole("button", { name: "읽던 자리" });
-    expect(screen.getByRole("button", { name: "읽기 설정" })).toBeInTheDocument();
-    await waitFor(() => expect(mark).toBeEnabled());
-    expect(mark).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(mark);
-    await waitFor(() => expect(libraryAPI.saveReadingPosition).toHaveBeenLastCalledWith(VOLUME, 1));
-    await waitFor(() => expect(mark).toHaveAttribute("aria-pressed", "true"));
-    expect(await screen.findByText("읽던 자리를 남겼어요")).toBeInTheDocument();
-  });
-  it("비로그인이 읽던 자리를 누르면 로그인 시트를 띄우고, 이 기기에만 남길 수 있다", async () => {
-    scrolledPastFirst();
-    await showWords();
-    await screen.findByText("첫째 단락의 본문");
-    const mark = await screen.findByRole("button", { name: "읽던 자리" });
-    await waitFor(() => expect(mark).toBeEnabled());
-    fireEvent.click(mark);
-    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
-    expect(sheet.getByRole("button", { name: "로그인하고 남기기" })).toBeInTheDocument();
-    fireEvent.click(sheet.getByRole("button", { name: "이 기기에만 남기기" }));
-    expect(libraryAPI.saveReadingPosition).not.toHaveBeenCalled();
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
-    expect(mark).toHaveAttribute("aria-pressed", "true");
-  });
-  it("비로그인이 로그인하고 남기기를 고르면 이 기기에 남기고 그 단락으로 돌아올 주소로 로그인하러 간다", async () => {
-    scrolledPastFirst();
-    await showWords();
-    await screen.findByText("첫째 단락의 본문");
-    const mark = await screen.findByRole("button", { name: "읽던 자리" });
-    await waitFor(() => expect(mark).toBeEnabled());
-    fireEvent.click(mark);
-    const sheet = within(await screen.findByRole("dialog", { name: "읽던 자리를 남길까요?" }));
-    fireEvent.click(sheet.getByRole("button", { name: "로그인하고 남기기" }));
-    expect(push).toHaveBeenCalledWith(onboardingHref(resumeHref({ volume: VOLUME, chunkIndex: 1 })));
-    expect(resumeHref({ volume: VOLUME, chunkIndex: 1 })).toContain("at=1");
-    expect(JSON.parse(localStorage.getItem("hoondok:read:last") ?? "null")).toMatchObject({ chunk_index: 1 });
-  });
   it("페이지 중간에 남긴 읽던 자리로 이어 읽으면 그 단락에 도착하고 첫 단락으로 덮지 않는다", async () => {
     loggedIn();
     const { container } = await showWords({ at: "1", from: "resume" });

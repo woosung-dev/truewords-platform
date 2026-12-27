@@ -30,3 +30,17 @@ export function localKeysWithPrefix(prefix: string): string[] {
   }
   return keys;
 }
+
+/** useSyncExternalStore 용 구독 함수를 만든다 — 같은 탭의 변경 이벤트(eventName)와 다른 탭의 storage 이벤트를 함께 듣는다.
+ *  렌더마다 다시 구독하지 않도록 모듈 상수로 한 번만 만든다. */
+export function subscribeStorageEvent(eventName: string): (onChange: () => void) => () => void {
+  return (onChange) => {
+    if (typeof window === "undefined") return () => {};
+    window.addEventListener(eventName, onChange);
+    window.addEventListener("storage", onChange);
+    return () => {
+      window.removeEventListener(eventName, onChange);
+      window.removeEventListener("storage", onChange);
+    };
+  };
+}

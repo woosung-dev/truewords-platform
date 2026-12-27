@@ -115,10 +115,40 @@ test("홈 이번 주 말씀 카드 한 줄 → 받기 화면 → 보내기 시�
   expect(await overflow(page)).toBe(0);
 
   // 책갈피 다시 꺼내기 → 오늘 이미 받았으므로 모션 없이 읽기
-  await page.getByRole("button", { name: "책갈피 다시 꺼내기" }).click();
+  await page.getByRole("button", { name: "말씀 카드 다시 꺼내기" }).click();
   await expect(page).toHaveURL(/\/bookmark\?from=words$/);
   await expect(page.locator(".bmk--read")).toBeVisible();
   await expect(page.locator(".bmk-moment")).toBeHidden();
+});
+
+test("로그인: 봉투는 열기 전에는 새로고침해도 닫혀 있고, 한 번 열면 다른 브라우저에서도 열려 있다", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signUp(page);
+  const line = page.locator(".wk-line");
+  const put = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().endsWith("/me/weekly-bookmark"));
+  await page.goto("/");
+  await expect(line).toContainText("봉투 열기");
+  await put; // 카드가 계정에 정해졌다 — 아직 열지는 않았다
+  await page.reload();
+  await expect(line).toContainText("봉투 열기");
+
+  const opened = page.waitForResponse((r) => r.url().endsWith("/me/weekly-bookmark/open"));
+  await line.click();
+  await expect(page.locator(".bmk--read")).toBeVisible();
+  expect((await opened).status()).toBe(200);
+
+  // 다른 브라우저: 같은 계정 쿠키만 있고 기기 기록은 없다
+  const cookies = await page.context().cookies();
+  const other = await browser.newContext({ baseURL });
+  await other.addCookies(cookies);
+  const second = await other.newPage();
+  await second.goto("/");
+  await expect(second.locator("img.wk-line__img")).toBeVisible();
+  await expect(second.locator(".wk-line")).not.toContainText("봉투 열기");
+  await other.close();
 });
 
 test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를 가리킨다", async ({ page, request }) => {
@@ -135,7 +165,7 @@ test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를
   await expect(page.getByText("가입하지 않아도 볼 수 있어요")).toBeVisible();
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     "content",
-    `오늘의 책갈피 · ${card.work_title}`,
+    `오늘의 말씀 카드 · ${card.work_title}`,
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/c\/.+\/image\?f=link$/);
 
@@ -154,7 +184,7 @@ test("받은 사람 화면은 로그인 없이 열리고 OG 는 2:1 이미지를
   await original.click();
   await expect(page.locator(".verse--card .wd-card-ul")).toBeVisible();
   // 오늘 카드이므로 "다시 꺼내기" 가 보인다
-  await expect(page.getByRole("button", { name: "책갈피 다시 꺼내기" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "말씀 카드 다시 꺼내기" })).toBeVisible();
 });
 
 test("이번 주 장이 아닌 카드를 받으면 나도 꺼내기 → /bookmark 에서 이번 주 장을 받는다", async ({ page }) => {
@@ -176,10 +206,10 @@ test("이번 주 장이 아닌 카드를 받으면 나도 꺼내기 → /bookmar
   await expect(page.locator(".bmk-card")).toContainText(today.text);
 });
 
-test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피에 소급되고, 건넴이 남는다", async ({ page, baseURL }) => {
+test("비로그인으로 받은 뒤 가입하면 당일분이 나의 말씀 카드에 소급되고, 건넴이 남는다", async ({ page, baseURL }) => {
   const card = await todayCard(page);
   await page.goto("/bookmarks");
-  await expect(page.getByRole("heading", { name: "로그인하면 받은 책갈피가 모여요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "로그인하면 받은 말씀 카드가 모여요" })).toBeVisible();
 
   await page.goto("/bookmark");
   await expect(page.getByRole("button", { name: /봉투에 다시 넣기/ })).toBeEnabled();
@@ -196,7 +226,7 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
   expect(await overflow(page)).toBe(0);
 
   // 책등 → 부채(1장이면 넘김 버튼·위치 알약 없이 카드 하나) → 이 말씀 보내기 → 사진 카드 시트
-  await page.getByRole("button", { name: `${card.work_title}, 책갈피 1장 펼치기` }).click();
+  await page.getByRole("button", { name: `${card.work_title}, 말씀 카드 1장 펼치기` }).click();
   const fan = page.getByRole("dialog", { name: card.work_title });
   await expect(fan.getByRole("button", { name: card.text })).toHaveAttribute("aria-current", "true");
   await expect(fan.getByRole("button", { name: "다음 말씀" })).toHaveCount(0);
@@ -243,7 +273,7 @@ test("비로그인으로 받은 뒤 가입하면 당일분이 나의 책갈피�
 
   // 나의 정원 진입 링크
   await page.goto("/garden");
-  await page.getByRole("link", { name: /나의 책갈피/ }).click();
+  await page.getByRole("link", { name: /나의 말씀 카드/ }).click();
   await expect(page).toHaveURL(/\/bookmarks$/);
 });
 
@@ -272,7 +302,7 @@ test("부채 돌리기: 버튼·방향키·카드 누르기·드래그로 한 �
   ]) {
     await page.setViewportSize(viewport);
     await page.goto("/bookmarks");
-    await page.getByRole("button", { name: `${title}, 책갈피 ${book.length}장 펼치기` }).click();
+    await page.getByRole("button", { name: `${title}, 말씀 카드 ${book.length}장 펼치기` }).click();
     const fan = page.getByRole("dialog", { name: title });
     const count = fan.locator(".bks-fan__count");
     const prev = fan.getByRole("button", { name: "이전 말씀" });

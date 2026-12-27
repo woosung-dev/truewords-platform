@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/settings",
 }));
 vi.mock("@/features/identity/api", () => ({
-  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn() },
+  identityAPI: { signup: vi.fn(), login: vi.fn(), logout: vi.fn(), me: vi.fn(), updateProfile: vi.fn() },
 }));
 // 이 파일은 알림이 "준비 중" 인 화면만 본다 — 서버 설정 없음을 고정한다.
 // 켤 수 있을 때의 흐름은 hoondok-push-settings.test.tsx 가 갖는다 (PLAN-HD-006).
@@ -190,7 +190,7 @@ describe("SCR-PWA-015 설치 안내 (상시 노출)", () => {
 });
 
 describe("SCR-PWA-015 요즘 마음 (DEC-PWA-035 D11)", () => {
-  it("책갈피 빌드에서 요즘 마음 묶음을 두고, 고른 마음을 저장하면 줄에 보인다 — 비로그인은 이 기기에 둔다", async () => {
+  it("말씀 카드 빌드에서 요즘 마음 묶음을 두고, 고른 마음을 저장하면 줄에 보인다 — 비로그인은 이 기기에 둔다", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     try {
       render(wrap(<SettingsScreen />));
@@ -209,7 +209,7 @@ describe("SCR-PWA-015 요즘 마음 (DEC-PWA-035 D11)", () => {
     }
   });
 
-  it("책갈피 플래그가 꺼지면 요즘 마음 묶음을 두지 않는다", async () => {
+  it("말씀 카드 플래그가 꺼지면 요즘 마음 묶음을 두지 않는다", async () => {
     render(wrap(<SettingsScreen />));
     expect(await screen.findByRole("link", { name: /개인정보 처리방침/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /요즘 마음/ })).toBeNull();
@@ -238,6 +238,90 @@ describe("설정 화면 맨 위 카드·계정 로그아웃", () => {
     expect(dialog.getByRole("button", { name: "로그아웃" })).toBeInTheDocument();
     fireEvent.click(dialog.getByRole("button", { name: "닫기" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  async function editName() {
+    loggedIn();
+    render(wrap(<SettingsScreen />));
+    fireEvent.click(await screen.findByRole("button", { name: /계정 관리/ }));
+    fireEvent.click(screen.getByRole("button", { name: "이름 바꾸기" }));
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "새벽" } });
+  }
+  const NAME_CONFIRM = { name: "쓰던 이름을 지우고 나갈까요?" };
+
+  it("고친 이름이 있으면 닫기·Esc·뒤로 가기·취소가 모두 묻고, 계속 쓰면 남고, 지우면 저장된 이름으로 돌아간다", async () => {
+    await editName();
+    const account = screen.getByRole("dialog", { name: "계정 관리" });
+    for (const leave of [
+      () => fireEvent.click(within(account).getByRole("button", { name: "닫기" })),
+      () => fireEvent(account, new Event("cancel", { cancelable: true })),
+      () => window.history.back(),
+      () => fireEvent.click(within(account).getByRole("button", { name: "취소" })),
+    ]) {
+      leave();
+      expect(await screen.findByRole("dialog", NAME_CONFIRM)).toHaveTextContent(
+        "아직 저장하지 않은 이름이 사라져요. 지금 이름은 그대로예요.",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "계속 쓰기" }));
+      expect(screen.queryByRole("dialog", NAME_CONFIRM)).toBeNull();
+      expect(screen.getByLabelText("이름")).toHaveValue("새벽");
+    }
+
+    // 취소에서 지우면 폼만 접히고 창은 남는다
+    fireEvent.click(within(account).getByRole("button", { name: "취소" }));
+    fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "이름 바꾸기" }));
+    expect(screen.getByLabelText("이름")).toHaveValue("효진");
+
+    // 다시 고치면 다시 묻고, 뒤로 가기에서 지우면 창이 닫힌다
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "아침" } });
+    window.history.back();
+    await screen.findByRole("dialog", NAME_CONFIRM);
+    fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(identityAPI.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("이름을 저장한 뒤에는 묻지 않고 닫히며, 뒤로 가기용으로 넣은 기록이 남지 않는다", async () => {
+    vi.mocked(identityAPI.updateProfile).mockResolvedValueOnce({ user: { ...USER, display_name: "새벽" } });
+    const before = window.history.state;
+    await editName();
+    expect(window.history.state).not.toEqual(before);
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    expect(await screen.findByText("이름을 바꿨어요")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(window.history.state).toEqual(before);
+  });
+
+  it("이름을 저장하는 중에는 닫기·Esc·뒤로 가기가 묻지도 닫지도 않고, 저장하지 못하면 다시 묻는다", async () => {
+    let fail: () => void = () => {};
+    vi.mocked(identityAPI.updateProfile).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        fail = () => reject(new TypeError("fetch failed"));
+      }),
+    );
+    await editName();
+    const account = screen.getByRole("dialog", { name: "계정 관리" });
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(identityAPI.updateProfile).toHaveBeenCalled());
+    fireEvent.click(within(account).getByRole("button", { name: "닫기" }));
+    fireEvent(account, new Event("cancel", { cancelable: true }));
+    for (let turn = 0; turn < 2; turn += 1) {
+      await act(async () => {
+        window.history.back();
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+      expect(window.history.state?.hoondokLeaveGuard).toBeDefined();
+    }
+    expect(screen.getAllByRole("dialog")).toEqual([account]);
+
+    await act(async () => fail());
+    expect(await screen.findByRole("alert")).toHaveTextContent("저장하지 못했어요");
+    window.history.back();
+    expect(await screen.findByRole("dialog", NAME_CONFIRM)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("구글 계정은 구글 줄이 이메일과 '지금 로그인된 계정' 을 함께 보이고 이메일 줄을 따로 두지 않는다", async () => {

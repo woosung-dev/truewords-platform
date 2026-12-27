@@ -4,11 +4,24 @@ ENT-HD-019·020 오늘의 책갈피 (docs/specs/domain/hoondok-entities.md)."""
 import uuid
 from datetime import date, datetime, time
 
-from sqlalchemy import JSON, CheckConstraint, Column, Index, Text, UniqueConstraint, text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    Column,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    text,
+)
 from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
-
 
 # 상태값은 Postgres ENUM 이 아니라 varchar + 앱 검증 (additive-only 규칙, 계획 §3-3).
 AUTHORITY_GRADES = ("O1", "O2", "O3", "O4", "O5", "R")
@@ -101,7 +114,9 @@ class JeongseongPeriod(SQLModel, table=True):
             "user_id",
             unique=True,
             postgresql_where=text("status = 'active' AND official_id IS NULL"),
-            sqlite_where=text("status = 'active' AND official_id IS NULL"),  # aiosqlite 테스트에서도 같은 제약을 재현한다
+            sqlite_where=text(
+                "status = 'active' AND official_id IS NULL"
+            ),  # aiosqlite 테스트에서도 같은 제약을 재현한다
         ),
         Index(
             "uq_jeongseong_periods_user_official_active",
@@ -172,6 +187,26 @@ class SeriesCover(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
+# ENT-HD-043 낭독 제외 항목 — 이름과 정규식 목록. 모든 책이 함께 쓴다. `is_builtin` 은 마이그레이션이 넣은 항목이라
+# 고칠 수는 있어도 지울 수 없다.
+voice_skip_items = Table(
+    "hoondok_voice_skip_items",
+    SQLModel.metadata,
+    Column("id", Uuid, primary_key=True, default=uuid.uuid4),
+    Column("name", String(20), nullable=False, unique=True),
+    Column("patterns", JSON, nullable=False),
+    Column("is_builtin", Boolean, nullable=False, default=False),
+    Column("sort_order", Integer, nullable=False),
+)
+# ENT-HD-044 책(volume)마다 읽지 않는 항목. 행이 있으면 안 읽고 없으면 읽는다 — 새 책·새 항목은 읽는 상태로 시작한다.
+voice_skip_volumes = Table(
+    "hoondok_voice_skip_volumes",
+    SQLModel.metadata,
+    Column("volume", String(512), primary_key=True),
+    Column("item_id", Uuid, ForeignKey("hoondok_voice_skip_items.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
 class JeongseongReading(SQLModel, table=True):
     """KST 날짜별 추출 원문 스냅샷. 읽기 완료 기록은 기존 mission_logs를 사용한다."""
 
@@ -207,7 +242,9 @@ class JeongseongClosing(SQLModel, table=True):
     period_id: uuid.UUID = Field(foreign_key="jeongseong_periods.id")
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
     note: str = Field(default="", max_length=40)  # 빈 문자열 허용
-    card_id: uuid.UUID | None = Field(default=None, foreign_key="word_cards.id")  # 고른 책갈피. 받은 장이 없던 기간이면 NULL
+    card_id: uuid.UUID | None = Field(
+        default=None, foreign_key="word_cards.id"
+    )  # 고른 책갈피. 받은 장이 없던 기간이면 NULL
     way: str = Field(max_length=8)  # share | keep
     closed_on: date  # KST 맺은 날
     created_at: datetime = Field(default_factory=utcnow)
@@ -265,9 +302,7 @@ class VolumeSection(SQLModel, table=True):
     """
 
     __tablename__ = "volume_sections"
-    __table_args__ = (
-        UniqueConstraint("volume", "position", name="uq_volume_sections_volume_position"),
-    )
+    __table_args__ = (UniqueConstraint("volume", "position", name="uq_volume_sections_volume_position"),)
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     volume: str = Field(max_length=512, index=True)  # Qdrant payload 원문 그대로
@@ -287,9 +322,7 @@ class ReadingPosition(SQLModel, table=True):
     """ENT-HD-011 사용자·권별 이어 읽기 위치 1건. 단위는 Qdrant 청크(계획 §2-12)."""
 
     __tablename__ = "reading_positions"
-    __table_args__ = (
-        UniqueConstraint("user_id", "volume", name="uq_reading_positions_user_volume"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "volume", name="uq_reading_positions_user_volume"),)
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
@@ -299,17 +332,14 @@ class ReadingPosition(SQLModel, table=True):
 
 
 class PassageMark(SQLModel, table=True):
-    """ENT-HD-012 단락 표시 — 단위는 청크다. `(user_id, chunk_id, kind)` 가 unique 다.
+    """ENT-HD-012 북마크 (API-HD-155) — 단위는 청크다. `(user_id, chunk_id, kind)` 가 unique 다.
 
     형광펜·메모는 구절 단위(ENT-HD-021 `passage_highlights`)로 옮겨 이제 `bookmark` 만 쓴다.
     예전 `kind="highlight"` 행은 지우지 않고 남겨 두되 API 는 읽지 않는다.
-    API 제거, 운영 테이블·행은 보존(삭제 결정 전까지). 계정 삭제 purger 만 이 모델을 쓴다.
     """
 
     __tablename__ = "passage_marks"
-    __table_args__ = (
-        UniqueConstraint("user_id", "chunk_id", "kind", name="uq_passage_marks_user_chunk_kind"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "chunk_id", "kind", name="uq_passage_marks_user_chunk_kind"),)
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="users.id", index=True)
@@ -319,6 +349,8 @@ class PassageMark(SQLModel, table=True):
     kind: str = Field(max_length=16)  # MARK_KINDS
     color: int | None = Field(default=None)  # 1~3, 앱 검증. bookmark 는 항상 None
     note: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    # 북마크한 구간의 본문 앞부분 — 목록 표시용. 2026-09-29 이전 행은 None 이다
+    excerpt: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 
@@ -498,7 +530,9 @@ class PublicQuestionView(SQLModel, table=True):
     __tablename__ = "hoondok_public_question_views"
     __table_args__ = (Index("ix_hoondok_public_question_views_day", "day"),)
 
-    question_id: str = Field(foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16)
+    question_id: str = Field(
+        foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16
+    )
     viewer_key: str = Field(primary_key=True, max_length=64)
     day: date = Field(primary_key=True)
 
@@ -508,7 +542,9 @@ class PublicQuestionAsk(SQLModel, table=True):
 
     __tablename__ = "hoondok_public_question_asks"
 
-    question_id: str = Field(foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16)
+    question_id: str = Field(
+        foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16
+    )
     user_id: uuid.UUID = Field(foreign_key="users.id", primary_key=True, index=True)
     created_at: datetime = Field(default_factory=utcnow)
 
@@ -542,7 +578,9 @@ class PublicQuestionBookmark(SQLModel, table=True):
 
     __tablename__ = "hoondok_public_question_bookmarks"
 
-    question_id: str = Field(foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16)
+    question_id: str = Field(
+        foreign_key="hoondok_public_questions.id", ondelete="CASCADE", primary_key=True, max_length=16
+    )
     user_id: uuid.UUID = Field(foreign_key="users.id", primary_key=True, index=True)
     created_at: datetime = Field(default_factory=utcnow)
 
@@ -578,6 +616,8 @@ class AskTurn(SQLModel, table=True):
     answer_mode: str = Field(max_length=32)
     sources: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     suggested_followups: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # 출처 0건이어도 보여 줄 답의 종류(doctrine·notice). null 이면 답을 숨긴다 — 이 칸이 생기기 전 답도 null 이다.
+    unsourced: str | None = Field(default=None, max_length=16)
     created_at: datetime = Field(default_factory=utcnow)
 
 

@@ -13,7 +13,7 @@ const OFFLINE_HTML =
   '<body><script src="/_next/static/chunks/main.js?v=1"></script></body></html>';
 
 type Listener = (event: Record<string, unknown>) => void;
-type FakeWindow = { url: string; focus: ReturnType<typeof vi.fn>; navigate?: ReturnType<typeof vi.fn> };
+type FakeWindow = { id?: string; url: string; focus: ReturnType<typeof vi.fn>; navigate?: ReturnType<typeof vi.fn> };
 type FakeRequest = { url: string; method: string; mode: string };
 
 function keyOf(input: string | FakeRequest) {
@@ -38,7 +38,11 @@ function loadWorker(source = SW_SOURCE, { fetchFails = false, windows = [] as Fa
     open: openCache,
     delete: async (name: string) => store.delete(name),
     match: async (key: string | FakeRequest) => {
-      for (const bucket of store.values()) if (bucket.has(keyOf(key))) return bucket.get(keyOf(key));
+      for (const bucket of store.values()) {
+        const saved = bucket.get(keyOf(key));
+        // 브라우저처럼 읽을 때마다 새 응답을 준다(본문은 한 번만 읽힌다)
+        if (saved !== undefined) return saved instanceof Response ? saved.clone() : saved;
+      }
       return undefined;
     },
   };
@@ -260,6 +264,36 @@ describe("훈독 서비스워커 알림 (PLAN-HD-006)", () => {
     });
     expect(otherWindow.focus).not.toHaveBeenCalled();
     expect(withoutWindow.self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/read`);
+  });
+
+  it("notificationclick: 앱 창이 알려 둔 창이면 먼저 열린 브라우저 탭보다 앱 창을 쓰고, 그 창이 닫혔으면 남은 탭 대신 새로 연다", async () => {
+    const fakeWindow = (id: string): FakeWindow => ({
+      id,
+      url: `${ORIGIN}/garden`,
+      focus: vi.fn(async () => undefined),
+      navigate: vi.fn(async () => undefined),
+    });
+    const [tab, appWindow] = [fakeWindow("tab"), fakeWindow("app")];
+    const windows = [tab, appWindow];
+    const worker = loadWorker(SW_SOURCE, { windows });
+    await worker.dispatch("install", {});
+    await worker.dispatch("message", { data: { type: "hoondok-app-window" }, source: { id: "app" } });
+    // 다른 메시지는 앱 창 기억을 바꾸지 않는다
+    await worker.dispatch("message", { data: { type: "other" }, source: { id: "tab" } });
+    const click = () =>
+      worker.dispatch("notificationclick", { notification: { close: vi.fn(), data: { url: `${ORIGIN}/read` } } });
+
+    await click();
+    expect(appWindow.focus).toHaveBeenCalledOnce();
+    expect(appWindow.navigate).toHaveBeenCalledWith(`${ORIGIN}/read`);
+    expect(tab.focus).not.toHaveBeenCalled();
+
+    windows.pop();
+    await click();
+    expect(tab.focus).not.toHaveBeenCalled();
+    expect(worker.self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/read`);
+    // 응답 캐시를 늘리지 않는다 — 캐시는 그대로 하나다
+    expect([...worker.store.keys()].filter((name) => name.startsWith("hoondok-"))).toHaveLength(1);
   });
 
   it("킬스위치: SW_KILL=true 면 push·notificationclick 도 아무것도 하지 않는다", async () => {

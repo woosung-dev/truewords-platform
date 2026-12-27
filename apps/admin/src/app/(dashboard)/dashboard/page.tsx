@@ -177,13 +177,13 @@ function ChecksSection({ checks, date }: { checks: Checks; date: string }) {
           action={ai.status === "missing" ? "AI 훈독 편성하기" : "AI 훈독 편성 관리"}
         />
         <CheckRow
-          title="오늘의 책갈피"
+          title="오늘의 말씀 카드"
           icon={Bookmark}
           status={CARD_STATUS[card.status]}
           detail={`활성 카드 ${card.active_count.toLocaleString()}장`}
           tone={card.status === "none" ? "warning" : "success"}
           href="/hoondok/cards"
-          action="책갈피 관리"
+          action="말씀 카드 관리"
         />
         <CheckRow
           title="훈독 알림"
@@ -305,7 +305,7 @@ function WeekSection({ week }: { week: WeekDay[] }) {
       <table className={styles.weekTable}>
         <thead>
           <tr>
-            {["날짜", "AI 훈독", "책갈피"].map((label) => (
+            {["날짜", "AI 훈독", "말씀 카드"].map((label) => (
               <th key={label} scope="col">
                 {label}
               </th>
@@ -337,7 +337,7 @@ function WeekSection({ week }: { week: WeekDay[] }) {
                 {day.card === "none" ? (
                   <Link
                     href="/hoondok/cards"
-                    aria-label={`${dayLabel(day.date)} 책갈피 채우기`}
+                    aria-label={`${dayLabel(day.date)} 말씀 카드 채우기`}
                     className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring md:min-h-8"
                   >
                     채우기

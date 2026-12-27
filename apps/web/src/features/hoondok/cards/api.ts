@@ -1,4 +1,4 @@
-import { ApiError, createApiClient } from "@truewords/api-client-ts";
+import { ApiError } from "@truewords/api-client-ts";
 import type {
   CardCollectionsInput,
   CardCollectionsResponse,
@@ -20,8 +20,8 @@ import type {
   MyCardsResponse,
   TodayCardResponse,
 } from "@truewords/api-client-ts/types";
-import { API_ORIGIN } from "@/lib/origins";
 import { hoondokRequest } from "../api-client";
+import { serverGet } from "../server-api";
 
 // 오늘의 책갈피 (PLAN-HD-012, API-HD-047~051·054). 화면 모델은 생성 SDK 타입 그대로다.
 export type {
@@ -106,9 +106,8 @@ export const meditationCardsAPI = {
 
 /** 오늘 카드. 풀이 비었거나 API 를 못 읽으면 null — 홈은 카드를 숨기고 읽기 화면은 빈 상태를 보인다. */
 export async function loadTodayCard(fetchImpl: typeof globalThis.fetch = globalThis.fetch): Promise<CardPublic | null> {
-  const { request } = createApiClient({ baseUrl: API_ORIGIN, fetch: fetchImpl });
   try {
-    return (await request<TodayCardResponse>("/hoondok/cards/today", { cache: "no-store" })).card;
+    return (await serverGet<TodayCardResponse>("/hoondok/cards/today", 5000, fetchImpl)).card;
   } catch {
     return null;
   }
@@ -116,9 +115,8 @@ export async function loadTodayCard(fetchImpl: typeof globalThis.fetch = globalT
 
 /** 카드 1장. 없음·비공개(404)·잘못된 id(422)는 null(→ notFound), 그 밖의 실패는 던진다(→ 오류 화면). */
 export async function loadCard(id: string, fetchImpl: typeof globalThis.fetch = globalThis.fetch) {
-  const { request } = createApiClient({ baseUrl: API_ORIGIN, fetch: fetchImpl });
   try {
-    return await request<CardPublic>(`/hoondok/cards/${encodeURIComponent(id)}`, { cache: "no-store" });
+    return await serverGet<CardPublic>(`/hoondok/cards/${encodeURIComponent(id)}`, 10_000, fetchImpl);
   } catch (error) {
     if (error instanceof ApiError && (error.status === 404 || error.status === 422)) return null;
     throw error;

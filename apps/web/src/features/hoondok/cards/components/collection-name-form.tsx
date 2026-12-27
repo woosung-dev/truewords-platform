@@ -12,6 +12,7 @@ export function CollectionNameForm({
   error,
   onSubmit,
   onCancel,
+  onDirtyChange,
 }: {
   initial?: string;
   submitLabel: string;
@@ -20,6 +21,8 @@ export function CollectionNameForm({
   error?: string | null;
   onSubmit: (name: string) => void;
   onCancel?: () => void;
+  /** 적은 이름이 처음 값과 달라졌는지 — 시트가 닫기 전에 물을 때 쓴다 */
+  onDirtyChange: (isDirty: boolean) => void;
 }) {
   const inputId = useId();
   const helpId = useId();
@@ -43,7 +46,11 @@ export function CollectionNameForm({
           maxLength={COLLECTION_NAME_MAX}
           autoComplete="off"
           aria-describedby={helpId}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value;
+            setValue(next);
+            onDirtyChange(next.trim() !== "" && next.trim() !== initial.trim());
+          }}
         />
         <p className="field__help" id={helpId}>
           {COLLECTION_NAME_MAX}자까지

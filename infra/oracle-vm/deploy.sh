@@ -423,7 +423,7 @@ run_switch() {
   fi
 
   # 4) 승인된 migration — 백업 → 새 이미지로 upgrade → head 재확인.
-  #    출력 전문은 VM 파일에만 남긴다(Actions 로그는 공개). 화면에는 끝부분만.
+  #    출력 전문은 VM 파일에만 남긴다(Actions 로그는 공개). 성공했을 때만 끝부분을 보인다.
   if [ "$need_migrate" = 1 ]; then
     log "migration 전 백업: ${BACKUP_SCRIPT}"
     bash "$BACKUP_SCRIPT" >&2 || die 1 "백업 실패 — migration 하지 않았다"
@@ -435,7 +435,7 @@ run_switch() {
     mlog="${STATE_DIR}/migrate-$(date -u +%Y%m%dT%H%M%SZ).log"
     # shellcheck disable=SC2024 # 로그 파일은 일부러 배포 사용자 소유로 만든다
     if ! sudo env "BACKEND_TAG=$(new_of backend)" docker compose --env-file .env run --rm -T --no-deps backend alembic upgrade head >"$mlog" 2>&1; then
-      tail -n 20 "$mlog" >&2
+      # 오류 문구에는 행의 값이 섞일 수 있어 공개 로그에 찍지 않는다
       die 1 "alembic upgrade 실패 — 서비스는 교체하지 않았다. 전문 ${mlog}. DB 상태를 확인하고 필요하면 방금 백업으로 복원한다"
     fi
     tail -n 5 "$mlog" >&2

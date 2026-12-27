@@ -1,4 +1,4 @@
-"""이번 주 책갈피 — ENT-HD-039 hoondok_weekly_bookmarks (API-HD-134~137, DEC-PWA-035).
+"""이번 주 책갈피 — ENT-HD-039 hoondok_weekly_bookmarks (API-HD-134~137·156, DEC-PWA-035).
 
 사용자·주(일요일 시작)마다 책갈피 1장을 고정한다. 카드는 기기가 관심·정성 주제로 고르고 서버는 처음 넣은 값만 지킨다.
 고른 이유는 종류(`basis`)만 두고 관심 주제·요즘 마음 값은 저장하지 않는다. 엮인 줄은 저장하지 않고 그 주 네 단계 훈독
@@ -36,4 +36,6 @@ class WeeklyBookmarkRow(SQLModel, table=True):
     basis: str = Field(sa_column=Column(String(16), nullable=False))  # WEEKLY_BASES
     # 꽂아 둔 시각. NULL 이어도 다음 주 월요일 05시부터는 꽂은 것으로 본다(조회할 때 날짜로 계산, QB)
     pinned_at: datetime | None = None
+    # 봉투를 처음 연 시각. 카드는 홈에서 정해지기만 해도 행이 생기므로 연 것과 구분한다
+    opened_at: datetime | None = None
     created_at: datetime = Field(default_factory=utcnow)

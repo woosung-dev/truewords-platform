@@ -11,6 +11,6 @@ class SafetyOutputStage:
     async def execute(self, ctx: ChatContext) -> ChatContext:
         check_precondition(self.__class__.__name__, ctx)
         if ctx.answer:
-            ctx.answer = await apply_safety_layer(ctx.answer)
+            ctx.answer = await apply_safety_layer(ctx.answer, [r.text for r in ctx.context_results])
         ctx.pipeline_state = PipelineState.SAFETY_APPLIED
         return ctx

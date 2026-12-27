@@ -24,7 +24,7 @@ import { ChevronRight, Quote } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
-import { HoondokButton, HoondokMascot, type MascotPose, SceneEnd, SkyStars } from "@/components/hoondok";
+import { ConfirmSheet, HoondokButton, HoondokMascot, type MascotPose, SceneEnd, SkyStars } from "@/components/hoondok";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
@@ -70,7 +70,7 @@ import {
   start,
 } from "../progress";
 import { verifiedQuote } from "../reading";
-import { MeditateShare, usePrayerShare } from "../share/meditate-share";
+import { MeditateShare, type ShareSource, usePrayerShare } from "../share/meditate-share";
 import {
   imagesFor,
   openDateLabel,
@@ -176,8 +176,8 @@ export function MeditateFlow({ serverSlot, isShort = false }: { serverSlot: SkyS
 
 /** 첫 진행을 정한다 — 로그인이면 서버 기록(또는 넘긴 임시본), 비로그인이면 탭 임시본. 정하는 동안은 불러오는 중으로 그린다 */
 function Start({ content, serverSlot, isShort }: { content: AiDailyToday; serverSlot: SkySlot; isShort: boolean }) {
-  const { user, isLoading } = useCurrentUser();
-  const start = useMeditateStart(content, user, isLoading);
+  const { user, isLoading, isError } = useCurrentUser();
+  const start = useMeditateStart(content, user, isLoading, isError);
   if (start.kind === "loading") return <Loading />;
   if (start.kind === "error") return <LoadError text="오늘 훈독 기록을 불러오지 못했어요." onRetry={start.retry} />;
   return (
@@ -223,11 +223,14 @@ function Frame({
   sky,
   hasEnd = false,
   children,
+  confirm,
   prefs,
 }: {
   sky?: ReactNode;
   hasEnd?: boolean;
   children: ReactNode;
+  /** 확인 창. `.md` 의 큰 버튼 값이 닿지 않게 밖에 그려 다른 화면의 확인 창과 같은 모양으로 둔다 */
+  confirm?: ReactNode;
   prefs?: MeditatePrefs;
 }) {
   return (
@@ -240,6 +243,7 @@ function Frame({
       {sky}
       <section className="col col--read md">{children}</section>
       {hasEnd && <SceneEnd />}
+      {confirm}
     </div>
   );
 }
@@ -341,6 +345,7 @@ function Flow({
   const [wordSheet, setWordSheet] = useState<"all" | number | null>(null);
   const settings = useMeditatePrefs();
   const [isBgmOpen, setIsBgmOpen] = useState(false);
+  const [isAskingRestart, setIsAskingRestart] = useState(false);
   // 비로그인으로 마치려는 순간의 진행 — 기록 시트가 열려 있는 동안만 값이 있다
   const [askingFinish, setAskingFinish] = useState<Progress | null>(null);
   const record = useMeditateRecord(content.id, user);
@@ -359,16 +364,20 @@ function Flow({
     [content],
   );
 
+  // 나눌 수 있는 내용 — 기도 단계의 나눔과 마침 화면이 같은 값을 쓴다
+  const shareSource: ShareSource = {
+    marked: markedTexts(verses, progress.marks),
+    find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
+    act: progress.completed.includes(3) ? choiceText(progress, content, "act") : null,
+  };
+  // 마친 진행이 계정에 저장됐는가
+  const isRecorded = Boolean(user) && progress.finished && record.status === "saved";
   const prayerShare = usePrayerShare(
     user?.id ?? null,
     content.id,
-    {
-      marked: markedTexts(verses, progress.marks),
-      find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
-      act: progress.completed.includes(3) ? choiceText(progress, content, "act") : null,
-    },
+    shareSource,
     screen === 4,
-    screen === "done" && progress.finished && record.status === "saved",
+    screen === "done" && isRecorded,
     record.status === "failed",
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: screen 이 바뀔 때 맨 위로 스크롤하고 제목에 포커스를 옮기는 트리거
@@ -405,6 +414,21 @@ function Flow({
   }
   const onMarks = (marks: string[]) => save(setMarks(progress, marks));
   const openSheet = () => setWordSheet("all");
+  // 표지의 "처음부터"와 마침 화면의 "처음부터 다시"가 함께 쓴다. 훈독을 마친 기록과 남긴 카드 문장은 서버가 지우지 않아 적지 않는다
+  const restartSheet = isAskingRestart && (
+    <ConfirmSheet
+      title="처음부터 다시 할까요?"
+      body="오늘 그은 밑줄과 고른 답, 적은 글이 지워져요. 되돌릴 수 없어요."
+      confirmLabel="지우고 다시 하기"
+      cancelLabel="그만두기"
+      onConfirm={() => {
+        setIsAskingRestart(false);
+        prayerShare.reset();
+        go(freshProgress(), "cover");
+      }}
+      onCancel={() => setIsAskingRestart(false)}
+    />
+  );
   const sheet = wordSheet !== null && (
     <MeditateWordSheet
       content={content}
@@ -420,6 +444,7 @@ function Flow({
     return (
       <Frame
         hasEnd
+        confirm={restartSheet}
         sky={
           <SkyHead
             serverSlot={serverSlot}
@@ -466,10 +491,7 @@ function Flow({
             bgm.kick();
             go(prayOnly(progress), 4);
           }}
-          onRestart={() => {
-            prayerShare.reset();
-            go(freshProgress(), "cover");
-          }}
+          onRestart={() => setIsAskingRestart(true)}
           bgmRow={<BgmRow bgm={bgm} onOpen={() => setIsBgmOpen(true)} />}
         />
         {bgmSheet}
@@ -482,6 +504,7 @@ function Flow({
       <Frame
         prefs={settings.prefs}
         hasEnd
+        confirm={restartSheet}
         sky={
           <SkyHead
             serverSlot={serverSlot}
@@ -503,15 +526,12 @@ function Flow({
         <Done
           shareBusy={prayerShare.busy}
           content={content}
-          verses={verses}
+          source={shareSource}
           progress={progress}
-          isRecorded={Boolean(user) && progress.finished && record.status === "saved"}
+          isRecorded={isRecorded}
           userId={user?.id ?? null}
           onOpenWord={openSheet}
-          onRestart={() => {
-            prayerShare.reset();
-            go(freshProgress(), "cover");
-          }}
+          onRestart={() => setIsAskingRestart(true)}
         />
         {user && record.status === "failed" && (
           <p className="md-unsynced" role="status">
@@ -1087,7 +1107,7 @@ function WeekLink({ userId, sentence, openDate }: { userId: string; sentence: st
 function Done({
   shareBusy,
   content,
-  verses,
+  source,
   progress,
   isRecorded,
   userId,
@@ -1095,7 +1115,7 @@ function Done({
   onRestart,
 }: {
   content: AiDailyToday;
-  verses: Verse[];
+  source: ShareSource;
   progress: Progress;
   shareBusy: boolean;
   isRecorded: boolean;
@@ -1120,12 +1140,11 @@ function Done({
     });
     return () => cancelAnimationFrame(frame);
   }, []);
-  const marked = markedTexts(verses, progress.marks);
+  const { marked, act } = source;
   const sentences = marked.length > 0 ? marked : [content.content.key_sentence];
   const pick = touchedPick ?? (keep.card ? Math.max(0, sentences.indexOf(keep.card.sentence)) : 0);
   const isVowOn = touchedVow ?? keep.card?.include_vow ?? false;
   const sentence = sentences[Math.min(pick, sentences.length - 1)];
-  const act = progress.completed.includes(3) ? choiceText(progress, content, "act") : null;
   const vow = isVowOn && act ? act : null;
 
   // 문장·다짐이 정해질 때마다 맞춘다(없으면 저절로 남기고, 다르면 같은 카드를 고친다). 판정은 훅 안에서 한다
@@ -1158,7 +1177,7 @@ function Done({
         })}
       </ol>
 
-      <figure className="md-bm" aria-label="책갈피 카드 미리보기">
+      <figure className="md-bm" aria-label="말씀 카드 미리보기">
         <span className="md-bm__tassel" aria-hidden="true" />
         <div className="pc-frame">
           <div className="pc pc--feed pc--wide">
@@ -1303,16 +1322,7 @@ function Done({
         />
       )}
 
-      <MeditateShare
-        busy={shareBusy}
-        contentId={content.id}
-        source={{
-          marked,
-          find: progress.completed.includes(2) ? choiceText(progress, content, "find") : null,
-          act,
-        }}
-        isRecorded={isRecorded}
-      />
+      <MeditateShare busy={shareBusy} contentId={content.id} source={source} isRecorded={isRecorded} />
 
       <nav className="md-links" aria-label="더 보기">
         {userId && (
@@ -1327,16 +1337,17 @@ function Done({
           오늘 말씀 다시 보기
           <CaretRightIcon size={20} aria-hidden="true" />
         </button>
-        <button type="button" onClick={onRestart}>
-          <ArrowCounterClockwiseIcon size={24} aria-hidden="true" />
-          처음부터 다시
-          <CaretRightIcon size={20} aria-hidden="true" />
-        </button>
         <Link href="/">
           <HouseIcon size={24} aria-hidden="true" />
           홈으로
           <CaretRightIcon size={20} aria-hidden="true" />
         </Link>
+        {/* "오늘 말씀 다시 보기"를 누르려다 잘못 누르지 않게 맨 아래에 둔다 */}
+        <button type="button" onClick={onRestart}>
+          <ArrowCounterClockwiseIcon size={24} aria-hidden="true" />
+          처음부터 다시
+          <CaretRightIcon size={20} aria-hidden="true" />
+        </button>
       </nav>
     </div>
   );

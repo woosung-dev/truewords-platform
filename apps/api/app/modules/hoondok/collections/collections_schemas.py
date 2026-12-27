@@ -5,9 +5,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, FailFast, Field, field_validator
 
 from app.modules.hoondok.cards.cards_schemas import CardReceiptItem
 from app.modules.hoondok.meditate_record.record_schemas import MeditationCard
@@ -89,7 +89,8 @@ class CollectionDetail(BaseModel):
 class CardCollectionsInput(BaseModel):
     """API-HD-105 본문 — 이 책갈피가 속할 모음 전부. 빠진 모음에서는 빠진다(빈 배열이면 모든 모음에서 뺀다)."""
 
-    collection_ids: list[uuid.UUID]
+    # 첫 오류에서 멈춘다 — 잘못된 값 수만 개마다 오류를 만들면 워커가 멈춘다
+    collection_ids: Annotated[list[uuid.UUID], FailFast()]
 
 
 class CardCollectionsResponse(BaseModel):

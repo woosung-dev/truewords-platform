@@ -14,16 +14,16 @@ describe("훈독 사용법", () => {
     expect(screen.getByText(/자정부터 새벽 5시까지는 전날로 보고/)).toBeInTheDocument();
   });
 
-  it("책갈피가 꺼진 빌드에서는 책갈피 설명을 두지 않는다", () => {
+  it("말씀 카드가 꺼진 빌드에서는 말씀 카드 설명을 두지 않는다", () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "");
     render(<HoondokGuidePage />);
-    expect(screen.queryByRole("heading", { name: "책갈피는 한 주에 한 장이에요" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "말씀 카드는 한 주에 한 장이에요" })).toBeNull();
   });
 
-  it("책갈피가 켜진 빌드에서는 한 주 한 장과 월요일 새벽 5시 자동 꽂힘을 적는다", () => {
+  it("말씀 카드가 켜진 빌드에서는 한 주 한 장과 월요일 새벽 5시 자동 꽂힘을 적는다", () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
     render(<HoondokGuidePage />);
-    expect(screen.getByRole("heading", { name: "책갈피는 한 주에 한 장이에요" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "말씀 카드는 한 주에 한 장이에요" })).toBeInTheDocument();
     expect(screen.getByText(/월요일 새벽 5시에 저절로 꽂혀요/)).toBeInTheDocument();
   });
 });

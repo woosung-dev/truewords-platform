@@ -17,8 +17,11 @@ vi.mock("@/features/hoondok/meditate/api", async (original) => ({
   pastAPI: { list: vi.fn(), day: vi.fn() },
 }));
 
+vi.mock("@/features/hoondok/note/notes-api", () => ({ notesAPI: { list: vi.fn() } }));
+
 import { pastAPI } from "@/features/hoondok/meditate/api";
 import { PastDayScreen, PastListScreen } from "@/features/hoondok/meditate/components/past-screens";
+import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { identityAPI } from "@/features/identity/api";
 
 const USER = { id: "u1", email: "a@b.c", display_name: "효진" };
@@ -37,6 +40,7 @@ function loggedOut() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(notesAPI.list).mockResolvedValue({ items: [], next_before: null });
 });
 
 describe("지난 훈독 목록", () => {
@@ -114,6 +118,7 @@ describe("지난 훈독 하루 보기", () => {
     choice_label: null,
     note: null,
     practice: "먼저 인사하기",
+    practice_note: null,
     prayed: true,
     reread_href: "/words/abc",
   };
@@ -155,6 +160,42 @@ describe("지난 훈독 하루 보기", () => {
     expect(screen.queryByRole("heading", { name: "오늘 해 볼 작은 실천" })).toBeNull();
     expect(screen.queryByText("기도했어요")).toBeNull();
     expect(screen.queryByRole("link", { name: "이날 말씀 다시 보기" })).toBeNull();
+  });
+
+  it("고른 실천에 덧붙인 글과 그날 적은 오늘의 한 줄을 함께 보인다", async () => {
+    loggedIn();
+    vi.mocked(pastAPI.day).mockResolvedValue({ ...DAY, practice_note: "점심에 어머니께 전화" });
+    vi.mocked(notesAPI.list).mockResolvedValue({
+      items: [
+        {
+          id: "n1",
+          kind: "daily",
+          note_date: "2026-12-14",
+          text: "먼저 듣는 하루",
+          card_id: null,
+          created_at: "2026-12-14T00:00:00Z",
+          updated_at: "2026-12-14T00:00:00Z",
+        },
+      ],
+      next_before: null,
+    });
+    render(wrap(<PastDayScreen date="2026-12-14" />));
+
+    expect(await screen.findByText("점심에 어머니께 전화")).toBeInTheDocument();
+    expect(screen.getByText("먼저 인사하기")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "오늘의 한 줄" })).toBeInTheDocument();
+    expect(screen.getByText("먼저 듣는 하루")).toBeInTheDocument();
+  });
+
+  it("오늘의 한 줄을 못 읽으면 그 묶음만 빼고 하루를 보인다", async () => {
+    loggedIn();
+    vi.mocked(pastAPI.day).mockResolvedValue(DAY);
+    vi.mocked(notesAPI.list).mockRejectedValue(new Error("down"));
+    render(wrap(<PastDayScreen date="2026-12-14" />));
+
+    expect(await screen.findByText("먼저 인사하기")).toBeInTheDocument();
+    await waitFor(() => expect(notesAPI.list).toHaveBeenCalled());
+    expect(screen.queryByRole("heading", { name: "오늘의 한 줄" })).toBeNull();
   });
 
   it("서버가 404 면 없는 날 안내와 목록으로 가는 길을 둔다", async () => {

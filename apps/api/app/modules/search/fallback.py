@@ -1,7 +1,7 @@
 """Fallback Search — 검색 결과 0건 시 두 단계 fallback.
 
 1단계(relaxed): source 필터 제거 후 전체 컬렉션 재검색.
-2단계(suggestions): LLM에 관련 질문 3개 제안 요청.
+2단계(suggestions): 재검색도 0건이면 빈 결과를 반환 (fallback_type 은 분석 집계용).
 
 raw httpx (HTTP/1.1) 로 Qdrant REST API 직접 호출. (PR #78 진단,
 docs/dev-log/47 참조)
@@ -14,23 +14,23 @@ docs/dev-log/47 참조)
 """
 
 import asyncio
-import json
 import logging
 from time import perf_counter
 from typing import Any, Literal
 
 import httpx
 
-from app.core.common.gemini import generate_text, MODEL_GENERATE
 from app.core.common.log_helpers import query_fingerprint
-from app.core.config import settings
 from app.core.common.trace import current_trace
+from app.core.config import settings
 from app.modules.pipeline.embedder import embed_sparse_async
 from app.modules.qdrant import RawQdrantClient
 from app.modules.qdrant.filters import (
     fusion_rrf,
-    prefetch as build_prefetch,
     sparse_vector,
+)
+from app.modules.qdrant.filters import (
+    prefetch as build_prefetch,
 )
 from app.modules.search.exceptions import SearchFailedError
 from app.modules.search.hybrid import SearchResult, point_to_search_result
@@ -69,8 +69,7 @@ async def _call_qdrant_with_retry(
             if (t := current_trace.get()) is not None:
                 t.event("fallback_relaxed_retry", attempt=attempt, error=type(exc).__name__)
             logger.warning(
-                "Fallback relaxed search Qdrant call failed "
-                "(attempt %d/%d, %s): %s",
+                "Fallback relaxed search Qdrant call failed (attempt %d/%d, %s): %s",
                 attempt,
                 total_attempts,
                 type(exc).__name__,
@@ -79,18 +78,8 @@ async def _call_qdrant_with_retry(
             if attempt < total_attempts:
                 await asyncio.sleep(_RELAXED_RETRY_BACKOFF_S)
     raise SearchFailedError(
-        f"Fallback relaxed search failed after {total_attempts} attempts: "
-        f"{type(last_exc).__name__}"
+        f"Fallback relaxed search failed after {total_attempts} attempts: {type(last_exc).__name__}"
     ) from last_exc
-
-SUGGEST_SYSTEM_PROMPT = """당신은 가정연합 말씀 검색 도우미입니다.
-사용자가 검색했지만 결과를 찾지 못했습니다.
-사용자의 원래 질문을 참고하여, 말씀 데이터베이스에서 찾을 수 있을 만한 관련 질문 3개를 제안하세요.
-
-[규칙]
-1. 가정연합 말씀 범위 내의 질문만 제안하세요.
-2. 원본 질문과 관련된 다른 관점의 질문을 제안하세요.
-3. JSON 배열만 반환하세요: ["질문1", "질문2", "질문3"]"""
 
 
 async def fallback_search(
@@ -107,7 +96,7 @@ async def fallback_search(
 
     원본 결과가 존재하면 즉시 반환(fallback_type="none").
     0건이면 source 필터 없이 전체 컬렉션을 재검색(fallback_type="relaxed").
-    relaxed도 0건이면 LLM에 관련 질문 3개를 제안(fallback_type="suggestions").
+    relaxed도 0건이면 빈 결과를 반환(fallback_type="suggestions").
 
     Args:
         client: ``RawQdrantClient`` (raw httpx, HTTP/1.1).
@@ -162,11 +151,7 @@ async def fallback_search(
             t.record_failed_call("qdrant.relaxed_query", "retrieval", started, exc)
         raise
 
-    relaxed_results = [
-        point_to_search_result(point)
-        for point in points
-        if point.score >= score_threshold
-    ]
+    relaxed_results = [point_to_search_result(point) for point in points if point.score >= score_threshold]
     if t is not None:
         t.add_span("qdrant.relaxed_query", "retrieval", started, output={"n_results": len(points)})
         t.record_fallback(
@@ -181,35 +166,9 @@ async def fallback_search(
         logger.info("Fallback Step 1 found %d results", len(relaxed_results))
         return relaxed_results, "relaxed"
 
-    # 2단계: LLM 질문 제안
+    # 2단계: 재검색도 0건 — 빈 결과 반환 ("suggestions" 값은 분석 집계가 센다)
     # audit 2차 S-5: fingerprint (PII 차단).
-    logger.info("Fallback Step 2: generating suggestions for query: %s", query_fingerprint(query))
+    logger.info("Fallback Step 2: no results after relaxed search for query: %s", query_fingerprint(query))
     if t is not None:
         t.event("fallback_suggestions")
-    await _generate_suggestions(query)
     return [], "suggestions"
-
-
-async def _generate_suggestions(query: str) -> list[str]:
-    """LLM에 관련 질문 3개를 제안받는다.
-
-    LLM 호출 실패 시 빈 리스트를 반환하여 graceful degradation을 보장한다.
-
-    Args:
-        query: 사용자 원래 질문 텍스트.
-
-    Returns:
-        제안 질문 문자열 리스트 (최대 3개). 실패 시 빈 리스트.
-    """
-    try:
-        response = await generate_text(
-            prompt=f"사용자 질문: {query}",
-            system_instruction=SUGGEST_SYSTEM_PROMPT,
-            model=MODEL_GENERATE,
-        )
-        suggestions = json.loads(response.strip())
-        if isinstance(suggestions, list):
-            return [s for s in suggestions[:3] if isinstance(s, str)]
-    except Exception as e:
-        logger.warning("Failed to generate suggestions (%s: %s)", type(e).__name__, e)
-    return []

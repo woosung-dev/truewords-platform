@@ -15,6 +15,10 @@ class HeroRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def release(self) -> None:
+        """읽기를 끝내 커넥션을 돌려준다 — 파일을 다 보낼 때까지 쥐면 느린 수신자 십여 명이 풀을 비운다."""
+        await self.session.commit()
+
     async def library(self) -> list[tuple[UUID, str, str]]:
         rows = await self.session.execute(
             select(HeroUpload.id, HeroUpload.category, HeroUpload.title).order_by(
@@ -30,21 +34,14 @@ class HeroRepository:
     async def content(self, key: UUID, *, public: bool) -> bytes | None:
         query = select(HeroUpload.content).where(HeroUpload.id == key)
         if public:
-            query = query.where(
-                select(HeroOverride).where(HeroOverride.image == str(key)).exists()
-            )
+            query = query.where(select(HeroOverride).where(HeroOverride.image == str(key)).exists())
         return await self.session.scalar(query)
 
     async def exists(self, key: UUID) -> bool:
-        return (
-            await self.session.scalar(select(HeroUpload.id).where(HeroUpload.id == key))
-            is not None
-        )
+        return await self.session.scalar(select(HeroUpload.id).where(HeroUpload.id == key)) is not None
 
     async def overrides(self, scopes: set[str]) -> dict[tuple[str, str], str]:
-        rows = await self.session.scalars(
-            select(HeroOverride).where(col(HeroOverride.scope).in_(scopes))
-        )
+        rows = await self.session.scalars(select(HeroOverride).where(col(HeroOverride.scope).in_(scopes)))
         return {(r.scope, r.slot): r.image for r in rows}
 
     async def assign(self, scope: str, slot: str, image: str | None) -> None:
@@ -58,16 +55,12 @@ class HeroRepository:
 
     async def sets(self) -> list[HeroSet]:
         rows = await self.session.scalars(
-            select(HeroSet).order_by(
-                col(HeroSet.category), col(HeroSet.title), col(HeroSet.id)
-            )
+            select(HeroSet).order_by(col(HeroSet.category), col(HeroSet.title), col(HeroSet.id))
         )
         return list(rows)
 
     async def prompts(self) -> list[HeroPrompt]:
-        rows = await self.session.scalars(
-            select(HeroPrompt).order_by(col(HeroPrompt.title), col(HeroPrompt.id))
-        )
+        rows = await self.session.scalars(select(HeroPrompt).order_by(col(HeroPrompt.title), col(HeroPrompt.id)))
         return list(rows)
 
     async def get_set(self, key: UUID) -> HeroSet | None:

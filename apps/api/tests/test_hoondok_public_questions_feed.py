@@ -1,9 +1,19 @@
 """오늘의 추천 질문 편성 — 반감기 점수·15칸 묶음(인기 7·관심 4·골고루 4)·빈 자리 대체·같은 날 같은 결과."""
 
+import asyncio
+import uuid
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import AsyncAdaptedQueuePool
+from sqlmodel import SQLModel
+
+from app.modules.hoondok.ask import public_questions_service
 from app.modules.hoondok.ask.public_questions_feed import BLOCK, FeedCandidate, build_feed, hot_score
 from app.modules.hoondok.ask.public_questions_interest import interest_due, refresh_interest
+from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository
+from app.modules.hoondok.models import PublicQuestion, PublicQuestionAsk, PublicQuestionFeed, PublicQuestionView
 
 TODAY = date(2026, 12, 9)
 
@@ -57,6 +67,54 @@ def test_ties_break_by_total_then_recency():
     assert [i for i, _ in feed] == ["big", "old", "recent"]
 
 
+async def test_parallel_requests_build_the_feed_once_without_holding_connections(tmp_path, monkeypatch):
+    """목록은 로그인 없이 열린다. 하루 첫 요청이 몰려도 관심 수는 한 번만 세고, 기다리는 요청은 DB 커넥션을 쥐지 않는다."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/q.db", poolclass=AsyncAdaptedQueuePool)
+    async with engine.begin() as conn:
+        tables = [PublicQuestion, PublicQuestionView, PublicQuestionAsk, PublicQuestionFeed]
+        await conn.run_sync(SQLModel.metadata.create_all, tables=[vars(t)["__table__"] for t in tables])
+    pool = engine.pool
+    assert isinstance(pool, AsyncAdaptedQueuePool)
+    async with AsyncSession(engine) as session:
+        session.add(
+            PublicQuestion(
+                id="q1",
+                user_id=uuid.uuid4(),
+                message_id=uuid.uuid4(),
+                question="질문",
+                answer_md="답",
+                answer_mode="standard",
+                sources=[],
+                status="published",
+            )
+        )
+        await session.commit()
+    embedded: list[str] = []
+    held: list[int] = []
+
+    async def embed(text: str) -> list[float]:
+        embedded.append(text)
+        await asyncio.sleep(0.2)  # 나머지 요청이 모두 편성을 기다릴 때까지
+        held.append(pool.checkedout())
+        return [0.1]
+
+    async def count(vectors, since_ts):
+        return [1]
+
+    monkeypatch.setattr(
+        public_questions_service, "refresh_interest", partial(refresh_interest, embed=embed, count_similar=count)
+    )
+
+    async def ask() -> list[tuple[str, str]]:
+        async with AsyncSession(engine, expire_on_commit=False) as session:
+            return await public_questions_service.ordered_public_ids(PublicQuestionRepository(session), TODAY, None)
+
+    results = await asyncio.gather(*(ask() for _ in range(4)))
+    await engine.dispose()
+    assert [[question_id for question_id, _ in ids] for ids in results] == [["q1"]] * 4
+    assert embedded == ["질문"] and held == [0]
+
+
 class FakeRepo:
     def __init__(self, targets):
         self.targets = targets
@@ -64,6 +122,9 @@ class FakeRepo:
 
     async def list_interest_targets(self):
         return self.targets
+
+    async def release(self):
+        pass
 
     async def save_interest(self, values, day):
         self.saved = {"values": values, "day": day}

@@ -44,7 +44,7 @@ test("모음 탭에 기본 모음이 있고, 새 모음을 만들어 이름을 �
   // 기본 모음은 이름만 바꿀 수 있고 지울 수 없다
   await fallback.click();
   await expect(page.getByRole("heading", { name: "다시 읽고 싶은 말씀" })).toBeVisible();
-  await expect(page.getByText("모음에서 빼도 책갈피는 책장에 그대로 있어요.")).toBeVisible();
+  await expect(page.getByText("모음에서 빼도 말씀 카드는 책장에 그대로 있어요.")).toBeVisible();
   await page.getByRole("button", { name: "모음 이름 바꾸기·지우기" }).click();
   const menu = page.getByRole("dialog", { name: "다시 읽고 싶은 말씀" });
   await expect(menu.getByRole("button", { name: "이름 바꾸기" })).toBeVisible();
@@ -67,7 +67,7 @@ test("모음 탭에 기본 모음이 있고, 새 모음을 만들어 이름을 �
   await made.click();
   await expect(page).toHaveURL(/\/bookmarks\/collections\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "아침에 읽는 말씀" })).toBeVisible();
-  await expect(page.getByText("아직 담은 책갈피가 없어요")).toBeVisible();
+  await expect(page.getByText("아직 담은 말씀 카드가 없어요")).toBeVisible();
   await page.getByRole("button", { name: "모음 이름 바꾸기·지우기" }).click();
   await page.getByRole("dialog", { name: "아침에 읽는 말씀" }).getByRole("button", { name: "이름 바꾸기" }).click();
   const rename = page.getByRole("dialog", { name: "모음 이름 바꾸기" });

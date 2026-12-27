@@ -3,10 +3,11 @@
 import { Tabs } from "@base-ui/react/tabs";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SettingsConfigResponse } from "@truewords/api-client-ts/types";
-import { AlertCircle, CheckCircle2, ChevronDown, Clock, FileText, Loader2, RotateCcw, Upload, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronDown, Clock, FileText, Loader2, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Metric, MetricStrip } from "@/components/metric-strip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
@@ -15,30 +16,23 @@ import { Card } from "@/components/ui/card";
 import { NativeSelect } from "@/components/ui/native-select";
 import { dataAPI, dataSourceCategoryAPI, type OnDuplicateMode } from "@/features/data-source/api";
 import BulkPrecheckDialog, { type BulkPrecheckEntry } from "@/features/data-source/components/bulk-precheck-dialog";
-import { DisplayNameEditor } from "@/features/data-source/components/display-name-editor";
 import DuplicateConfirmDialog, {
   type DuplicateDecision,
 } from "@/features/data-source/components/duplicate-confirm-dialog";
 import { GeminiKeyInput, isGeminiKey, isKeyRejection } from "@/features/data-source/components/gemini-key-input";
+import { IngestHistory } from "@/features/data-source/components/ingest-history";
 import { JobsManager } from "@/features/data-source/components/jobs-manager";
 import ResumeUploadDialog, { type ResumeTarget } from "@/features/data-source/components/resume-upload-dialog";
 import {
-  ingestionJobsQuery,
   ingestProgressSignature,
   ingestStatusQuery,
   ingestStatusRefetchInterval,
   invalidateVolumeQueries,
   useActiveCategories,
 } from "@/features/data-source/hooks";
-import type {
-  DuplicateCheckResponse,
-  IngestionJobInfo,
-  PredictedOutcome,
-  UploadResponse,
-} from "@/features/data-source/types";
+import type { DuplicateCheckResponse, PredictedOutcome, UploadResponse } from "@/features/data-source/types";
 import { isPredictedOutcome } from "@/features/data-source/types";
 import { ApiError, fetchAPI } from "@/lib/api";
-import { stripFileExt } from "@/lib/utils";
 import CategoryTab from "./category-tab";
 
 interface PendingFile {
@@ -76,6 +70,8 @@ export default function DataSourcesPage() {
       timers.clear();
     };
   }, []);
+  // 일괄 업로드가 도는 중인가(사전 검사 포함). 한 파일씩 올려서 나머지는 그동안에도 대기 상태다.
+  const [bulkRunning, setBulkRunning] = useState(false);
   const [resumeTarget, setResumeTarget] = useState<ResumeTarget | null>(null);
   const optionsRef = useRef<HTMLDetailsElement>(null);
   // ADR-30 follow-up: 일괄 업로드 시 이미 적재된 파일은 건너뛰는 skip 모드 토글.
@@ -130,22 +126,6 @@ export default function DataSourcesPage() {
       return ingestStatusRefetchInterval(hasProcessing, query.state.data, now - progressRef.current.since);
     },
   });
-
-  // 파일별 IngestionJob 목록 — display_name 인라인 편집용. completed row 와
-  // filename 으로 lookup.
-  const { data: jobs } = useQuery(ingestionJobsQuery);
-  const jobsByFilename = useMemo(() => {
-    const map = new Map<string, IngestionJobInfo>();
-    jobs?.forEach((j) => {
-      map.set(j.filename, j);
-    });
-    return map;
-  }, [jobs]);
-
-  // 처리 현황 데이터
-  const completedEntries = useMemo(() => Object.entries(status?.completed ?? {}).reverse(), [status?.completed]);
-  const failedEntries = useMemo(() => Object.entries(status?.failed ?? {}), [status?.failed]);
-  const inProgressEntries = useMemo(() => Object.entries(status?.in_progress ?? {}), [status?.in_progress]);
 
   const processingFiles = pendingFiles.filter((f) => f.status === "processing");
 
@@ -317,6 +297,7 @@ export default function DataSourcesPage() {
     let failed = 0;
     let other = 0;
     let stopped = 0;
+    setBulkRunning(true);
     for (const [i, pf] of files.entries()) {
       const res = await performUpload(pf, policy, { silent: true });
       if (res === KEY_STOP) {
@@ -332,6 +313,7 @@ export default function DataSourcesPage() {
         failed += 1;
       }
     }
+    setBulkRunning(false);
     const failedSuffix = failed > 0 ? ` · 실패 ${failed}` : "";
     const otherSuffix = other > 0 ? ` · 기타 ${other}` : "";
     if (stopped > 0) {
@@ -347,6 +329,7 @@ export default function DataSourcesPage() {
     const toUpload = pendingFiles.filter((f) => f.status === "pending");
     if (toUpload.length === 0) return;
 
+    setBulkRunning(true);
     // ADR-30 follow-up: 모든 파일을 병렬 사전 검사. BUG-A(단건 dialog 충돌) 해결의 핵심.
     const checks = await Promise.all(
       toUpload.map(async (pf) => {
@@ -367,6 +350,7 @@ export default function DataSourcesPage() {
     }
 
     // 중복 있으면 사전 검사 모달로 정책 결정 (단일 모달, 단건 dialog 우회).
+    setBulkRunning(false);
     setBulkPrecheckDialog({
       open: true,
       files: toUpload,
@@ -387,6 +371,8 @@ export default function DataSourcesPage() {
 
   const pendingCount = pendingFiles.filter((f) => f.status === "pending").length;
   const hasAnyUploading = pendingFiles.some((f) => f.status === "uploading");
+  // 파일 하나는 금방 다시 고르므로 묻지 않는다. 한 파일이든 일괄이든 올리는 중에도 묻지 않는다.
+  useLeaveGuard({ dirty: pendingCount >= 2 && !hasAnyUploading && !bulkRunning });
 
   return (
     <div className="page-wide space-y-6">
@@ -407,16 +393,18 @@ export default function DataSourcesPage() {
         onDecision={handleDuplicateDecision}
       />
 
-      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그 */}
-      <BulkPrecheckDialog
-        open={bulkPrecheckDialog.open}
-        onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
-        newCount={bulkPrecheckDialog.newCount}
-        duplicates={bulkPrecheckDialog.duplicates}
-        defaultPolicy={bulkSkipMode ? "skip" : "merge"}
-        onConfirm={handleBulkPrecheckConfirm}
-        onCancel={handleBulkPrecheckCancel}
-      />
+      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그. 열 때마다 새로 마운트해 기본 정책부터 고르게 한다. */}
+      {bulkPrecheckDialog.open && (
+        <BulkPrecheckDialog
+          open
+          onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
+          newCount={bulkPrecheckDialog.newCount}
+          duplicates={bulkPrecheckDialog.duplicates}
+          defaultPolicy={bulkSkipMode ? "skip" : "merge"}
+          onConfirm={handleBulkPrecheckConfirm}
+          onCancel={handleBulkPrecheckCancel}
+        />
+      )}
 
       {/* 헤더 + 적재 대상 컬렉션 indicator (PR #97) */}
       <AdminPageHeader title="데이터 소스" description="검색에 사용할 문서를 올리고 분류와 임베딩 상태를 확인합니다.">
@@ -686,6 +674,7 @@ export default function DataSourcesPage() {
                           disabled={keyBlocked}
                           onClick={() => uploadOne(pf)}
                           title={keyBlocked ? "Gemini 키를 먼저 입력하세요" : "업로드"}
+                          aria-label={`${pf.file.name} 업로드`}
                         >
                           <Upload className="w-3 h-3" />
                         </Button>
@@ -696,6 +685,7 @@ export default function DataSourcesPage() {
                           onClick={() => removePending(pf.id)}
                           className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
                           title="제거"
+                          aria-label={`${pf.file.name} 목록에서 제거`}
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -707,116 +697,14 @@ export default function DataSourcesPage() {
             </Card>
           )}
 
-          {/* 중단된 파일 — 재개 업로드 */}
-          {inProgressEntries.length > 0 && (
-            <div className="rounded-xl border border-warning-border bg-warning-soft/40 overflow-hidden">
-              <div className="px-4 py-3 border-b border-warning-border bg-warning-soft/60 flex items-center gap-2">
-                <RotateCcw className="w-3.5 h-3.5 text-warning" />
-                <span className="text-xs font-medium text-warning">중단된 파일 · 재개 가능</span>
-                <span className="text-xs text-warning">
-                  같은 파일을 다시 업로드하면 중단 지점부터 이어서 처리합니다
-                </span>
-              </div>
-              <div className="divide-y divide-warning-border/50">
-                {inProgressEntries.map(([filename, entry]) => {
-                  const pct = Math.round((entry.next_chunk / entry.total) * 100);
-                  return (
-                    <div key={`inprogress-${filename}`} className="flex items-center gap-3 px-4 py-3">
-                      <Clock className="w-4 h-4 text-warning shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm truncate" title={filename}>
-                          {filename}
-                        </p>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div className="flex-1 h-1.5 bg-warning-soft rounded-full overflow-hidden border border-warning-border">
-                            <div
-                              className="h-full bg-warning rounded-full transition-all"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <span className="text-xs text-warning shrink-0">
-                            {entry.next_chunk.toLocaleString()} / {entry.total.toLocaleString()} ({pct}%)
-                          </span>
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-2.5 text-xs border-warning-border text-warning hover:bg-warning-soft shrink-0"
-                        onClick={() => setResumeTarget({ filename, done: entry.next_chunk, total: entry.total })}
-                      >
-                        <Upload className="w-3 h-3 mr-1" />
-                        재개 업로드
-                      </Button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* 처리 이력 */}
-          {(completedEntries.length > 0 || failedEntries.length > 0) && (
-            <Card className="p-0 overflow-hidden">
-              <div className="px-4 py-3 border-b bg-admin-muted/30">
-                <span className="text-xs font-medium">처리 이력</span>
-                <span className="text-xs text-muted-foreground ml-2">자동 갱신</span>
-              </div>
-              <div className="divide-y max-h-72 overflow-y-auto">
-                {/* 실패 항목 (상단 표시) */}
-                {failedEntries.map(([filename, error]) => (
-                  <div key={`fail-${filename}`} className="flex items-center gap-3 px-4 py-3 bg-danger-soft/60">
-                    <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm truncate" title={filename}>
-                        {filename}
-                      </p>
-                      <p className="text-xs text-destructive mt-0.5 truncate" title={String(error)}>
-                        {String(error)}
-                      </p>
-                    </div>
-                    <Badge className="bg-danger-soft text-destructive hover:bg-danger-soft border border-danger-border text-xs shrink-0">
-                      실패
-                    </Badge>
-                  </div>
-                ))}
-
-                {/* 완료 항목 — chat 응답에서 보일 사용자 친화적 표시명을 인라인 편집 */}
-                {completedEntries.slice(0, 20).map(([filename, chunks]) => {
-                  const job = jobsByFilename.get(filename);
-                  return (
-                    <div key={`done-${filename}`} className="flex items-center gap-3 px-4 py-3">
-                      <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-                      <div className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span className="text-sm truncate" title={filename}>
-                          {filename}
-                        </span>
-                        {job ? (
-                          <DisplayNameEditor
-                            volumeKey={job.volume_key}
-                            initialValue={job.display_name ?? null}
-                            // 미설정 시 채팅에 자동 노출되는 default 표시명을
-                            // placeholder 로 미리 보여준다 (확장자 제거된 형태).
-                            placeholder={stripFileExt(filename)}
-                          />
-                        ) : null}
-                      </div>
-                      <Badge className="bg-success-soft text-success hover:bg-success-soft border border-success-border text-xs shrink-0">
-                        {chunks}청크
-                      </Badge>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          )}
+          <IngestHistory status={status} onResume={setResumeTarget} />
 
           {/* 빈 상태 */}
           {status &&
             pendingFiles.length === 0 &&
-            inProgressEntries.length === 0 &&
-            completedEntries.length === 0 &&
-            failedEntries.length === 0 && (
+            Object.keys(status.in_progress ?? {}).length === 0 &&
+            Object.keys(status.completed ?? {}).length === 0 &&
+            Object.keys(status.failed ?? {}).length === 0 && (
               <p className="py-4 text-center text-sm text-muted-foreground">아직 업로드된 문서가 없습니다</p>
             )}
         </Tabs.Panel>

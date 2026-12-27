@@ -19,7 +19,7 @@ XHR = {"X-Requested-With": "XMLHttpRequest"}
 
 
 @pytest.fixture
-async def client():
+async def client(admin_cookies):
     engine = create_async_engine("sqlite+aiosqlite://")
     async with engine.begin() as conn:
         await conn.exec_driver_sql("PRAGMA foreign_keys=ON")
@@ -50,7 +50,7 @@ async def client():
     app.dependency_overrides[get_async_session] = db
     app.dependency_overrides[get_current_admin] = lambda: admin
     try:
-        yield TestClient(app), admin
+        yield TestClient(app, cookies=admin_cookies), admin
     finally:
         app.dependency_overrides.pop(get_current_admin)
         app.dependency_overrides.pop(get_async_session)
@@ -141,9 +141,7 @@ async def test_batch_calendar_is_atomic_and_preserves_other_scopes(client, monke
         )
 
     def periods(month=2):
-        return http.get(f"{BASE}/calendar?year=2028&month={month}").json()[-1][
-            "periods"
-        ]
+        return http.get(f"{BASE}/calendar?year=2028&month={month}").json()[-1]["periods"]
 
     original = periods()
     assert patch([]).status_code == 422
@@ -171,10 +169,7 @@ async def test_batch_calendar_is_atomic_and_preserves_other_scopes(client, monke
     assert patch([{"slot": "night", "image": None}]).status_code == 204
     assert periods()[-1]["image"] == original[-1]["default_image"]
     assert periods()[0]["image"] == "C1-dawn"
-    assert (
-        http.patch(f"{BASE}/calendar", json={**target, "changes": changes}).status_code
-        == 403
-    )
+    assert http.patch(f"{BASE}/calendar", json={**target, "changes": changes}).status_code == 403
     admin["role"] = "viewer"
     assert patch(changes).status_code == 403
 
@@ -193,19 +188,13 @@ async def test_hero_studio_lifecycle_keeps_schedule_private_until_assignment(cli
     )
     prompts, sets = f"{BASE}/prompts", f"{BASE}/sets"
     assert http.post(prompts, json=prompt).status_code == 403
-    assert (
-        http.post(prompts, headers=XHR, json={**prompt, "style": " "}).status_code
-        == 422
-    )
+    assert http.post(prompts, headers=XHR, json={**prompt, "style": " "}).status_code == 422
     saved = http.post(prompts, headers=XHR, json=prompt)
     assert saved.status_code == 201
     key = saved.json()["id"]
     assert http.get(prompts).json() == [{**prompt, "id": key, "method": "guided"}]
     prompt["style"] = "담채화"
-    assert (
-        http.put(f"{prompts}/{key}", headers=XHR, json=prompt).json()["style"]
-        == "담채화"
-    )
+    assert http.put(f"{prompts}/{key}", headers=XHR, json=prompt).json()["style"] == "담채화"
     pic = http.post(
         f"{BASE}/images",
         headers=XHR,
@@ -221,16 +210,8 @@ async def test_hero_studio_lifecycle_keeps_schedule_private_until_assignment(cli
         dusk="C1-dusk",
         night=pic,
     )
-    assert (
-        http.post(sets, headers=XHR, json={**body, "night": "missing"}).status_code
-        == 404
-    )
-    assert (
-        http.post(
-            sets, headers=XHR, json={**body, "prompt_id": str(uuid4())}
-        ).status_code
-        == 404
-    )
+    assert http.post(sets, headers=XHR, json={**body, "night": "missing"}).status_code == 404
+    assert http.post(sets, headers=XHR, json={**body, "prompt_id": str(uuid4())}).status_code == 404
     assert http.post(sets, headers=XHR, json={**body, "dawn": ""}).status_code == 422
     created = http.post(sets, headers=XHR, json=body)
     assert created.status_code == 201
@@ -245,28 +226,18 @@ async def test_hero_studio_lifecycle_keeps_schedule_private_until_assignment(cli
             json={
                 "day": "2028-01-01",
                 "scope": "date",
-                "changes": [
-                    {"slot": s, "image": body[s]}
-                    for s in ("dawn", "day", "dusk", "night")
-                ],
+                "changes": [{"slot": s, "image": body[s]} for s in ("dawn", "day", "dusk", "night")],
             },
         ).status_code
         == 204
     )
     assert http.get(url).status_code == 200
-    assert (
-        http.put(
-            f"{sets}/{set_key}", headers=XHR, json={**body, "night": "1A-night"}
-        ).json()["night"]
-        == "1A-night"
-    )
+    assert http.put(f"{sets}/{set_key}", headers=XHR, json={**body, "night": "1A-night"}).json()["night"] == "1A-night"
     admin["role"] = "viewer"
     for path, payload, row_id in [(prompts, prompt, key), (sets, body, set_key)]:
         assert http.get(path).status_code == 200
         assert http.post(path, headers=XHR, json=payload).status_code == 403
-        assert (
-            http.put(f"{path}/{row_id}", headers=XHR, json=payload).status_code == 403
-        )
+        assert http.put(f"{path}/{row_id}", headers=XHR, json=payload).status_code == 403
         assert http.delete(f"{path}/{row_id}", headers=XHR).status_code == 403
     admin["role"] = "admin"
     assert http.delete(f"{prompts}/{key}", headers=XHR).status_code == 204
@@ -275,10 +246,7 @@ async def test_hero_studio_lifecycle_keeps_schedule_private_until_assignment(cli
     assert http.delete(f"{sets}/{set_key}", headers=XHR).status_code == 404
     assert http.get(sets).json() == http.get(prompts).json() == []
     assert http.get(url).status_code == 200
-    assert (
-        http.get(f"{BASE}/calendar?year=2028&month=1").json()[0]["periods"][3]["image"]
-        == pic
-    )
+    assert http.get(f"{BASE}/calendar?year=2028&month=1").json()[0]["periods"][3]["image"] == pic
 
 
 async def test_prompt_methods_keep_independent_instructions(client):

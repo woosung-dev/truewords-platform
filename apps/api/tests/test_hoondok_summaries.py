@@ -111,6 +111,37 @@ async def test_edit_keeps_published_snapshot_and_resets_approval():
 
 
 @pytest.mark.asyncio
+async def test_detail_next_id_is_the_nearest_later_published_unit():
+    svc, repo, _, data, right = setup()
+    revisions = {}
+
+    def unit_at(number: int, position: int, published: bool = True) -> SummaryUnit:
+        payload = {**data.model_dump(mode="json"), "position": position}
+        unit = SummaryUnit(id=uuid.UUID(int=number), content_right_id=right.id, slug=f"unit-{number}", draft=payload)
+        if published:
+            revision = SummaryRevision(unit_id=unit.id, version=1, payload=payload)
+            revisions[revision.id] = revision
+            unit.published_revision_id = revision.id
+        return unit
+
+    last, tied_first, first, draft, tied_second = units = [
+        unit_at(5, 9),
+        unit_at(4, 3),  # 순서가 같으면 먼저 읽힌 쪽 — id 는 일부러 더 크다
+        unit_at(3, 1),
+        unit_at(2, 2, published=False),
+        unit_at(1, 3),
+    ]
+    repo.units.return_value = units
+    repo.get.side_effect = lambda unit_id, lock=False: next(u for u in units if u.id == unit_id)
+    repo.revision.side_effect = revisions.get
+    assert (await svc.detail(first.id)).next_id == tied_first.id
+    assert (await svc.detail(tied_first.id)).next_id == last.id
+    assert (await svc.detail(tied_second.id)).next_id == last.id
+    assert (await svc.detail(last.id)).next_id is None
+    assert draft.published_revision_id is None
+
+
+@pytest.mark.asyncio
 async def test_review_transitions_and_stale_save():
     svc, repo, unit, data, right = setup()
     with pytest.raises(HTTPException) as err:
@@ -482,7 +513,7 @@ async def test_admin_toc_lists_all_199_verses_and_merges_unit_state():
 
 
 def test_toc_file_has_structure_only():
-    from app.modules.hoondok.content_admin.summary_service import work_toc
+    from app.modules.hoondok.content_admin.scripture_toc import work_toc
 
     rows = work_toc("cheonseong")
     assert len(rows) == 199
@@ -500,7 +531,7 @@ def test_toc_file_has_structure_only():
 
 def test_pyeonghwa_toc_is_speech_units_with_chapters_only_in_4_14():
     """평화경은 편 › 연설문, 제4편 14 만 장 단위. slug 는 번호와 맞고 읽기 순서로 정렬된다."""
-    from app.modules.hoondok.content_admin.summary_service import work_toc
+    from app.modules.hoondok.content_admin.scripture_toc import work_toc
 
     rows = work_toc("pyeonghwa")
     assert len(rows) == 182 and len({r["slug"] for r in rows}) == 182
@@ -531,7 +562,8 @@ def test_pyeonghwa_toc_is_speech_units_with_chapters_only_in_4_14():
 async def test_admin_toc_by_work_and_paragraph_label():
     from types import SimpleNamespace
 
-    from app.modules.hoondok.content_admin.summary_service import paragraph_label, section_position
+    from app.modules.hoondok.content_admin.scripture_toc import paragraph_label
+    from app.modules.hoondok.content_admin.summary_service import section_position
 
     svc, repo, unit, data, right = published_setup()
     unit.slug = "peace-01-01"
@@ -577,7 +609,7 @@ def test_bundled_manifest_matches_contract_without_source_text():
     """가져올 경전 요약은 계약을 통과하고, 원문 전문 없이 근거 단락 링크만 싣는다."""
     import json
 
-    from app.modules.hoondok.content_admin.summary_service import TOC_DIR, WORKS, toc_index
+    from app.modules.hoondok.content_admin.scripture_toc import TOC_DIR, WORKS, toc_index
 
     # 권리 원장 volume — 적재본 파일 이름
     volumes = {"천성경": "천성경.pdf", "평화경": "평화경.txt"}

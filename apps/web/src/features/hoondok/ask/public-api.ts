@@ -1,13 +1,12 @@
 import type {
   MyPublicQuestionItem,
-  MyPublicQuestionListResponse,
   PublicQuestionBookmarkListResponse,
   PublicQuestionDetail,
   PublicQuestionListResponse,
 } from "@truewords/api-client-ts/types";
 import { hoondokRequest as request } from "../api-client";
 
-// 공개 질문 (DEC-PWA-025). 목록·상세·조회 기록은 비로그인도 쓰고, 신청·내 목록·내리기·저장은 훈독 로그인(`hoondok_token`)이 필요하다.
+// 공개 질문 (DEC-PWA-025). 목록·상세·조회 기록은 비로그인도 쓰고, 신청·내리기·저장은 훈독 로그인(`hoondok_token`)이 필요하다.
 // 신청은 내 대화의 답(message_id)만 받는다 — 남의 대화·옛 익명 대화의 답은 404.
 // 쓰기 요청의 X-Requested-With·credentials 는 SDK 전송층이 붙인다.
 export const publicQuestionsAPI = {
@@ -41,7 +40,6 @@ export const publicQuestionsAPI = {
       method: "POST",
       body: JSON.stringify({ message_id: messageId }),
     }),
-  mine: () => request<MyPublicQuestionListResponse>("/hoondok/me/questions", { cache: "no-store" }),
   remove: (id: string) =>
     request<Record<string, never>>(`/hoondok/me/questions/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

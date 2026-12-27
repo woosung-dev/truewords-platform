@@ -9,6 +9,7 @@ import { DialogSheet, HoondokButton } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { cardDayLabel } from "../../cards/format";
+import { PAST_PATH } from "../../meditate/past";
 import type { NoteKind } from "../../note/notes-api";
 import { type MeditateNote, useMeditateNotesList, useRemoveMeditateNote } from "../../note/use-meditate-notes";
 import { type Note, useNoteSync, useNotesList, useRemoveNote } from "../../note/use-notes";
@@ -251,6 +252,9 @@ export function NotesRecordsScreen() {
 
   return (
     <section className="col">
+      <p className="rc-lines__past">
+        발견과 적용에서 적은 글은 <Link href={PAST_PATH}>지난 훈독</Link>에 있어요.
+      </p>
       {SECTIONS.map((section) => (
         <NotesSection key={section.kind} userId={userId} {...section} />
       ))}

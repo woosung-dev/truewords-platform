@@ -21,11 +21,13 @@ class PublicQuestionCreate(BaseModel):
 
 
 class PublicQuestionSource(BaseModel):
-    """근거 말씀 한 줄 — answer_citations 복사본(상위 3건)."""
+    """근거 말씀 한 줄 — answer_citations 복사본(답이 인용한 문단)."""
 
     source: str
     volume: str
     text: str
+    # 답 본문 `[n]` 의 n. 번호 도입 전 기록은 None — 배열 순서(1부터)가 번호다.
+    citation_number: int | None = None
 
 
 class MyPublicQuestionItem(BaseModel):

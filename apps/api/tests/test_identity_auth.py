@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from datetime import datetime, timezone
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -12,7 +13,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
-from unittest.mock import MagicMock
 
 from app.main import app
 from app.modules.admin.auth import create_access_token, hash_password
@@ -35,9 +35,7 @@ XHR = {"X-Requested-With": "XMLHttpRequest"}
 
 @pytest.fixture
 async def repo():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[User.__table__])
     session = AsyncSession(engine, expire_on_commit=False)
@@ -120,6 +118,25 @@ async def test_login_unknown_email_still_runs_bcrypt(repo: UserRepository):
     assert spy.call_count == 1
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("email", ["hoondok@example.com", "nobody@example.com"])
+async def test_login_holds_no_connection_while_checking_the_password(repo: UserRepository, monkeypatch, email: str):
+    """bcrypt 차례를 기다리는 로그인 수십 개가 커넥션 풀을 비워 다른 요청을 멈추지 않는다."""
+    from app.modules.identity import service as service_module
+
+    await repo.create(_user())
+    held: list[bool] = []
+
+    def check(*_: object) -> bool:
+        held.append(repo.session.in_transaction())
+        return False
+
+    monkeypatch.setattr(service_module, "verify_login_password", check)
+    with pytest.raises(HTTPException):
+        await IdentityService(repo).login(LoginRequest(email=email, password="password1"))
+    assert held == [False]
+
+
 # --- 토큰 aud 분리 -----------------------------------------------------------
 
 
@@ -195,6 +212,9 @@ class _MemoryRepo:
     def __init__(self) -> None:
         self.users: dict[uuid.UUID, User] = {}
         self.session = MagicMock()
+
+    async def release(self) -> None:
+        """실제 저장소는 여기서 커넥션을 돌려준다."""
 
     async def get_by_email(self, email: str) -> User | None:
         email = email.strip().lower()
@@ -272,7 +292,9 @@ def test_login_me_logout_cookie_flow(client: TestClient):
     assert user["email"] == "new@example.com"
     assert set(user) == {"id", "email", "display_name", "login_methods"}
     # 비밀번호는 provider="password" 로 드러난다 — 소셜 수단이 없으니 연결 안내 대상이다
-    assert user["login_methods"] == [{"provider": "password", "identity_id": None, "email": "new@example.com", "linked_at": None}]
+    assert user["login_methods"] == [
+        {"provider": "password", "identity_id": None, "email": "new@example.com", "linked_at": None}
+    ]
     cookie = login.headers["set-cookie"]
     assert cookie.startswith(f"{COOKIE_NAME}=") and "HttpOnly" in cookie and "Path=/" in cookie
     assert "admin_token" not in cookie
@@ -307,6 +329,7 @@ def test_login_attempts_are_rate_limited_per_ip(client: TestClient, path: str):
 
     admin_repo = MagicMock()
     admin_repo.get_user_by_email = AsyncMock(return_value=None)
+    admin_repo.commit = AsyncMock()
     app.dependency_overrides[get_admin_service] = lambda: AdminService(admin_repo)
     body = {"email": "nobody@example.com", "password": "password1"}
     try:
@@ -329,7 +352,9 @@ def test_me_with_admin_token_only_is_401(client: TestClient):
 
 def test_mutations_require_xhr_header_and_validate_body(client: TestClient):
     assert client.post("/hoondok/auth/logout").status_code == 403
-    assert client.post("/hoondok/auth/login", json={"email": "x@example.com", "password": "password1"}).status_code == 403
+    assert (
+        client.post("/hoondok/auth/login", json={"email": "x@example.com", "password": "password1"}).status_code == 403
+    )
     bad_email = client.post("/hoondok/auth/login", json={"email": "not-an-email", "password": "password1"}, headers=XHR)
     assert bad_email.status_code == 422
 
@@ -367,7 +392,9 @@ def test_update_display_name_trims_and_keeps_session(client: TestClient):
     assert other.display_name == "다른 사람"
 
     # 64자는 허용된다(앞뒤 공백은 길이에 세지 않는다)
-    assert client.patch("/hoondok/auth/me", json={"display_name": " " + "가" * 64 + " "}, headers=XHR).status_code == 200
+    assert (
+        client.patch("/hoondok/auth/me", json={"display_name": " " + "가" * 64 + " "}, headers=XHR).status_code == 200
+    )
 
 
 @pytest.mark.parametrize("name", ["", "   ", "\t\n", "가" * 65])

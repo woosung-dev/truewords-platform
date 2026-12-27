@@ -5,6 +5,7 @@ import type {
   JeongseongLastEnded,
   JeongseongPeriodResponse,
 } from "../jeongseong-api";
+import { addDaysIso } from "../today";
 import { type ThemeOption, themeFromTopic } from "./theme";
 
 // 날짜 규칙의 원본은 API-HD-009(시작일 = 오늘 ~ 오늘+30, KST, 기간 1~365일)다. 날짜는 ISO 문자열만 다뤄 브라우저 로컬 타임존에 흔들리지 않는다.
@@ -29,12 +30,6 @@ export const RESOLUTION_MAX_LENGTH = 50;
 /** 시작일을 고를 수 있는 날 수 (API JEONGSEONG_START_WINDOW_DAYS). */
 export const START_WINDOW_DAYS = 30;
 
-/** "2026-12-17" + n일 → ISO 날짜 */
-export function addDaysIso(iso: string, days: number): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-}
-
 /** 시작일 입력의 min·max (오늘 ~ 오늘+30). */
 export function startRange(todayIso: string): { min: string; max: string } {
   return { min: todayIso, max: addDaysIso(todayIso, START_WINDOW_DAYS) };
@@ -57,8 +52,6 @@ export type JeongseongDayProgress = {
   day: number;
   /** 오늘 뒤로 남은 날 수 (0 이면 오늘이 마지막 날) */
   remainingDays: number;
-  /** 막대 길이 % = 일차 / 기간 */
-  percent: number;
 };
 
 /**
@@ -72,7 +65,7 @@ export function jeongseongDayProgress(
   if (period.progress.state === "upcoming") return null;
   const duration = period.duration_days;
   const day = Math.min(Math.max(duration - period.progress.remaining_days, 1), duration);
-  return { day, remainingDays: duration - day, percent: Math.round((day * 100) / duration) };
+  return { day, remainingDays: duration - day };
 }
 
 export type ThemeJeongseongState =

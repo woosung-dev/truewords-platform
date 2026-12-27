@@ -19,13 +19,16 @@ dependencies = [
     "bcrypt>=5.0.0",
     "pymupdf>=2.2",
     "python-docx>=1.2.0",
-    "kss>=6.0.6",
     "python-multipart>=0.0.34",
     "pywebpush>=2.5.0",
     "langchain-text-splitters>=1.2.0",
     "pillow==13.0.0",
     "sentry-sdk[fastapi]>=2.78.0,<3",
     "astral==3.2",
+    # 한국어 sparse 토크나이저(SPARSE_TOKENIZER=kiwi). 버전이 바뀌면 토큰이 달라질 수 있어 고정한다.
+    "kiwipiepy==0.26.0",
+    # 관리자가 쓴 정규식을 시간 제한(timeout=)으로 끊는다. 표준 re 에는 그 기능이 없다.
+    "regex>=2026.3.32",
 ]
 
 [dependency-groups]
@@ -35,7 +38,6 @@ dev = [
     "openpyxl>=3.1.5",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
-    "pytest-mock>=3.17.0",
     "ruff>=0.17.6",
     "testcontainers[postgres]>=4.15.0",
 ]

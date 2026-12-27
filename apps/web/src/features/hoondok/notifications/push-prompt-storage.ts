@@ -1,4 +1,4 @@
-import { safeLocalStorage as storage } from "@/lib/safe-storage";
+import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { formatKstDate } from "../today";
 
 // 알림 받기 제안 카드의 "나중에" 기록 (localStorage 한 키). install/storage.ts 와 같은 규칙 —
@@ -51,12 +51,4 @@ export function recordPushPromptDecline(): void {
 }
 
 /** useSyncExternalStore 용 구독 — 같은 탭의 변경 이벤트와 다른 탭의 storage 이벤트. */
-export function subscribePushPrompt(onChange: () => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+export const subscribePushPrompt = subscribeStorageEvent(CHANGE_EVENT);

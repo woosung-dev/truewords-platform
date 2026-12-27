@@ -28,8 +28,9 @@ import {
 import { excerptOf, rangeLabel, wordHeadLabel, wordLocLabel } from "@/features/hoondok/meditate/text";
 import { TYPING_DELAY_MS } from "@/features/hoondok/meditate/use-meditate-record";
 import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
+import { meditationCardsKey } from "@/features/hoondok/query-keys";
 import { formatKstDate, weekStartOf } from "@/features/hoondok/today";
-import { claimDeviceForUser } from "@/features/identity/device-owner";
+import { claimDeviceForUser, OWNER_KEY } from "@/features/identity/device-owner";
 import { useLogout } from "@/features/identity/use-logout";
 
 // 네 단계 훈독 — 로그인하면 계정 기록(API-HD-094)이 원본, 비로그인 진행은 탭 임시본(sessionStorage)만, 간직하기 버튼(마침 시트·마친 화면)으로 시작한 로그인일 때만 넘긴다.
@@ -697,6 +698,85 @@ describe("/meditate 로그인", () => {
     expect(await screen.findByText("저장했어요")).toBeInTheDocument();
   });
 
+  describe("적던 글을 두고 창을 떠날 때", () => {
+    /** 실제 요청 옵션 — puts() 는 본문만 돌려준다 */
+    const putKeepalives = () =>
+      vi
+        .mocked(hoondokRequest)
+        .mock.calls.filter(([path, init]) => path === "/hoondok/me/meditate/record" && init?.method === "PUT")
+        .map(([, init]) => init?.keepalive);
+
+    /** 발견 단계에서 글을 적고 1.5초가 지나기 전에 멈춘다 */
+    async function typeLine() {
+      mockApi(
+        signedIn({
+          "GET /hoondok/me/meditate/record": recordOf({ at: 2, completed: [1], choice: { find: 0, act: null } }),
+        }),
+      );
+      render(wrap(<MeditateFlow serverSlot="day" />));
+      fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
+      vi.useFakeTimers();
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "나는 오늘" } });
+      act(() => vi.advanceTimersByTime(TYPING_DELAY_MS - 1));
+      expect(puts()).toHaveLength(0);
+    }
+    const leave = () => act(() => void window.dispatchEvent(new Event("pagehide")));
+
+    it("1.5초를 기다리지 않고 마지막 글을 keepalive 로 한 번 보낸다", async () => {
+      await typeLine();
+      leave();
+      expect(puts().map((body) => body.progress.lines?.find)).toEqual(["나는 오늘"]);
+      expect(putKeepalives()).toEqual([true]);
+    });
+
+    it("숨김과 pagehide 가 잇달아 와도 한 번만 보낸다", async () => {
+      await typeLine();
+      Object.defineProperty(document, "visibilityState", { get: () => "hidden", configurable: true });
+      try {
+        act(() => void document.dispatchEvent(new Event("visibilitychange")));
+        expect(putKeepalives()).toEqual([true]);
+        leave();
+        // 두 번째 전송이 있었다면 첫 응답 뒤에 이어 나간다
+        await act(async () => {});
+        expect(putKeepalives()).toEqual([true]);
+      } finally {
+        Reflect.deleteProperty(document, "visibilityState");
+      }
+    });
+
+    it.each([
+      ["이 계정으로 바뀌면", () => localStorage.setItem(OWNER_KEY, USER_ID)],
+      ["지워지면", () => localStorage.removeItem(OWNER_KEY)],
+    ])("연 뒤 기기 주인 표시가 %s 그대로 보낸다", async (_, changeOwner) => {
+      localStorage.setItem(OWNER_KEY, "someone-else");
+      await typeLine();
+      changeOwner();
+      leave();
+      expect(puts().map((body) => body.progress.lines?.find)).toEqual(["나는 오늘"]);
+      expect(putKeepalives()).toEqual([true]);
+    });
+
+    // 앞 사람이 기기를 비우지 않고 로그아웃한 뒤 주인 표시를 바꾸지 못한 채 로그인한 경우
+    it.each([
+      ["1.5초를 멈추면", () => act(() => void vi.advanceTimersByTime(1))],
+      ["창을 떠나면", leave],
+    ])("주인 표시가 처음부터 다른 계정이면 그대로 보낸다 — %s", async (_, trigger) => {
+      localStorage.setItem(OWNER_KEY, "someone-else");
+      await typeLine();
+      trigger();
+      expect(puts().map((body) => body.progress.lines?.find)).toEqual(["나는 오늘"]);
+    });
+
+    it("다른 창에서 다른 계정이 로그인했으면 앞 사람의 글을 보내지 않는다", async () => {
+      localStorage.setItem(OWNER_KEY, USER_ID);
+      await typeLine();
+      localStorage.setItem(OWNER_KEY, "someone-else");
+      leave();
+      act(() => vi.advanceTimersByTime(TYPING_DELAY_MS));
+      expect(puts()).toHaveLength(0);
+    });
+  });
+
   it("마치면 묻지 않고 PUT(finished) 한 번 — 미션 완료는 따로 보내지 않는다", async () => {
     mockApi(signedIn());
     render(wrap(<MeditateFlow serverSlot="day" />));
@@ -711,6 +791,37 @@ describe("/meditate 로그인", () => {
     expect(puts().filter((body) => body.progress.finished)).toHaveLength(1);
     expect(puts().every((body) => body.source === "user")).toBe(true);
     expect(missionCalls()).toHaveLength(0);
+  });
+
+  it("마친 화면의 처음부터 다시는 먼저 묻고, 그만두면 기록을 그대로 둔다", async () => {
+    mockApi(
+      signedIn({
+        "GET /hoondok/me/meditate/record": recordOf({ at: 4, completed: [1, 4], prayed: true, finished: true }),
+      }),
+    );
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    const restart = await screen.findByRole("button", { name: "처음부터 다시" });
+    fireEvent.click(restart);
+    expect(screen.getByRole("dialog", { name: "처음부터 다시 할까요?" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "그만두기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "오늘 훈독을 마쳤어요" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
+
+    fireEvent.click(restart);
+    fireEvent.click(screen.getByRole("button", { name: "지우고 다시 하기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(puts()).toHaveLength(1));
+    expect(puts()[0].progress).toMatchObject({ finished: false, completed: [], marks: [] });
+  });
+
+  it("하던 중 표지의 처음부터도 먼저 묻는다", async () => {
+    mockApi(signedIn({ "GET /hoondok/me/meditate/record": recordOf({ at: 2, completed: [1] }) }));
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "처음부터" }));
+    expect(screen.getByRole("dialog", { name: "처음부터 다시 할까요?" })).toBeInTheDocument();
+    expect(puts()).toHaveLength(0);
   });
 
   it("저장에 실패하면 대기열에 한 건 두고, 다시 연결되면 보내고 지운다", async () => {
@@ -802,7 +913,7 @@ describe("말씀 카드 머리·위치 줄과 마친 화면 (s02·s03)", () => {
     mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));
     await finishShort();
-    const card = screen.getByRole("figure", { name: "책갈피 카드 미리보기" });
+    const card = screen.getByRole("figure", { name: "말씀 카드 미리보기" });
     expect(card).toHaveTextContent("오늘 훈독");
     expect(card.querySelector("blockquote")).toHaveTextContent(CONTENT.content.key_sentence);
     expect(card).toHaveTextContent(CONTENT.location_label);
@@ -894,6 +1005,20 @@ describe("비로그인 진행을 로그인 뒤 계정으로 넘기기", () => {
     ]);
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(sessionStorage.getItem(KEEP_KEY)).toBeNull();
+  });
+
+  it("간직하기로 로그인하러 갔다가 그냥 돌아오면 표시를 지우고, 로그인 여부를 못 읽었으면 표시를 남긴다", async () => {
+    sessionStorage.setItem(KEEP_KEY, "1");
+    mockApi({ ...GUEST, "GET /hoondok/auth/me": new ApiError(500, "서버 오류") });
+    const failed = render(wrap(<MeditateFlow serverSlot="day" />));
+    await screen.findByRole("button", { name: /짧게 하기/ });
+    expect(sessionStorage.getItem(KEEP_KEY)).toBe("1");
+    failed.unmount();
+
+    mockApi(GUEST);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    await screen.findByRole("button", { name: /짧게 하기/ });
+    await waitFor(() => expect(sessionStorage.getItem(KEEP_KEY)).toBeNull());
   });
 
   it("나눔의 로그인은 간직 의사를 표시하고 돌아오면 완료 기록을 한 번 저장한다", async () => {
@@ -1224,6 +1349,36 @@ describe("마치고 남기는 훈독 카드", () => {
     expect(screen.queryByText(/카드를 남기지 못했어요/)).toBeNull();
   });
 
+  it("내 카드 목록을 못 읽은 동안은 저절로 남기지 않고(이미 고른 문장·다짐을 덮어쓰지 않게), 다시 읽히면 남긴다", async () => {
+    const routes = withCards({
+      "GET /hoondok/me/meditate/record/cards": new ApiError(503, "잠시 뒤"),
+      "GET /hoondok/me/meditate/record": recordOf({
+        at: 4,
+        short: true,
+        completed: [1, 4],
+        prayed: true,
+        finished: true,
+      }),
+    });
+    mockApi(routes);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MeditateFlow serverSlot="day" />
+      </QueryClientProvider>,
+    );
+    // 훅의 retry: 1 까지 모두 실패해 오류로 끝난 뒤에 본다
+    const listKey = meditationCardsKey(USER_ID);
+    await waitFor(() => expect(client.getQueryState(listKey)?.status).toBe("error"), { timeout: 4000 });
+    await act(async () => {});
+    expect(cardPuts()).toHaveLength(0);
+
+    routes["GET /hoondok/me/meditate/record/cards"] = { items: [] };
+    await act(() => client.refetchQueries({ queryKey: listKey }));
+    expect(await screen.findByText("내 카드에 남겼어요")).toBeInTheDocument();
+    expect(cardPuts()).toHaveLength(1);
+  });
+
   it("비로그인 마침 화면에는 카드 줄이 없고 카드 API 를 부르지 않는다", async () => {
     mockApi(GUEST);
     render(wrap(<MeditateFlow serverSlot="day" />));
@@ -1248,5 +1403,23 @@ describe("로그아웃", () => {
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
     expect(sessionStorage.getItem("hoondok:guest:other")).toBeNull();
     expect(sessionStorage.getItem("keep:me")).toBe("1");
+  });
+
+  it("알림 구독 해지가 끝나지 않아도 로그아웃은 끝난다", async () => {
+    mockApi({ "POST /hoondok/auth/logout": {} });
+    const getRegistrations = vi.fn(() => new Promise<never>(() => {}));
+    vi.stubGlobal("navigator", { ...navigator, serviceWorker: { getRegistrations } });
+    try {
+      const client = new QueryClient();
+      client.setQueryData(["hoondok", "me"], { id: "u1" });
+      const { result } = renderHook(() => useLogout(), {
+        wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+      });
+      await act(() => result.current.mutateAsync({ clearDevice: false }));
+      expect(getRegistrations).toHaveBeenCalledOnce();
+      expect(client.getQueryData(["hoondok", "me"])).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

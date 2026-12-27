@@ -66,6 +66,30 @@ test("훈독 스코프 토큰은 루트 :root --accent 를 바꾸지 않는다",
   expect(root).not.toBe("#c24721");
 });
 
+test("당겨서 새로고침은 켜 두고, 새로고침하면 잃는 글이 있는 동안에만 막는다", async ({ page }) => {
+  const root = page.locator("html");
+  for (const path of ["/", "/ask", "/library"]) {
+    await page.goto(path);
+    await expect(page.locator(".hd-app")).toBeVisible();
+    await expect(root).toHaveCSS("overscroll-behavior-y", "auto");
+  }
+  // 끝까지 당기면 문서 바탕이 드러나므로 앱 바탕과 같은 색이어야 한다
+  const paper = await page.locator(".hd-app").evaluate((app) => getComputedStyle(app).backgroundColor);
+  await expect(root).toHaveCSS("background-color", paper);
+
+  await page.goto("/ask/new");
+  await expect(page.locator(".ask-new")).toBeVisible();
+  await expect(root).toHaveCSS("overscroll-behavior-y", "none");
+
+  await page.goto("/pray");
+  await expect(root).toHaveCSS("overscroll-behavior-y", "auto");
+  await page.getByRole("radio", { name: "감사해요" }).click();
+  await page.getByRole("button", { name: "말씀 받기" }).click();
+  await page.getByRole("button", { name: "한 줄 적기" }).click();
+  await page.getByLabel("내 메모").fill("쓰던 한 줄");
+  await expect(root).toHaveCSS("overscroll-behavior-y", "none");
+});
+
 test("홈: 오늘 편성 본문 없음 · 로그인 사용자 완료 → 홈 오늘 별", async ({ page }) => {
   await page.goto("/");
   // 데스크톱 홈은 앱바 h1 을 sr-only 로 접으므로 존재만 확인하고, 보이는 제목은 섹션 h2 로 본다.

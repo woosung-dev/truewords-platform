@@ -93,7 +93,7 @@ export function readProgress(data: unknown): Progress {
 
 /** 보내기 전 정리 — 화면 상태를 저장본과 같은 규칙(글 500자·밑줄 50개·단계 중복 없음)으로 맞춘다 */
 export function cleanProgress(progress: Progress): Progress {
-  return readProgress(JSON.parse(JSON.stringify(progress)));
+  return readProgress(progress);
 }
 
 /** 고른 답이나 적은 글이 있으면 그 단계를 "한 것"으로 본다. 새김은 읽기만으로 한 것이다([가정]). */

@@ -66,7 +66,7 @@ beforeEach(() => {
   toastError.mockReset();
 });
 
-describe("오늘의 책갈피 카드 풀", () => {
+describe("오늘의 말씀 카드 풀", () => {
   it("목록·오늘 카드·원문 링크·페이지 수", async () => {
     show();
     await screen.findByText("초안 카드 본문");

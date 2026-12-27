@@ -1,7 +1,8 @@
 """테스트 공통 픽스처."""
 
-import pytest
 from unittest.mock import AsyncMock
+
+import pytest
 
 
 @pytest.fixture(autouse=True)
@@ -51,6 +52,14 @@ def _hoondok_push_off(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _helium_off(monkeypatch):
+    """로컬 .env 의 유료 키로 답을 쓰지 않게 기본 OFF 로 둔다. 켜는 테스트는 각자 덮어쓴다."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "gemini_helium_api_key", None)
+
+
+@pytest.fixture(autouse=True)
 def _hoondok_tts_off(monkeypatch, tmp_path):
     """훈독 AI 낭독(GOOGLE_TTS_API_KEY)을 테스트 기본 OFF 로, 캐시 디렉터리는 테스트별 임시 폴더로 고정한다 —
     로컬 .env 의 실제 키로 Google 을 부르거나 저장소 안에 mp3 를 남기지 않게. 켜는 테스트는 각자 덮어쓴다."""
@@ -92,3 +101,12 @@ def mock_qdrant():
     client = AsyncMock()
     client.query_points = AsyncMock()
     return client
+
+
+@pytest.fixture
+def admin_cookies() -> dict[str, str]:
+    """업로드 라우트는 본문을 받기 전에 쿠키를 직접 본다 — get_current_admin 을 덮어써도 유효한 쿠키가 있어야 한다."""
+    from app.modules.admin.auth import create_access_token
+    from app.modules.admin.dependencies import COOKIE_NAME
+
+    return {COOKIE_NAME: create_access_token({"sub": "00000000-0000-0000-0000-000000000001", "role": "admin"})}

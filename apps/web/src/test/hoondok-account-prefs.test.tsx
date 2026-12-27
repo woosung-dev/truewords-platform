@@ -39,8 +39,10 @@ import {
 } from "@/features/hoondok/prefs/account-prefs";
 import { prefsAPI } from "@/features/hoondok/prefs/prefs-api";
 import { HoondokPrefsSync } from "@/features/hoondok/prefs/prefs-sync";
+import { pageReload } from "@/features/hoondok/service-worker";
 import { completeSignIn } from "@/features/identity/after-sign-in";
 import { identityAPI } from "@/features/identity/api";
+import { OWNER_KEY } from "@/features/identity/device-owner";
 
 const CARD = "3f2b8c1e-6d4a-4b7e-9a1c-2e5f8d9b0a17";
 const LOOK = { format: "feed", bg: "lake", src: "book" } as const;
@@ -311,6 +313,27 @@ describe("로그인 맞추기(HoondokPrefsSync)", () => {
     await waitFor(() => expect(libraryAPI.addRecentSearches).toHaveBeenCalledWith(["둘러본 검색어"]));
     expect(notesAPI.saveDaily).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(sessionStorage.getItem(GUEST_NOTE)).toBeNull());
+  });
+
+  it("다른 탭에서 다른 계정이 로그인하면 이 탭을 새로고침하고, 남은 대기열을 그 계정 쿠키로 보내지 않는다", async () => {
+    const reload = vi.spyOn(pageReload, "run").mockImplementation(() => {});
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mount(client);
+    act(() => completeSignIn(client, NEW_USER, false));
+    await waitFor(() => expect(prefsAPI.get).toHaveBeenCalled());
+    const ownerChanged = (newValue: string | null) =>
+      window.dispatchEvent(new StorageEvent("storage", { key: OWNER_KEY, newValue }));
+
+    ownerChanged("u1");
+    ownerChanged(null);
+    expect(reload).not.toHaveBeenCalled();
+
+    toggleMenuFavorite("notes");
+    ownerChanged("u2");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(prefsAPI.patch).not.toHaveBeenCalled();
+    reload.mockRestore();
   });
 
   it("기존 계정으로 로그인하면 탭의 한 줄·최근 검색을 올리지 않고 지운다", async () => {

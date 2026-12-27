@@ -18,7 +18,8 @@ import {
   toggleMood,
 } from "../options";
 import { firstWordTitle } from "../pick";
-import type { PersonalAnswers } from "../storage";
+import { type PersonalAnswers, parseAnswers } from "../storage";
+import { useFlowDraft, useStepHistory, writeFlowDraft } from "../tab-flow";
 import { usePersonalAnswers, usePersonalCard, usePersonalLoaded } from "../use-personal";
 import { ChoiceRadioGroup, ChoiceRow } from "./choice-row";
 import { FirstWordBody, FirstWordReason } from "./first-word";
@@ -42,6 +43,8 @@ const TOPICS = 1;
 const MOODS = 2;
 const READING = 3;
 const RESULT = questions.length + 1;
+/** 고르는 중인 답의 탭 임시본 이름(tab-flow.ts) */
+const FLOW = "start";
 const groupIcons = new Map<string, typeof House>([
   ["family", House],
   ["heaven", Sun],
@@ -229,10 +232,17 @@ function StartSteps({
   retry?: () => void;
 }) {
   const { answers, save } = usePersonalAnswers();
-  const [step, setStep] = useState(0);
+  const [reached, goTo] = useStepHistory();
   const [edited, setEdited] = useState<PersonalAnswers | null>(null);
-  const draft = edited ?? answers;
-  const update = (patch: Partial<PersonalAnswers>) => setEdited({ ...draft, ...patch });
+  const resumed = useFlowDraft(FLOW, parseAnswers);
+  const draft = edited ?? resumed ?? answers;
+  // 주제 없이는 다음 질문으로 갈 수 없다 — 임시본이 사라진 채 다시 열렸으면 주제부터 고른다
+  const step = draft.interests.length ? reached : Math.min(reached, TOPICS);
+  const update = (patch: Partial<PersonalAnswers>) => {
+    const next = { ...draft, ...patch };
+    setEdited(next);
+    writeFlowDraft(FLOW, next);
+  };
   const container = useRef<HTMLDivElement>(null);
   const previous = useRef(step);
   useEffect(() => {
@@ -295,7 +305,7 @@ function StartSteps({
             </ul>
             {store}
             {status}
-            <button className="btn btn-primary" type="button" disabled={!ready} onClick={() => setStep(TOPICS)}>
+            <button className="btn btn-primary" type="button" disabled={!ready} onClick={() => goTo(TOPICS)}>
               시작하기
               <ArrowRight aria-hidden="true" size={20} />
             </button>
@@ -314,8 +324,9 @@ function StartSteps({
       const final = skip ? { ...draft, readingTime: null, readingLength: null } : draft;
       setEdited(final);
       save(final);
+      writeFlowDraft(FLOW, null);
     }
-    setStep(step + 1);
+    goTo(step + 1);
   }
   const full = draft.moods.length >= MAX_MOODS;
   const count = step === TOPICS ? draft.interests.length : draft.moods.length;
@@ -337,7 +348,7 @@ function StartSteps({
           type="button"
           className="onb-text-btn"
           aria-label={step === TOPICS ? "처음 화면으로" : "이전 질문"}
-          onClick={() => setStep(step - 1)}
+          onClick={() => goTo(step - 1)}
         >
           <ArrowLeft size={22} aria-hidden="true" />
         </button>
@@ -363,7 +374,7 @@ function StartSteps({
       </div>
       <div className="start-columns">
         {step === RESULT ? (
-          <Result draft={draft} name={name} edit={() => setStep(TOPICS)} />
+          <Result draft={draft} name={name} edit={() => goTo(TOPICS)} />
         ) : (
           <>
             <div className="start-intro">

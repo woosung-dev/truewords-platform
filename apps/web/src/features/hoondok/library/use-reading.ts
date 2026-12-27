@@ -11,7 +11,7 @@ import { type LastReading, parseLastReading, readLastReadingRaw, subscribeLastRe
 
 const NO_HIGHLIGHTS: HighlightItem[] = [];
 
-/** 이 권의 구절 형광펜 전부(서버 상한 500건). 본문 표시·노트 탭·단락 시트가 같은 목록을 본다. */
+/** 이 권의 구절 형광펜 전부(서버 상한 500건). 본문 표시·노트 목록·단락 시트가 같은 목록을 본다. */
 export function useHighlights(volume: string, isEnabled: boolean) {
   const query = useQuery({
     queryKey: highlightsKey(volume),

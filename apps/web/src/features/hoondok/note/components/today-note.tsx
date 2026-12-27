@@ -27,7 +27,8 @@ function noopSubscribe(): () => void {
 
 /**
  * SCR-PWA-003 "오늘의 한 줄" — 말씀 아래 한 줄 메모 (API-HD-113).
- * 로그인하면 계정에 저장하고 다른 기기에서도 보인다. 비로그인은 이 탭에만 두었다가 로그인하면 계정으로 넘긴다(note-sync.ts).
+ * 로그인하면 계정에 저장하고 다른 기기에서도 보인다. 비로그인은 이 탭에만 두었다가 훈독의 간직하기로 로그인하면 함께 계정으로 넘긴다
+ * (note-sync.ts · 남기는 조건은 meditate/guest-draft.ts).
  */
 export function TodayNote({ readingDate }: { readingDate: string }) {
   const queryClient = useQueryClient();
@@ -102,7 +103,7 @@ export function TodayNote({ readingDate }: { readingDate: string }) {
         <h2 className="sect__title" id="today-note-label">
           오늘의 한 줄
         </h2>
-        <span className="sect__meta">{userId ? "내 계정에 남아요" : "로그인하면 계정에 남아요"}</span>
+        <span className="sect__meta">{userId ? "내 계정에 남아요" : "‘간직하기’로 로그인하면 계정에 남아요"}</span>
       </div>
       <textarea
         className="my-note"

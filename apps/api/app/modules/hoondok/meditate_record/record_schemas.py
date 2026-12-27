@@ -133,8 +133,9 @@ class MeditationDay(BaseModel):
     source_label: str | None  # 책 이름·위치(location_label)
     underlines: list[str]  # 그은 밑줄의 원문 글귀
     choice_label: str | None  # 발견에서 고른 해설 보기 글
-    note: str | None  # 발견에서 내 말로 적은 한 줄
+    note: str | None  # 발견에서 내 말로 적거나 보기 아래 덧붙인 글
     practice: str | None  # 적용에서 고르거나 적은 실천
+    practice_note: str | None  # 적용에서 실천 보기를 고르고 덧붙인 글
     prayed: bool
     reread_href: str | None  # 그날 말씀을 다시 읽는 웹 경로(접두 없음)
 

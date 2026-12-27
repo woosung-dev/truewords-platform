@@ -8,24 +8,23 @@ from collections.abc import Callable
 from datetime import date, timedelta
 
 from app.core.common.clock import utcnow
-from app.modules.hoondok.ai_daily_models import AiDailyContent
+from app.modules.hoondok.ai_daily_models import AI_DAILY_VOLUME, AiDailyContent
 from app.modules.hoondok.cards.cards_service import pick_today_card
-from app.modules.hoondok.content_admin.ai_daily_service import VOLUME
 from app.modules.hoondok.models import JEONGSEONG_DURATIONS, WordCard
 from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
 from app.modules.hoondok.stats.stats_schemas import (
+    CardCheckStatus,
+    HoondokTodayStats,
     StatsAiDailyCheck,
     StatsCardCheck,
-    CardCheckStatus,
+    StatsChecks,
     StatsDayPair,
-    HoondokTodayStats,
     StatsJeongseong,
+    StatsMetrics,
     StatsPushCheck,
     StatsQueue,
-    StatsChecks,
-    StatsMetrics,
-    WeekAiDaily,
     StatsWeekDay,
+    WeekAiDaily,
 )
 
 WEEK_DAYS = 7
@@ -54,7 +53,7 @@ class HoondokStatsService:
         last = today + timedelta(days=WEEK_DAYS - 1)
 
         scheduled = await self.repo.ai_daily_between(today, last)
-        right = await self.repo.right_for(VOLUME)
+        right = await self.repo.right_for(AI_DAILY_VOLUME)
         has_right = bool(right and right.allows_full_text)
         cards = await self.repo.active_cards()
 

@@ -2,6 +2,7 @@
 
 import json
 import logging
+from dataclasses import replace
 
 from app.core.common.gemini import generate_text
 from app.core.common.trace import RerankRecord, current_trace
@@ -20,6 +21,13 @@ RERANK_SYSTEM_PROMPT = """당신은 검색 결과 관련성 평가기입니다.
 
 반드시 JSON만 반환하세요: {"scores": [0.8, 0.3, ...]}
 문단 수와 점수 수가 일치해야 합니다."""
+
+
+# 고민을 털어놓은 질문(life·mixed)용. 관련이 있어도 질문자를 다치게 할 글은 뒤로 보낸다.
+CARE_RERANK_SYSTEM_PROMPT = RERANK_SYSTEM_PROMPT.replace(
+    "- 0.0: 전혀 무관\n",
+    "- 0.0: 전혀 무관\n단, 질문자를 탓하거나 겁주는 내용이면 관련이 있어도 0.0입니다.\n",
+)
 
 
 def _build_rerank_prompt(query: str, results: list[SearchResult]) -> str:
@@ -79,8 +87,13 @@ async def rerank(
     query: str,
     results: list[SearchResult],
     top_k: int = 10,
+    *,
+    care: bool = False,
 ) -> list[SearchResult]:
-    """Gemini LLM으로 검색 결과 재순위. 실패 시 원본 결과 반환 (graceful degradation)."""
+    """Gemini LLM으로 검색 결과 재순위. 실패 시 원본 결과 반환 (graceful degradation).
+
+    care=True 면 질문자를 탓하거나 겁주는 문단을 0점으로 매긴다.
+    """
     if not results:
         return []
 
@@ -90,7 +103,7 @@ async def rerank(
         prompt = _build_rerank_prompt(query, results)
         response_text = await generate_text(
             prompt,
-            system_instruction=RERANK_SYSTEM_PROMPT,
+            system_instruction=CARE_RERANK_SYSTEM_PROMPT if care else RERANK_SYSTEM_PROMPT,
             response_schema=_scores_schema(len(results)),
         )
     except Exception:
@@ -111,20 +124,7 @@ async def rerank(
     if t is not None:
         t.record_rerank(RerankRecord(query, list(results), list(scores), "ok", top_k))
 
-    # rerank_score 부여 + 정렬. parent_*/chunk_id 등 메타데이터는 원본에서 그대로 carry.
-    reranked = [
-        SearchResult(
-            text=r.text,
-            volume=r.volume,
-            chunk_index=r.chunk_index,
-            score=r.score,  # 원본 retrieval score 유지
-            source=r.source,
-            rerank_score=s,
-            parent_text=r.parent_text,
-            parent_chunk_index=r.parent_chunk_index,
-            chunk_id=r.chunk_id,
-        )
-        for r, s in zip(results, scores, strict=False)
-    ]
+    # rerank_score 부여 + 정렬. 원본 retrieval score 와 나머지 메타데이터는 그대로 carry.
+    reranked = [replace(r, rerank_score=s) for r, s in zip(results, scores, strict=False)]
     reranked.sort(key=lambda r: r.rerank_score or 0.0, reverse=True)
     return reranked[:top_k]

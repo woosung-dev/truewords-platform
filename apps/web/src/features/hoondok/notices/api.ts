@@ -1,4 +1,4 @@
-import { ApiError, createApiClient } from "@truewords/api-client-ts";
+import { ApiError } from "@truewords/api-client-ts";
 import type {
   NoticeCategoryPublic,
   NoticeDetail,
@@ -6,8 +6,8 @@ import type {
   NoticeNeighbor,
   NoticeSummary,
 } from "@truewords/api-client-ts/types";
-import { API_ORIGIN } from "@/lib/origins";
 import { hoondokRequest } from "../api-client";
+import { serverGet } from "../server-api";
 
 // 공지 게시판 (API-HD-078·079). 공개 읽기라 인증이 없다. 화면 모델은 생성 SDK 타입 그대로다.
 export type { NoticeCategoryPublic, NoticeDetail, NoticeListResponse, NoticeNeighbor, NoticeSummary };
@@ -26,9 +26,8 @@ export const noticesAPI = {
 
 /** 서버 컴포넌트: 공지 1건. 없음·초안(404)·잘못된 id(422)는 null(→ notFound), 그 밖의 실패는 던진다(→ 오류 화면). */
 export async function loadNotice(id: string, fetchImpl: typeof globalThis.fetch = globalThis.fetch) {
-  const { request } = createApiClient({ baseUrl: API_ORIGIN, fetch: fetchImpl });
   try {
-    return await request<NoticeDetail>(`/hoondok/notices/${encodeURIComponent(id)}`, { cache: "no-store" });
+    return await serverGet<NoticeDetail>(`/hoondok/notices/${encodeURIComponent(id)}`, 10_000, fetchImpl);
   } catch (error) {
     if (error instanceof ApiError && (error.status === 404 || error.status === 422)) return null;
     throw error;

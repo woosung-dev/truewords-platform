@@ -4,7 +4,14 @@
 // 요청은 화면 effect 가 아니라 보내기·이어 묻기·다시 시도 클릭에서 시작한다 — 개발 모드 StrictMode 의 effect 이중 실행이
 // 요청을 두 번 보내 하루 횟수를 두 번 쓰지 않게 하려는 것이다. 화면을 떠나도 요청은 끝까지 받아 계정에 남긴다.
 import { ApiError } from "@truewords/api-client-ts";
-import { type AnswerMode, AskError, type AskErrorKind, type AskResult, requestHoondokAsk } from "./ask-stream";
+import {
+  type AnswerMode,
+  AskError,
+  type AskErrorKind,
+  type AskResult,
+  canShowAnswer,
+  requestHoondokAsk,
+} from "./ask-stream";
 import { publicQuestionsAPI } from "./public-api";
 
 export type LiveStatus = "pending" | "answered" | "no-sources" | "error";
@@ -91,7 +98,7 @@ async function run(key: string, onSettled: LiveSettled): Promise<void> {
     });
     if (controller.signal.aborted) return;
     patch(key, {
-      status: result.sources.length > 0 ? "answered" : "no-sources",
+      status: canShowAnswer(result) ? "answered" : "no-sources",
       result,
       sessionId: result.sessionId,
       errorKind: undefined,

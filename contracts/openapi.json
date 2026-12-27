@@ -2064,6 +2064,130 @@
         "title": "Body_upload_summary_image_admin_hoondok_ai_summaries__unit_id__media_post",
         "type": "object"
       },
+      "BookmarkInput": {
+        "properties": {
+          "chunk_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "chunk_index": {
+            "minimum": 0.0,
+            "title": "Chunk Index",
+            "type": "integer"
+          },
+          "excerpt": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "volume": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume",
+          "chunk_id",
+          "chunk_index",
+          "excerpt"
+        ],
+        "title": "BookmarkInput",
+        "type": "object"
+      },
+      "BookmarkItem": {
+        "properties": {
+          "chunk_id": {
+            "title": "Chunk Id",
+            "type": "string"
+          },
+          "chunk_index": {
+            "title": "Chunk Index",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "excerpt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "readable": {
+            "title": "Readable",
+            "type": "boolean"
+          },
+          "section_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section Title"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          },
+          "work_title": {
+            "title": "Work Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "volume",
+          "chunk_id",
+          "chunk_index",
+          "excerpt",
+          "section_title",
+          "created_at",
+          "work_title",
+          "label",
+          "readable"
+        ],
+        "title": "BookmarkItem",
+        "type": "object"
+      },
+      "BookmarksResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BookmarkItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BookmarksResponse",
+        "type": "object"
+      },
       "BulkRightsInput": {
         "properties": {
           "authority_grade": {
@@ -3097,6 +3221,22 @@
             ],
             "default": null,
             "title": "Suggested Followups"
+          },
+          "unsourced": {
+            "anyOf": [
+              {
+                "enum": [
+                  "doctrine",
+                  "notice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unsourced"
           }
         },
         "required": [
@@ -7449,6 +7589,17 @@
             ],
             "title": "Practice"
           },
+          "practice_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice Note"
+          },
           "prayed": {
             "title": "Prayed",
             "type": "boolean"
@@ -7491,6 +7642,7 @@
           "choice_label",
           "note",
           "practice",
+          "practice_note",
           "prayed",
           "reread_href"
         ],
@@ -8274,6 +8426,21 @@
             },
             "title": "Suggested Followups",
             "type": "array"
+          },
+          "unsourced": {
+            "anyOf": [
+              {
+                "enum": [
+                  "doctrine",
+                  "notice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unsourced"
           }
         },
         "required": [
@@ -9672,6 +9839,42 @@
         "title": "PaginatedResponse[ChatbotConfigResponse]",
         "type": "object"
       },
+      "PatternPreview": {
+        "properties": {
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "enum": [
+                  "invalid",
+                  "too_broad"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkipSnippet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "PatternPreview",
+        "type": "object"
+      },
       "PersonalAnswers": {
         "description": "API-HD-126·127 응답. 저장한 답이 없으면 빈 목록·null·updated_at=null.",
         "properties": {
@@ -9915,6 +10118,61 @@
           "text"
         ],
         "title": "PrayNoteInput",
+        "type": "object"
+      },
+      "PreviewBook": {
+        "description": "이 책에서 새로 찾은 곳과 더는 찾지 않는 곳. 이 항목을 안 읽는 책이면 저장하는 순간 소리가 달라진다.",
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "added_examples": {
+            "items": {
+              "$ref": "#/components/schemas/SkipSnippet"
+            },
+            "title": "Added Examples",
+            "type": "array"
+          },
+          "added_percent": {
+            "title": "Added Percent",
+            "type": "integer"
+          },
+          "is_skipping": {
+            "title": "Is Skipping",
+            "type": "boolean"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "removed_examples": {
+            "items": {
+              "$ref": "#/components/schemas/SkipSnippet"
+            },
+            "title": "Removed Examples",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume",
+          "title",
+          "is_skipping",
+          "added",
+          "removed",
+          "added_percent",
+          "added_examples",
+          "removed_examples"
+        ],
+        "title": "PreviewBook",
         "type": "object"
       },
       "ProfileUpdateRequest": {
@@ -10454,8 +10712,19 @@
         "type": "object"
       },
       "PublicQuestionSource": {
-        "description": "근거 말씀 한 줄 — answer_citations 복사본(상위 3건).",
+        "description": "근거 말씀 한 줄 — answer_citations 복사본(답이 인용한 문단).",
         "properties": {
+          "citation_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Number"
+          },
           "source": {
             "title": "Source",
             "type": "string"
@@ -11371,6 +11640,16 @@
             "title": "Dictionary Enabled",
             "type": "boolean"
           },
+          "doctrine_slot_enabled": {
+            "default": false,
+            "title": "Doctrine Slot Enabled",
+            "type": "boolean"
+          },
+          "equal_slots_enabled": {
+            "default": false,
+            "title": "Equal Slots Enabled",
+            "type": "boolean"
+          },
           "multiturn_enabled": {
             "default": true,
             "title": "Multiturn Enabled",
@@ -12003,6 +12282,49 @@
         "title": "SignupRequest",
         "type": "object"
       },
+      "SkipRange": {
+        "description": "낭독이 건너뛰는 글자 — display_text 위치, 끝 배타.",
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "SkipRange",
+        "type": "object"
+      },
+      "SkipSnippet": {
+        "description": "찾은 곳 하나와 앞뒤 글. 문단이 바뀌면 줄바꿈이 들어 있다.",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "skipped",
+          "after"
+        ],
+        "title": "SkipSnippet",
+        "type": "object"
+      },
       "SkippedVolume": {
         "properties": {
           "reason": {
@@ -12027,6 +12349,17 @@
             "default": "",
             "title": "Chunk Id",
             "type": "string"
+          },
+          "citation_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Number"
           },
           "cited_phrase": {
             "anyOf": [
@@ -14895,6 +15228,8 @@
                   "factoid",
                   "conceptual",
                   "reasoning",
+                  "life",
+                  "mixed",
                   "meta"
                 ],
                 "type": "string"
@@ -15387,6 +15722,300 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VoiceSkipBook": {
+        "description": "원문을 공개한 책 한 권과 그 책이 읽지 않는 항목.",
+        "properties": {
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "skip_item_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Skip Item Ids",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume",
+          "title",
+          "series",
+          "skip_item_ids"
+        ],
+        "title": "VoiceSkipBook",
+        "type": "object"
+      },
+      "VoiceSkipBookItem": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "example": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkipSnippet"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "count",
+          "example"
+        ],
+        "title": "VoiceSkipBookItem",
+        "type": "object"
+      },
+      "VoiceSkipBookItems": {
+        "description": "API-HD-159. 책 한 권에서 항목마다 찾은 곳과 예문 하나.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceSkipBookItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "VoiceSkipBookItems",
+        "type": "object"
+      },
+      "VoiceSkipBookWrite": {
+        "additionalProperties": false,
+        "description": "API-HD-160. 보낸 목록으로 통째로 바꾼다. 빈 목록이면 모두 읽는다.",
+        "properties": {
+          "skip_item_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Skip Item Ids",
+            "type": "array"
+          },
+          "volume": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "volume",
+          "skip_item_ids"
+        ],
+        "title": "VoiceSkipBookWrite",
+        "type": "object"
+      },
+      "VoiceSkipCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "count"
+        ],
+        "title": "VoiceSkipCount",
+        "type": "object"
+      },
+      "VoiceSkipCounts": {
+        "description": "API-HD-158. 공개한 책 전체에서 항목마다 찾은 곳.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceSkipCount"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "VoiceSkipCounts",
+        "type": "object"
+      },
+      "VoiceSkipItemResponse": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_builtin": {
+            "title": "Is Builtin",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Patterns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "patterns",
+          "is_builtin"
+        ],
+        "title": "VoiceSkipItemResponse",
+        "type": "object"
+      },
+      "VoiceSkipItemWrite": {
+        "additionalProperties": false,
+        "description": "API-HD-161·162.",
+        "properties": {
+          "name": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "patterns": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Patterns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "patterns"
+        ],
+        "title": "VoiceSkipItemWrite",
+        "type": "object"
+      },
+      "VoiceSkipOverview": {
+        "description": "API-HD-157. 정규식을 돌리지 않아 바로 온다 — 개수는 158·159 가 따로 센다.",
+        "properties": {
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceSkipBook"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VoiceSkipItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "books"
+        ],
+        "title": "VoiceSkipOverview",
+        "type": "object"
+      },
+      "VoiceSkipPreview": {
+        "properties": {
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewBook"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "patterns": {
+            "items": {
+              "$ref": "#/components/schemas/PatternPreview"
+            },
+            "title": "Patterns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "patterns",
+          "books"
+        ],
+        "title": "VoiceSkipPreview",
+        "type": "object"
+      },
+      "VoiceSkipPreviewInput": {
+        "additionalProperties": false,
+        "description": "API-HD-164. `item_id` 를 보내면 지금 저장된 식과 견준다. 없으면 새 항목이다.",
+        "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
+          "patterns": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Patterns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "patterns"
+        ],
+        "title": "VoiceSkipPreviewInput",
+        "type": "object"
+      },
       "VolumeDeleteRequest": {
         "description": "다중 volume 영구 삭제 요청.",
         "properties": {
@@ -15640,7 +16269,7 @@
         "type": "object"
       },
       "WeeklyBookmarkResponse": {
-        "description": "API-HD-134·135·136 응답.",
+        "description": "API-HD-134·135·136·156 응답.",
         "properties": {
           "has_pinned_week": {
             "title": "Has Pinned Week",
@@ -15712,6 +16341,10 @@
             "title": "Lines",
             "type": "array"
           },
+          "opened": {
+            "title": "Opened",
+            "type": "boolean"
+          },
           "pinned": {
             "title": "Pinned",
             "type": "boolean"
@@ -15746,6 +16379,7 @@
           "week_start",
           "card",
           "basis",
+          "opened",
           "pinned",
           "pinned_on",
           "lines",
@@ -15801,6 +16435,13 @@
               "type": "integer"
             },
             "title": "Hidden Starts",
+            "type": "array"
+          },
+          "skip_ranges": {
+            "items": {
+              "$ref": "#/components/schemas/SkipRange"
+            },
+            "title": "Skip Ranges",
             "type": "array"
           },
           "text": {
@@ -15895,6 +16536,13 @@
           "score": {
             "title": "Score",
             "type": "number"
+          },
+          "skip_ranges": {
+            "items": {
+              "$ref": "#/components/schemas/SkipRange"
+            },
+            "title": "Skip Ranges",
+            "type": "array"
           },
           "text": {
             "title": "Text",
@@ -22719,6 +23367,308 @@
         ]
       }
     },
+    "/admin/hoondok/voice-skip": {
+      "get": {
+        "description": "API-HD-157 항목 전부와 원문을 공개한 책의 설정.",
+        "operationId": "get_voice_skip_admin_hoondok_voice_skip_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSkipOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Voice Skip",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/voice-skip/book": {
+      "get": {
+        "description": "API-HD-159 책 한 권에서 항목마다 찾은 곳과 예문. 404 원문을 공개한 책이 아님.",
+        "operationId": "get_voice_skip_book_admin_hoondok_voice_skip_book_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "volume",
+            "required": true,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 1,
+              "title": "Volume",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSkipBookItems"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Voice Skip Book",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-160 책이 읽지 않는 항목을 통째로 바꾼다. 404 원문을 공개한 책이 아님, 422 없는 항목.",
+        "operationId": "save_voice_skip_book_admin_hoondok_voice_skip_book_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSkipBookWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSkipBook"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Voice Skip Book",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/voice-skip/counts": {
+      "get": {
+        "description": "API-HD-158 항목마다 공개한 책 전체에서 찾은 곳.",
+        "operationId": "count_voice_skip_admin_hoondok_voice_skip_counts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSkipCounts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Count Voice Skip",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/voice-skip/items": {
+      "post": {
+        "description": "API-HD-161 항목 추가. 모든 책이 읽는 상태로 시작한다. 409 같은 이름, 422 쓸 수 없는 정규식.",
+        "operationId": "create_voice_skip_item_admin_hoondok_voice_skip_items_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSkipItemWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSkipItemResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Voice Skip Item",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/voice-skip/items/{item_id}": {
+      "delete": {
+        "description": "API-HD-163 추가한 항목만 지운다. 책별 설정도 함께 지워진다. 404 없음, 409 처음부터 있던 항목.",
+        "operationId": "delete_voice_skip_item_admin_hoondok_voice_skip_items__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Voice Skip Item",
+        "tags": [
+          "admin-hoondok"
+        ]
+      },
+      "put": {
+        "description": "API-HD-162 이름과 정규식을 바꾼다. 이 항목을 안 읽는 책에 바로 적용된다. 404·409·422.",
+        "operationId": "update_voice_skip_item_admin_hoondok_voice_skip_items__item_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSkipItemWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSkipItemResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Voice Skip Item",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/voice-skip/preview": {
+      "post": {
+        "description": "API-HD-164 저장하기 전에 달라지는 곳을 센다. 아무것도 바꾸지 않아 감사 기록이 없다.",
+        "operationId": "preview_voice_skip_admin_hoondok_voice_skip_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoiceSkipPreviewInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoiceSkipPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Voice Skip",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
     "/admin/rag-trace": {
       "post": {
         "operationId": "run_rag_trace_admin_rag_trace_post",
@@ -24565,6 +25515,146 @@
           }
         },
         "summary": "Update My Ask",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/bookmarks": {
+      "get": {
+        "description": "API-HD-155 내 북마크 목록(최신순). 본인 것만 나온다. 401 미인증.",
+        "operationId": "get_bookmarks_hoondok_me_bookmarks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "volume",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Volume"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarksResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Bookmarks",
+        "tags": [
+          "hoondok"
+        ]
+      },
+      "post": {
+        "description": "API-HD-155 북마크하기. 같은 단락이면 있던 것을 돌려준다. 404 원문 미허용, 403 CSRF, 401 미인증.",
+        "operationId": "post_bookmark_hoondok_me_bookmarks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookmarkInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookmarkItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/bookmarks/{bookmark_id}": {
+      "delete": {
+        "description": "API-HD-155 북마크 지우기. 본인 것만 지우고 없어도 204. 403 CSRF, 401 미인증.",
+        "operationId": "delete_bookmark_hoondok_me_bookmarks__bookmark_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bookmark_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Bookmark Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Bookmark",
         "tags": [
           "hoondok"
         ]
@@ -27317,6 +28407,28 @@
           }
         },
         "summary": "Put Weekly Bookmark",
+        "tags": [
+          "hoondok"
+        ]
+      }
+    },
+    "/hoondok/me/weekly-bookmark/open": {
+      "post": {
+        "description": "API-HD-156 이번 주 봉투를 열었다고 남기기(멱등). 404 이번 주 책갈피 없음, 403 CSRF, 401 미인증.",
+        "operationId": "open_weekly_bookmark_hoondok_me_weekly_bookmark_open_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyBookmarkResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Open Weekly Bookmark",
         "tags": [
           "hoondok"
         ]

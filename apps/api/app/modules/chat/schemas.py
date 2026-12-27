@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 from typing_extensions import TypedDict
 
 from app.modules.chat.models import FeedbackType
@@ -16,7 +16,8 @@ class ChatRequest(BaseModel):
     # 있으므로 extra="ignore" 로 호환. 백엔드는 강조점을 더 이상 처리하지 않는다.
     model_config = ConfigDict(extra="ignore")
 
-    query: str
+    # 길이 검사(validate_input)는 앞뒤 공백을 뺀 값을 잰다 — 저장·임베딩·생성에도 같은 값을 넘긴다.
+    query: Annotated[str, AfterValidator(str.strip)]
     chatbot_id: str | None = None
     session_id: uuid.UUID | None = None
     # P0-E 답변 모드 페르소나 5종 — 위급 시 pastoral 자동 라우팅 (별도 파이프라인이 처리)
@@ -38,6 +39,8 @@ class Source(BaseModel):
     # admin 인라인 편집으로 지정된 사람 친화적 표시명. 미설정/매칭 실패 시 None →
     # chat UI 가 기존 volume/source 로 fallback.
     display_name: str | None = None
+    # 답 본문 `[n]` 의 n. 번호 도입 전 캐시·기록은 None — 그때는 앞 문단부터 순서대로라 배열 순서(1부터)가 번호다.
+    citation_number: int | None = None
     # [deprecated] INLINE_CITATIONS 블록 기반 phrase 하이라이트는 LLM 변형 문제로 폐기.
     # 필드 자체는 옛 semantic cache payload 후방호환 위해 유지 (캐시 TTL 만료 시 자연 정리).
     # 신규 응답에서는 항상 None.

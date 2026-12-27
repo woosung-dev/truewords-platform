@@ -66,17 +66,25 @@ class Ctx:
             status="ready",
             model="test",
             quote_ok=True,
-            draft={"key_sentence": KEY, "discover_options": ["주는 사랑", "받는 사랑", "기다림"], "apply_missions": ["a", "b", "c"]},
+            draft={
+                "key_sentence": KEY,
+                "discover_options": ["주는 사랑", "받는 사랑", "기다림"],
+                "apply_missions": ["a", "b", "c"],
+            },
         )
         self.session.add(content)
         await self.session.commit()
         return content.id
 
     async def record(self, user: User, day: date, content_id: uuid.UUID, finished_hour: int | None = 9, **over) -> None:
-        finished_at = datetime(day.year, day.month, day.day, finished_hour, tzinfo=UTC) if finished_hour is not None else None
+        finished_at = (
+            datetime(day.year, day.month, day.day, finished_hour, tzinfo=UTC) if finished_hour is not None else None
+        )
         prog = progress(**over) if finished_at else progress(finished=False, at=2, completed=[1], **over)
         self.session.add(
-            MeditationRecordRow(user_id=user.id, content_id=content_id, open_date=day, progress=prog, finished_at=finished_at)
+            MeditationRecordRow(
+                user_id=user.id, content_id=content_id, open_date=day, progress=prog, finished_at=finished_at
+            )
         )
         await self.session.commit()
 
@@ -87,10 +95,17 @@ class Ctx:
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
-    tables = [User, UserIdentity, MissionLog, AiDailySchedule, AiDailyContent, ContentRight, VolumeSection, MeditationRecordRow]
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    tables = [
+        User,
+        UserIdentity,
+        MissionLog,
+        AiDailySchedule,
+        AiDailyContent,
+        ContentRight,
+        VolumeSection,
+        MeditationRecordRow,
+    ]
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
@@ -115,7 +130,15 @@ async def test_list_shows_only_my_finished_records_newest_first(ctx: Ctx):
     me, other = await ctx.user(), await ctx.user()
     cid = await ctx.content()
     await ctx.record(me, date(2026, 12, 10), cid)
-    await ctx.record(me, date(2026, 12, 12), cid, choice={"find": None, "act": None}, prayed=False, marks=[])
+    await ctx.record(
+        me,
+        date(2026, 12, 12),
+        cid,
+        choice={"find": None, "act": None},
+        lines={"find": "", "act": ""},
+        prayed=False,
+        marks=[],
+    )
     await ctx.record(me, date(2026, 12, 13), cid, finished_hour=None)  # 마치지 않음
     await ctx.record(other, date(2026, 12, 11), cid)
 
@@ -169,7 +192,9 @@ async def test_deleted_content_still_listed_without_headline(ctx: Ctx):
     me = await ctx.user()
     await ctx.record(me, date(2026, 12, 8), uuid.uuid4())  # 글이 지워진 기록
 
-    assert ctx.get(me).json()["items"] == [{"open_date": "2026-12-08", "headline": None, "kinds": ["practice", "prayer"]}]
+    assert ctx.get(me).json()["items"] == [
+        {"open_date": "2026-12-08", "headline": None, "kinds": ["practice", "prayer"]}
+    ]
     day = ctx.get(me, "/2026-12-08").json()
     assert day == {
         "open_date": "2026-12-08",
@@ -179,6 +204,7 @@ async def test_deleted_content_still_listed_without_headline(ctx: Ctx):
         "choice_label": None,
         "note": None,
         "practice": "점심에 어머니께 전화",
+        "practice_note": None,
         "prayed": True,
         "reread_href": None,
     }
@@ -203,3 +229,22 @@ async def test_day_view(ctx: Ctx):
     for path in ("/2026-12-11", "/2026-12-12", "/2026-12-01"):  # 마치지 않음 · 남의 기록 · 없음
         assert ctx.get(me, path).status_code == 404
     assert ctx.get(None, "/2026-12-10").status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_day_view_shows_lines_added_under_picked_options(ctx: Ctx):
+    """보기를 고르고 그 아래 덧붙여 적은 글도 지난 훈독에 남는다. 마치지 않은 단계의 글은 보이지 않는다."""
+    me = await ctx.user()
+    cid = await ctx.content()
+    added = {"find": " 나는 아직 받기만 했다 ", "act": "점심에 어머니께 전화"}
+    await ctx.record(me, date(2026, 12, 10), cid, choice={"find": 1, "act": 0}, lines=added)
+    await ctx.record(
+        me, date(2026, 12, 11), cid, choice={"find": 1, "act": 0}, lines=added, completed=[1, 4], skipped=[2, 3]
+    )
+
+    body = ctx.get(me, "/2026-12-10").json()
+    assert (body["choice_label"], body["note"]) == ("받는 사랑", "나는 아직 받기만 했다")
+    assert (body["practice"], body["practice_note"]) == ("a", "점심에 어머니께 전화")
+
+    skipped = ctx.get(me, "/2026-12-11").json()
+    assert (skipped["note"], skipped["practice"], skipped["practice_note"]) == (None, None, None)

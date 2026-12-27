@@ -175,6 +175,35 @@ class HighlightsResponse(BaseModel):
     items: list[HighlightItem]
 
 
+# --- API-HD-155 북마크 ------------------------------------------------------
+
+
+class BookmarkInput(BaseModel):
+    volume: str = Field(min_length=1, max_length=512)
+    chunk_id: str = Field(min_length=1, max_length=128)  # 구간 첫 단락 — 원문 링크(`?chunk_id=`)에 쓴다
+    chunk_index: int = Field(ge=0)
+    excerpt: str = Field(min_length=1, max_length=300)  # 화면에 보인 본문 앞부분 — 목록 표시용
+
+
+class BookmarkItem(BaseModel):
+    id: str
+    volume: str
+    chunk_id: str
+    chunk_index: int
+    # 원문이 닫힌 권과 예전 북마크는 null 이다
+    excerpt: str | None
+    section_title: str | None
+    created_at: datetime
+    work_title: str
+    label: str
+    # 원문(full_text)이 열린 권인지. false 면 화면이 원문 링크를 만들지 않는다.
+    readable: bool
+
+
+class BookmarksResponse(BaseModel):
+    items: list[BookmarkItem]
+
+
 # --- API-HD-027·028 admin ---------------------------------------------------
 
 

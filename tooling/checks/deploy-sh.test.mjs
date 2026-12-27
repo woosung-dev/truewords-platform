@@ -457,6 +457,7 @@ test("deploy --migrate: upgrade 가 실패하면 STATUS=migrating 으로 남아 
     const result = box.run(["deploy", SHA, "backend", "--migrate"]);
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, /alembic upgrade 실패/);
+    assert.doesNotMatch(result.stderr, /DETAIL/); // 행의 값이 섞인 오류 문구는 공개 로그에 찍지 않는다
     const state = box.read("deploy-state/last-deploy.env");
     assert.match(state, /^STATUS=migrating$/m);
     assert.match(state, /^MIGRATED=1$/m);

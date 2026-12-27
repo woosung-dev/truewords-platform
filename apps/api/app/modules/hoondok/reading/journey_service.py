@@ -2,22 +2,23 @@
 
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import date, timedelta
+from datetime import date
 from typing import Literal
 
 from sqlalchemy.exc import IntegrityError
 
+from app.core.common.clock import utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.admin.service import AdminService
-from app.core.common.clock import utcnow
-from app.modules.hoondok.content_admin.candidates import filter_results
+from app.modules.hoondok.content_admin.candidates import filter_results, suggest_title
+from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
+from app.modules.hoondok.models import ContentRight, JeongseongReading, SeriesCover
+from app.modules.hoondok.practice.jeongseong import period_end
+from app.modules.hoondok.practice.repository import JeongseongRepository
+from app.modules.hoondok.practice.schemas import DailyReadingPublic
+from app.modules.hoondok.practice.service import today_kst
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading.library_repository import LibraryRepository
-from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
-from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryCategoryRef, LibraryWork
-from app.modules.hoondok.reading.library_series import series_title
-from app.modules.hoondok.reading.library_service import cover_url, majority_grade
 from app.modules.hoondok.reading.journey_schemas import (
     ContentRightInput,
     JeongseongTodayResponse,
@@ -27,18 +28,18 @@ from app.modules.hoondok.reading.journey_schemas import (
     WordSearchResult,
     WordsResponse,
 )
-from app.modules.hoondok.models import ContentRight, JeongseongReading, SeriesCover
-from app.modules.hoondok.practice.repository import JeongseongRepository
-from app.modules.hoondok.practice.schemas import DailyReadingPublic
-from app.modules.hoondok.practice.service import today_kst
+from app.modules.hoondok.reading.library_repository import LibraryRepository
+from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, LibraryCategoryRef, LibraryWork
+from app.modules.hoondok.reading.library_series import series_title
+from app.modules.hoondok.reading.library_service import cover_url, majority_grade
+from app.modules.hoondok.reading.reading_content import ReaderContent
+from app.modules.hoondok.voice_skip.voice_skip_repository import VoiceSkipRepository
 from app.modules.qdrant import RawQdrantClient
 from app.modules.search.exceptions import SearchFailedError
 from app.modules.search.hybrid import (
     SearchResult,
     hybrid_search,
 )
-
-from app.modules.hoondok.reading.reading_content import ReaderContent
 
 
 class JourneyService:
@@ -51,6 +52,7 @@ class JourneyService:
         search_fn: Callable[..., Awaitable[list[SearchResult]]] = hybrid_search,
         library: LibraryRepository | None = None,
         categories: LibraryCategoryRepository | None = None,
+        skips: VoiceSkipRepository | None = None,
     ) -> None:
         self.repo, self.client, self.periods = repo, client, periods
         self.today_fn, self.search_fn = today_fn, search_fn
@@ -58,15 +60,13 @@ class JourneyService:
         self.sections = library
         # 서고 분류(ENT-HD-041·042). 없으면 분류 없이 내려 화면은 분류 줄을 숨긴다.
         self.categories = categories
+        # 낭독 제외 설정(ENT-HD-043·044). 없으면 API-HD-016 의 skip_ranges 는 늘 비어 있다.
+        self.skips = skips
 
     async def allowed(
         self, scope: Literal["scope_search", "scope_full_text", "scope_jeongseong"]
     ) -> dict[str, ContentRight]:
-        return {
-            r.volume: r
-            for r in await self.repo.list_rights()
-            if r.status == "allowed" and getattr(r, scope)
-        }
+        return {r.volume: r for r in await self.repo.list_rights() if r.status == "allowed" and getattr(r, scope)}
 
     async def list_rights(self) -> list[ContentRight]:
         return await self.repo.list_rights()
@@ -87,11 +87,7 @@ class JourneyService:
 
     async def library(self) -> LibraryResponse:
         all_rights = await self.repo.list_rights()
-        rights = {
-            r.volume: r
-            for r in all_rights
-            if r.allows_search
-        }
+        rights = {r.volume: r for r in all_rights if r.allows_search}
         # 표지 그림(ENT-HD-027)은 서고 리포가 읽는다. 없으면 모든 저작물이 글자 표지다.
         covers = await self.sections.series_covers() if self.sections else {}
         works = _works(all_rights, rights, covers)
@@ -115,7 +111,7 @@ class JourneyService:
                     authority_grade=r.authority_grade,
                 )
                 for r in rights.values()
-            ]
+            ],
         )
 
     async def _visible_categories(self) -> list[LibraryCategoryPublic]:
@@ -130,15 +126,11 @@ class JourneyService:
             series.setdefault(row.category_id, []).append(row.series_key)
         return [LibraryCategoryPublic(id=c.id, name=c.name, series=series.get(c.id, [])) for c in visible]
 
-    async def _search(
-        self, query: str, volumes: list[str], limit: int
-    ) -> list[SearchResult]:
+    async def _search(self, query: str, volumes: list[str], limit: int) -> list[SearchResult]:
         if not volumes:
             return []
         try:
-            return await self.search_fn(
-                self.client, query, top_k=limit, volume_filter=volumes
-            )
+            return await self.search_fn(self.client, query, top_k=limit, volume_filter=volumes)
         except Exception:
             # 예외 메시지에 사용자 검색어나 공급자 URL이 포함될 수 있어 기록하지 않는다.
             raise SearchFailedError("훈독 검색 실패") from None
@@ -146,9 +138,9 @@ class JourneyService:
     async def search(self, query: str, limit: int) -> WordSearchResponse:
         if not query.strip():
             raise InvalidError("검색어를 입력해 주세요")
-        results = await self._search(
-            query.strip(), list(await self.allowed("scope_search")), limit
-        )
+        volumes = list(await self.allowed("scope_search"))
+        await self.repo.release()  # Gemini·Qdrant 를 기다리는 동안 DB 커넥션을 쥐지 않는다
+        results = await self._search(query.strip(), volumes, limit)
         rights = await self.allowed("scope_search")
         return WordSearchResponse(
             results=[
@@ -176,37 +168,27 @@ class JourneyService:
         section: int | None = None,
         at: int | None = None,
     ) -> WordsResponse:
-        return await ReaderContent(self.repo, self.client, self.sections).words(volume, page, chunk_id, section, at)
-
-    async def chunk_display_text(self, chunk_id: str) -> str | None:
-        return await ReaderContent(self.repo, self.client, self.sections).chunk_display_text(chunk_id)
+        reader = ReaderContent(self.repo, self.client, self.sections, self.skips)
+        return await reader.words(volume, page, chunk_id, section, at)
 
     async def today(self, user_id: uuid.UUID) -> JeongseongTodayResponse:
         today = self.today_fn()
         period = await self.periods.get_active(user_id)
-        if period is None or today >= period.started_on + timedelta(
-            days=period.duration_days
-        ):
-            return JeongseongTodayResponse(
-                date=today, status="none", reason="no_period"
-            )
+        if period is None or today > period_end(period.started_on, period.duration_days):
+            return JeongseongTodayResponse(date=today, status="none", reason="no_period")
         period_id = period.id
         if today < period.started_on:
-            return JeongseongTodayResponse(
-                date=today, status="none", reason="upcoming", period_id=period_id
-            )
+            return JeongseongTodayResponse(date=today, status="none", reason="upcoming", period_id=period_id)
         reading = await self.repo.get_reading(period_id, today)
         if reading is None:
-            results = await self._search(
-                period.topic, list(await self.allowed("scope_jeongseong")), 300
-            )
+            topic, volumes = period.topic, list(await self.allowed("scope_jeongseong"))
+            await self.repo.release()  # 위 search 와 같은 이유. 이 뒤로 period 는 만료돼 읽을 수 없다
+            results = await self._search(topic, volumes, 300)
             rights = await self.allowed("scope_jeongseong")
             # 외부 검색은 잠금 없이 한 번만 한다. 저장 경쟁 판정은 기간 잠금 안에서 한다.
             if not await self.repo.lock_active_period(period_id):
                 await self.repo.release()
-                return JeongseongTodayResponse(
-                    date=today, status="none", reason="no_period"
-                )
+                return JeongseongTodayResponse(date=today, status="none", reason="no_period")
             winner = await self.repo.get_reading(period_id, today)
             if winner is not None:
                 reading = winner
@@ -217,9 +199,7 @@ class JourneyService:
                 eligible = [
                     r
                     for r in results
-                    if r.volume in rights
-                    and r.chunk_id not in used_ids
-                    and "".join(r.text.split()) not in used_bodies
+                    if r.volume in rights and r.chunk_id not in used_ids and "".join(r.text.split()) not in used_bodies
                 ]
                 candidates = filter_results(eligible, min_len=50, max_len=300, limit=1)
                 if not candidates:
@@ -230,17 +210,12 @@ class JourneyService:
                         reason="no_candidates",
                         period_id=period_id,
                     )
-                candidate = candidates[0]
-                result = next(
-                    r for r in eligible if r.chunk_id == candidate["chunk_id"]
-                )
+                result = candidates[0]
                 # 카테고리 이름을 화자로 추정하지 않는다. 원문에 확인된 메타가 없으면 미확인.
                 current_period = await self.periods.get_active(user_id)
                 if current_period is None or current_period.id != period_id:
                     await self.repo.release()
-                    return JeongseongTodayResponse(
-                        date=today, status="none", reason="no_period"
-                    )
+                    return JeongseongTodayResponse(date=today, status="none", reason="no_period")
                 reading = await self.repo.save_reading(
                     JeongseongReading(
                         period_id=period_id,
@@ -248,16 +223,14 @@ class JourneyService:
                         volume=result.volume,
                         chunk_id=result.chunk_id,
                         body=result.text,
-                        title=candidate["suggested_title"],
+                        title=suggest_title(result.text),
                         work_title=rights[result.volume].work_title,
                         authority_grade=rights[result.volume].authority_grade,
                     )
                 )
         current_period = await self.periods.get_active(user_id)
         if reading is None or current_period is None or current_period.id != period_id:
-            return JeongseongTodayResponse(
-                date=today, status="none", reason="no_period"
-            )
+            return JeongseongTodayResponse(date=today, status="none", reason="no_period")
         if reading.volume not in await self.allowed("scope_jeongseong"):
             return JeongseongTodayResponse(
                 date=today,
@@ -284,7 +257,9 @@ class JourneyService:
             ),
         )
 
-    async def save_right_with_audit(self, data: ContentRightInput, audit: AdminService, actor_id: uuid.UUID, right_id: uuid.UUID | None = None) -> ContentRight:
+    async def save_right_with_audit(
+        self, data: ContentRightInput, audit: AdminService, actor_id: uuid.UUID, right_id: uuid.UUID | None = None
+    ) -> ContentRight:
         right = await self.save_right(data, right_id, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,

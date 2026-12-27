@@ -5,6 +5,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReadRanges } from "@truewords/api-client-ts/types";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { subscribeStorageEvent } from "@/lib/safe-storage";
 import { READ_RANGES_KEY, READING_POSITIONS_KEY, readRangesKey } from "../query-keys";
 import { libraryAPI } from "./api";
 import { addRange, markRead, type ReadRange, useDeviceReadRanges } from "./read-ranges";
@@ -20,14 +21,7 @@ import {
 
 const EMPTY: readonly ReadRange[] = [];
 
-function subscribeOutbox(onChange: () => void): () => void {
-  window.addEventListener(READ_OUTBOX_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(READ_OUTBOX_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
+const subscribeOutbox = subscribeStorageEvent(READ_OUTBOX_EVENT);
 
 function toRanges(value: readonly (readonly number[])[]): ReadRange[] {
   return value.filter((r): r is [number, number] => r.length === 2).map(([s, e]) => [s, e] as const);

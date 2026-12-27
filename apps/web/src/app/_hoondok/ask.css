@@ -437,9 +437,6 @@
     font-size: var(--fs-sm);
     color: var(--ink-2);
   }
-  .ask-opts__login {
-    margin-top: 8px;
-  }
   .ask-opts__ok {
     width: 100%;
     margin-top: 12px;
@@ -1257,6 +1254,15 @@
   .ask-count--over {
     color: var(--accent-strong);
     font-weight: 600;
+  }
+
+  /* 출처 0건 답의 표시 — "해설 기준으로 답했어요" */
+  .ask-basis {
+    margin: 0 0 12px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink-2);
   }
 }
 

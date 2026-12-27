@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { useCurrentUser } from "@/features/identity/use-current-user";
+import { useDailyNote } from "../../note/use-notes";
 import {
   groupByMonth,
   isOpenDate,
@@ -198,6 +199,8 @@ export function PastDayScreen({ date }: { date: string }) {
   const isValid = isOpenDate(date);
   const { user, isLoading: isUserLoading } = useCurrentUser();
   const day = usePastDay(user ?? null, date, isValid);
+  // 적용 단계 아래에 적은 "오늘의 한 줄"은 훈독 기록과 따로 저장된다 — 같은 날 것을 함께 보인다. 못 읽으면 그 묶음만 뺀다
+  const dailyNote = useDailyNote(user && isValid ? user.id : null, date);
 
   let body: ReactNode;
   if (!isValid) body = <DayNotFound />;
@@ -238,9 +241,16 @@ export function PastDayScreen({ date }: { date: string }) {
           </DaySection>
         )}
 
-        {record.practice && (
+        {(record.practice || record.practice_note) && (
           <DaySection title="오늘 해 볼 작은 실천">
-            <p className="pt-text">{record.practice}</p>
+            {record.practice && <p className={record.practice_note ? "pt-choice" : "pt-text"}>{record.practice}</p>}
+            {record.practice_note && <p className="pt-text">{record.practice_note}</p>}
+          </DaySection>
+        )}
+
+        {dailyNote.data && (
+          <DaySection title="오늘의 한 줄">
+            <p className="pt-text">{dailyNote.data}</p>
           </DaySection>
         )}
 

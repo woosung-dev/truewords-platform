@@ -138,23 +138,13 @@ class HeroService:
 
     async def schedule(self, day: date, *, month: bool = False) -> list[HeroDay]:
         days = (
-            [
-                day.replace(day=n)
-                for n in range(1, calendar.monthrange(day.year, day.month)[1] + 1)
-            ]
-            if month
-            else [day]
+            [day.replace(day=n) for n in range(1, calendar.monthrange(day.year, day.month)[1] + 1)] if month else [day]
         )
-        rules = await self.repo.overrides(
-            {s for d in days for s in (d.isoformat(), scope_key(d))}
-        )
+        rules = await self.repo.overrides({s for d in days for s in (d.isoformat(), scope_key(d))})
         return [resolve(d, rules) for d in days]
 
     async def library(self) -> list[HeroImage]:
-        uploads = [
-            HeroImage(key=str(i), category=c, title=t)
-            for i, c, t in await self.repo.library()
-        ]
+        uploads = [HeroImage(key=str(i), category=c, title=t) for i, c, t in await self.repo.library()]
         return uploads + [
             HeroImage(
                 key=k,
@@ -172,11 +162,10 @@ class HeroService:
         data = await self.repo.content(upload_id(key), public=public)
         if data is None:
             raise NotFoundError("이미지를 찾을 수 없습니다")
+        await self.repo.release()
         return data
 
-    async def upload(
-        self, title: str, category: str, blob: bytes, audit: AdminService, actor: UUID
-    ) -> HeroImage:
+    async def upload(self, title: str, category: str, blob: bytes, audit: AdminService, actor: UUID) -> HeroImage:
         if not category.strip() or not title.strip():
             raise InvalidError("이름과 분류를 입력해 주세요")
         key = uuid4()
@@ -189,18 +178,14 @@ class HeroService:
                 content=await run_in_threadpool(encode, blob),
             )
         )
-        await audit.log_audit(
-            actor, "hero.upload", "hoondok_hero_uploads", key, item.model_dump()
-        )
+        await audit.log_audit(actor, "hero.upload", "hoondok_hero_uploads", key, item.model_dump())
         return item
 
     async def validate_image(self, image: str) -> None:
         if image not in BUNDLED and not await self.repo.exists(upload_id(image)):
             raise NotFoundError("이미지를 찾을 수 없습니다")
 
-    async def assign(
-        self, data: HeroAssignment | HeroBatch, audit: AdminService, actor: UUID
-    ) -> None:
+    async def assign(self, data: HeroAssignment | HeroBatch, audit: AdminService, actor: UUID) -> None:
         changes = data.changes if isinstance(data, HeroBatch) else [data]
         if len({change.slot for change in changes}) != len(changes):
             raise InvalidError("같은 시간대를 두 번 지정할 수 없습니다")
@@ -218,8 +203,8 @@ class HeroService:
                 "hero.assign",
                 "hoondok_hero_overrides",
                 uuid5(NAMESPACE_URL, f"hoondok/hero/{key}/{change.slot}"),
-                HeroAssignment(
-                    day=data.day, scope=data.scope, slot=change.slot, image=change.image
-                ).model_dump(mode="json"),
+                HeroAssignment(day=data.day, scope=data.scope, slot=change.slot, image=change.image).model_dump(
+                    mode="json"
+                ),
                 commit=index == len(changes) - 1,
             )

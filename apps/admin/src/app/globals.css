@@ -55,7 +55,6 @@
   --color-success-soft: var(--tw-success-soft);
   --color-success-border: var(--tw-success-border);
   --color-warning: var(--tw-warning);
-  --color-warning-foreground: var(--tw-warning-fg);
   --color-warning-soft: var(--tw-warning-soft);
   --color-warning-border: var(--tw-warning-border);
   --color-danger-soft: var(--tw-danger-soft);
@@ -134,7 +133,6 @@
   /* === Design Tokens Refactor (PR feat/design-tokens-refactor) === */
   /* 미편성·처리 대기 경고 */
   --tw-warning: #92400e;
-  --tw-warning-fg: oklch(1 0 0);
   --tw-warning-soft: #fffbeb;
   --tw-warning-border: #fde68a;
   /* Success/Danger/Info soft fill + border (배지/알림 박스용) */

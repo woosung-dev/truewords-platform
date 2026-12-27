@@ -25,7 +25,6 @@ export type {
   JeongseongPeriodResponse,
   OfficialJeongseongPublic,
 };
-export type JeongseongProgress = JeongseongPeriodResponse["progress"];
 /** 막 마친 기간(마무리 카드용) — 완료한 날 수는 서버가 보내지 않는다. */
 export type JeongseongLastEnded = NonNullable<JeongseongCurrentResponse["last_ended"]>;
 

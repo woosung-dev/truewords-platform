@@ -51,7 +51,7 @@ export function checkSource(source, { hasTokens = true } = {}) {
     : { tokens: "", rest: css, hasScope: css.includes(TOKEN_SCOPE) };
   if (!hasScope)
     failures.push(hasTokens ? `토큰 블록 ${TOKEN_SCOPE} { … } 이 없습니다` : `스코프 ${TOKEN_SCOPE} 가 없습니다`);
-  if (/:root\b/.test(css)) failures.push(":root 선언은 금지입니다 (globals.css 의 시연 챗 토큰과 섞임)");
+  if (/:root\b/.test(css)) failures.push(":root 선언은 금지입니다 (globals.css 의 기본 토큰과 섞임)");
   if (css.toLowerCase().includes(RETIRED_HEX))
     failures.push(`폐기값 ${RETIRED_HEX} 이 있습니다 — --accent(#c24721) 로 고치세요`);
   for (const match of rest.matchAll(/#[0-9a-f]{3,8}\b/gi))

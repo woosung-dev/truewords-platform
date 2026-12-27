@@ -6,6 +6,7 @@
 // 저장이 끝날 때까지 시트를 닫지 않는다 — 실패해도 적은 글이 남아 있어야 한다(DES-PWA-003 §1.5 error).
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
+import { useLeaveGuard } from "@/components/hoondok";
 import { onboardingHref } from "@/features/identity/gate";
 import { verseNumber } from "../api";
 import { COLOR_NAME, type HighlightColor, MAX_NOTE } from "../highlight-range";
@@ -46,6 +47,14 @@ export function MemoSheet({
   const fieldId = useId();
   const value = note.trim();
   const isClearing = !isNew && initialNote !== "" && value === "";
+  const guard = useLeaveGuard({
+    isDirty: value !== "" && value !== initialNote.trim(),
+    isBusy: isSaving,
+    title: "쓰던 노트를 지우고 나갈까요?",
+    body: "아직 저장하지 않은 노트가 사라져요. 되돌릴 수 없어요.",
+    onBack: onClose,
+  });
+  const close = () => guard.requestLeave(onClose);
 
   async function save() {
     setIsSaving(true);
@@ -80,56 +89,67 @@ export function MemoSheet({
     );
 
   return (
-    <ReaderSheet title={initialNote ? "노트 고치기" : "노트 남기기"} onClose={onClose} toast={toast}>
-      {figure}
-      <label className="rd-memo__field" htmlFor={fieldId}>
-        <span className="rd-sheet__lab">노트</span>
-        <textarea
-          id={fieldId}
-          value={note}
-          maxLength={MAX_NOTE}
-          onChange={(event) => setNote(event.target.value)}
-          placeholder="이 구절에 남길 생각을 적어 보세요"
-        />
-      </label>
-      <p className="rd-memo__foot">
-        <span>{SAVED_WHERE}</span>
-        {note.length >= COUNT_FROM && (
-          <span className="rd-memo__count">
-            {note.length.toLocaleString("ko-KR")} / {MAX_NOTE.toLocaleString("ko-KR")}
-          </span>
-        )}
-      </p>
-      {isClearing && <p className="notice">비워서 저장하면 노트만 지워지고 형광펜은 남아요.</p>}
-      <button
-        className="btn btn-primary rd-memo__save"
-        type="button"
-        onClick={() => void save()}
-        disabled={isSaving || (isNew && value === "")}
-        aria-busy={isSaving || undefined}
-      >
-        저장
-      </button>
-    </ReaderSheet>
+    <>
+      <ReaderSheet title={initialNote ? "노트 고치기" : "노트 남기기"} onClose={close} toast={toast}>
+        {figure}
+        <label className="rd-memo__field" htmlFor={fieldId}>
+          <span className="rd-sheet__lab">노트</span>
+          <textarea
+            id={fieldId}
+            value={note}
+            maxLength={MAX_NOTE}
+            onChange={(event) => setNote(event.target.value)}
+            placeholder="이 구절에 남길 생각을 적어 보세요"
+          />
+        </label>
+        <p className="rd-memo__foot">
+          <span>{SAVED_WHERE}</span>
+          {note.length >= COUNT_FROM && (
+            <span className="rd-memo__count">
+              {note.length.toLocaleString("ko-KR")} / {MAX_NOTE.toLocaleString("ko-KR")}
+            </span>
+          )}
+        </p>
+        {isClearing && <p className="notice">비워서 저장하면 노트만 지워지고 형광펜은 남아요.</p>}
+        <button
+          className="btn btn-primary rd-memo__save"
+          type="button"
+          onClick={() => void save()}
+          disabled={isSaving || (isNew && value === "")}
+          aria-busy={isSaving || undefined}
+        >
+          저장
+        </button>
+      </ReaderSheet>
+      {guard.confirm}
+    </>
   );
 }
 
 /** 비로그인에게 형광펜·노트를 누르면 보이는 안내 (단락 시트의 로그인 안내와 같은 문구). */
-export function HighlightGateSheet({
+/** 비로그인이 형광펜·노트나 북마크를 남기려 할 때의 로그인 안내 */
+export function RecordGateSheet({
+  kind,
   returnTo,
   toast,
   onClose,
 }: {
+  kind: "highlight" | "bookmark";
   returnTo: string;
   toast?: ReactNode;
   onClose: () => void;
 }) {
+  const isBookmark = kind === "bookmark";
   return (
-    <ReaderSheet title="형광펜·노트" onClose={onClose} toast={toast}>
-      <p className="js-lede">형광펜·노트는 계정에 남는 기록이에요. 복사는 로그인 없이 할 수 있어요.</p>
+    <ReaderSheet title={isBookmark ? "북마크" : "형광펜·노트"} onClose={onClose} toast={toast}>
+      <p className="js-lede">
+        {isBookmark
+          ? "북마크는 계정에 남는 기록이에요. 다시 볼 곳을 모아 두고 바로 갈 수 있어요."
+          : "형광펜·노트는 계정에 남는 기록이에요. 복사는 로그인 없이 할 수 있어요."}
+      </p>
       <p className="rd-sheet__gate">로그인하면 기록이 남아요</p>
       <Link className="btn btn-primary" href={onboardingHref(returnTo)}>
-        로그인하고 표시하기
+        {isBookmark ? "로그인하고 북마크하기" : "로그인하고 표시하기"}
       </Link>
     </ReaderSheet>
   );

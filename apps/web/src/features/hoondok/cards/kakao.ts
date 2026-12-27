@@ -15,10 +15,6 @@ export function kakaoJsKey(): string {
   return process.env.NEXT_PUBLIC_KAKAO_JS_KEY?.trim() ?? "";
 }
 
-export function isKakaoShareConfigured(): boolean {
-  return kakaoJsKey().length > 0;
-}
-
 /** 설명 두 줄 분량(60자). 줄바꿈은 공백으로 */
 function excerpt(text: string, limit = 60): string {
   const chars = Array.from(text.replace(/\s+/g, " ").trim());
@@ -38,7 +34,7 @@ export function kakaoFeedTemplate(card: FeedCard, look: CardLook, origin: string
   return {
     objectType: "feed" as const,
     content: {
-      title: `오늘의 책갈피 · ${card.work_title}`,
+      title: `오늘의 말씀 카드 · ${card.work_title}`,
       description: excerpt(card.text),
       imageUrl: `${origin}${photoCardImagePath(card.id, { ...look, format: "feed" })}`,
       imageWidth: FEED_IMAGE.width,

@@ -1,4 +1,4 @@
-"""이번 주 책갈피 API (API-HD-134~137, DEC-PWA-035). 모두 hoondok_token, 쓰기는 CSRF 헤더를 요구한다."""
+"""이번 주 책갈피 API (API-HD-134~137·156, DEC-PWA-035). 모두 hoondok_token, 쓰기는 CSRF 헤더를 요구한다."""
 
 from datetime import date
 
@@ -51,6 +51,19 @@ async def pin_weekly_bookmark(
 ) -> WeeklyBookmarkResponse:
     """API-HD-136 지난주 책갈피를 정원에 꽂아 두기(멱등). 404 지난주 책갈피 없음, 403 CSRF, 401 미인증."""
     return await service.pin(user.id)
+
+
+@router.post(
+    "/weekly-bookmark/open",
+    response_model=WeeklyBookmarkResponse,
+    dependencies=[Depends(verify_csrf)],
+)
+async def open_weekly_bookmark(
+    user: User = Depends(get_current_user),
+    service: WeeklyBookmarkService = Depends(get_weekly_bookmark_service),
+) -> WeeklyBookmarkResponse:
+    """API-HD-156 이번 주 봉투를 열었다고 남기기(멱등). 404 이번 주 책갈피 없음, 403 CSRF, 401 미인증."""
+    return await service.open(user.id)
 
 
 @router.get("/weekly-bookmarks", response_model=WeeklyBookmarkHistory)

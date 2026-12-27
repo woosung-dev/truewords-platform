@@ -20,6 +20,7 @@ import { recordAPI } from "./api";
 import {
   canHandOff,
   clearGuestDraft,
+  clearKeepIntent,
   clearLegacyProgress,
   type GuestDraft,
   hasKeepIntent,
@@ -92,6 +93,7 @@ export function useMeditateStart(
   content: AiDailyToday,
   user: HoondokUser | null,
   isUserLoading: boolean,
+  isUserError: boolean,
 ): MeditateStart {
   const queryClient = useQueryClient();
   const userId = user?.id ?? null;
@@ -132,6 +134,9 @@ export function useMeditateStart(
   useEffect(() => {
     if (isUserLoading || transfer.kind !== "idle") return;
     if (!userId) {
+      // 간직하기로 로그인하러 갔다가 그냥 돌아왔다 — 다음에 이 탭에서 로그인하는 사람에게 넘기지 않게 표시를 지운다.
+      // 로그인 여부를 못 읽은 것(연결 끊김·서버 오류)은 비로그인이 아니다 — 로그인하고 막 돌아온 사람일 수 있어 표시를 남긴다
+      if (isKeeping && !isUserError) clearKeepIntent();
       // 비로그인: 다른 글·다른 날 임시본은 버리고, 예전 기기 진행은 임시본으로 옮긴다
       if (draft && !isDraftFor(draft, content)) clearGuestDraft();
       if (legacy) {
@@ -160,6 +165,8 @@ export function useMeditateStart(
     content,
     draft,
     hasServerRecord,
+    isKeeping,
+    isUserError,
     isUserLoading,
     legacy,
     queryClient,

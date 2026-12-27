@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.core.common.clock import KST, today_kst, week_start
 from app.main import app
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
@@ -36,6 +35,7 @@ from app.modules.hoondok.models import (
     WordCard,
 )
 from app.modules.hoondok.practice.repository import MissionLogRepository
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow
 from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
 from app.modules.hoondok.weekly.weekly_schemas import WeeklyBookmarkPick
 from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService, auto_pinned
@@ -125,7 +125,9 @@ class Ctx:
         await self.session.commit()
 
     async def login(self) -> User:
-        user = await UserRepository(self.session).create(User(email=f"{uuid.uuid4().hex}@example.com", display_name="식구"))
+        user = await UserRepository(self.session).create(
+            User(email=f"{uuid.uuid4().hex}@example.com", display_name="식구")
+        )
         self.client.cookies.set(COOKIE_NAME, IdentityService.issue_token(user))
         return user
 
@@ -145,7 +147,9 @@ class Ctx:
         await self.add(row)
         return row.id
 
-    async def record(self, user: User, day: date, content_id: uuid.UUID, *, sentence: str | None = None, marks=()) -> None:
+    async def record(
+        self, user: User, day: date, content_id: uuid.UUID, *, sentence: str | None = None, marks=()
+    ) -> None:
         await self.add(
             MeditationRecordRow(
                 user_id=user.id,
@@ -158,7 +162,11 @@ class Ctx:
         )
 
     async def week(self, user: User, start: date, n: int, pinned_at: datetime | None = None) -> None:
-        await self.add(WeeklyBookmarkRow(user_id=user.id, week_start=start, card_id=uuid.UUID(int=n), basis="legacy", pinned_at=pinned_at))
+        await self.add(
+            WeeklyBookmarkRow(
+                user_id=user.id, week_start=start, card_id=uuid.UUID(int=n), basis="legacy", pinned_at=pinned_at
+            )
+        )
 
     def get(self):
         return self.client.get(URL)
@@ -168,6 +176,9 @@ class Ctx:
 
     def pin(self, headers=XHR):
         return self.client.post(URL + "/pin", headers=headers)
+
+    def open(self, headers=XHR):
+        return self.client.post(URL + "/open", headers=headers)
 
 
 @pytest.fixture
@@ -190,7 +201,11 @@ async def ctx():
         missions = MissionLogRepository(session)
         records = MeditationRecordService(MeditationRecordRepository(session), missions, today_fn)
         return WeeklyBookmarkService(
-            WeeklyBookmarkRepository(session), CardService(CardRepository(session), today_fn), records, missions, today_fn
+            WeeklyBookmarkRepository(session),
+            CardService(CardRepository(session), today_fn),
+            records,
+            missions,
+            today_fn,
         )
 
     app.dependency_overrides[get_weekly_bookmark_service] = service
@@ -211,6 +226,7 @@ async def test_requires_login_and_csrf(ctx: Ctx):
     await ctx.login()
     assert ctx.put(1, headers={}).status_code == 403
     assert ctx.pin(headers={}).status_code == 403
+    assert ctx.open(headers={}).status_code == 403
     assert ctx.client.get(URL + "s").status_code == 200
 
 
@@ -218,7 +234,15 @@ async def test_requires_login_and_csrf(ctx: Ctx):
 async def test_empty_weeks(ctx: Ctx):
     await ctx.login()
     body = ctx.get().json()
-    empty = {"card": None, "basis": None, "pinned": False, "pinned_on": None, "lines": [], "star_dates": []}
+    empty = {
+        "card": None,
+        "basis": None,
+        "opened": False,
+        "pinned": False,
+        "pinned_on": None,
+        "lines": [],
+        "star_dates": [],
+    }
     assert body == {
         "today": TODAY.isoformat(),
         "this_week": {"week_start": THIS.isoformat(), **empty},
@@ -249,6 +273,29 @@ async def test_put_inserts_once_and_records_receipt(ctx: Ctx):
     nxt = ctx.put(2, "general").json()
     assert nxt["this_week"]["card"]["id"] == str(uuid.UUID(int=2))
     assert nxt["last_week"]["card"]["id"] == str(uuid.UUID(int=1)) and nxt["last_week"]["pinned"] is False
+
+
+@pytest.mark.asyncio
+async def test_open_is_separate_from_put_and_lasts_the_week(ctx: Ctx):
+    """카드를 넣기만 하면 아직 봉투다. 열면 그 주 내내 열린 채고, 다음 주 카드는 새 봉투다."""
+    user = await ctx.login()
+    assert ctx.open().status_code == 404  # 이번 주 카드가 없다
+    assert ctx.put(1).json()["this_week"]["opened"] is False
+    assert ctx.open().json()["this_week"]["opened"] is True
+
+    row = (
+        await ctx.session.execute(select(WeeklyBookmarkRow).where(WeeklyBookmarkRow.user_id == user.id))
+    ).scalar_one()
+    first = row.opened_at
+    ctx.today = THIS + timedelta(days=6)  # 토요일
+    assert ctx.get().json()["this_week"]["opened"] is True
+    assert ctx.open().status_code == 200
+    await ctx.session.refresh(row)
+    assert row.opened_at == first  # 처음 연 시각 그대로
+
+    ctx.today = THIS + timedelta(days=7)  # 다음 주일 — 같은 카드가 다시 와도 새 봉투
+    nxt = ctx.put(1).json()
+    assert nxt["this_week"]["opened"] is False and nxt["last_week"]["opened"] is True
 
 
 @pytest.mark.asyncio
@@ -335,7 +382,9 @@ async def test_last_week_auto_pins_on_monday(ctx: Ctx):
     body = ctx.get().json()
     assert body["last_week"]["pinned"] is True and body["has_pinned_week"] is True
     assert body["last_week"]["pinned_on"] == "2026-12-14"  # 꽂힌 날 = 다음 주 월요일
-    assert (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().one().pinned_at is None  # 저장하지 않고 계산
+    assert (
+        await ctx.session.execute(select(WeeklyBookmarkRow))
+    ).scalars().one().pinned_at is None  # 저장하지 않고 계산
 
 
 @pytest.mark.asyncio

@@ -201,7 +201,9 @@ describe("a') 정성 홈", () => {
     await waitFor(() => expect(localStorage.getItem(PICK_KEY)).toContain(COMFORT.id));
     act(() => writeAnswers({ moods: [] }));
     expect(screen.getByText(COMFORT.text)).toBeInTheDocument();
-    expect(screen.queryByText("요즘 마음을 고르면 내일 책갈피부터 그 마음에 맞춘 장이 꽂혀요")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("요즘 마음을 고르면 내일 말씀 카드부터 그 마음에 맞춘 장이 꽂혀요"),
+    ).not.toBeInTheDocument();
   });
 
   it("정성 조회가 실패하면 고정을 쓰지 않는다", async () => {

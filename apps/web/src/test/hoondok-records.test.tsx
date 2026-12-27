@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
-import type { HighlightItem, SectionItem } from "@truewords/api-client-ts/types";
+import type { BookmarkItem, HighlightItem, SectionItem } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,7 +18,7 @@ vi.mock("@/features/identity/api", () => ({
 }));
 vi.mock("@/features/hoondok/library/api", async (original) => ({
   ...(await original<object>()),
-  libraryAPI: { highlights: vi.fn(), sections: vi.fn() },
+  libraryAPI: { bookmarks: vi.fn(), removeBookmark: vi.fn(), highlights: vi.fn(), sections: vi.fn() },
 }));
 vi.mock("@/features/hoondok/missions-api", () => ({ missionsAPI: { complete: vi.fn(), summary: vi.fn() } }));
 vi.mock("@/features/hoondok/note/notes-api", () => ({
@@ -31,7 +31,6 @@ vi.mock("@/features/hoondok/note/notes-api", () => ({
   },
 }));
 vi.mock("@/features/hoondok/summaries/api", () => ({ summariesAPI: { list: vi.fn(async () => []) } }));
-vi.mock("@/features/hoondok/history-api", () => ({ historyAPI: { month: vi.fn() } }));
 vi.mock("@/features/hoondok/weekly/api", () => ({
   weeklyAPI: { get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() },
 }));
@@ -58,6 +57,7 @@ import {
   volumeGroups,
   volumeTitle,
 } from "@/features/hoondok/records/records";
+import { HoondokScreenTitleContext } from "@/features/hoondok/screen-title";
 import { screenFor } from "@/features/hoondok/screens";
 import { summariesAPI } from "@/features/hoondok/summaries/api";
 import { weeklyAPI } from "@/features/hoondok/weekly/api";
@@ -80,6 +80,20 @@ function highlight(
     note: null,
     created_at: "2026-09-28T01:00:00Z",
     updated_at: "2026-09-28T01:00:00Z",
+    work_title: "천성경",
+    label: "천성경",
+    readable: true,
+    ...overrides,
+  };
+}
+
+function bookmark(overrides: Partial<BookmarkItem> & Pick<BookmarkItem, "id" | "chunk_index">): BookmarkItem {
+  return {
+    volume: VOLUME,
+    chunk_id: `c${overrides.chunk_index}`,
+    excerpt: "북마크한 구간의 앞부분",
+    section_title: "1장 참사랑의 근본",
+    created_at: "2026-09-28T01:00:00Z",
     work_title: "천성경",
     label: "천성경",
     readable: true,
@@ -146,7 +160,8 @@ function wrap(children: ReactNode) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
-function loggedIn(highlights: HighlightItem[] = HIGHLIGHTS) {
+function loggedIn(highlights: HighlightItem[] = HIGHLIGHTS, bookmarks: BookmarkItem[] = []) {
+  vi.mocked(libraryAPI.bookmarks).mockResolvedValue({ items: bookmarks });
   vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
   vi.mocked(libraryAPI.highlights).mockResolvedValue({ items: highlights });
   vi.mocked(libraryAPI.sections).mockResolvedValue({ volume: VOLUME, sections: SECTIONS });
@@ -168,10 +183,10 @@ beforeEach(() => {
   searchParams = new URLSearchParams();
 });
 
-describe("나의 기록 순수 함수", () => {
+describe("형광펜·노트·북마크 순수 함수", () => {
   it("화면 레지스트리: 두 화면 모두 정원 탭이고 뒤로는 정원이다", () => {
     for (const [path, title] of [
-      ["/records", "나의 기록"],
+      ["/records", "형광펜·노트"],
       ["/records/device", "이 기기의 기록"],
       ["/records/notes", "나의 한 줄"],
     ]) {
@@ -196,8 +211,12 @@ describe("나의 기록 순수 함수", () => {
     expect(recordsHref({ color: 2, volume: VOLUME })).toBe(
       `/records?color=2&volume=${encodeURIComponent(VOLUME).replace(/%20/g, "+")}`,
     );
-    // 예전 북마크 탭 링크는 형광펜 탭으로 연다
-    expect(parseRecordsFilter(new URLSearchParams("tab=bookmark")).tab).toBe("highlight");
+    // 북마크에는 색이 없다
+    expect(parseRecordsFilter(new URLSearchParams("tab=bookmark&color=2"))).toMatchObject({
+      tab: "bookmark",
+      color: null,
+    });
+    expect(recordsHref({ tab: "bookmark", color: 2 })).toBe("/records?tab=bookmark");
   });
 
   it("형광펜 글은 quote 이고 원문이 막히면 글이 없다", () => {
@@ -214,8 +233,22 @@ describe("나의 기록 순수 함수", () => {
     ]);
   });
 
+  it("북마크 글은 앞부분이고, 없으면 장 제목·단락 번호로 대신하며, 원문이 막히면 글이 없다", () => {
+    const { items } = toRecords(
+      [],
+      [
+        bookmark({ id: "b1", chunk_index: 0 }),
+        bookmark({ id: "b2", chunk_index: 1, excerpt: null }),
+        bookmark({ id: "b3", chunk_index: 2, excerpt: null, section_title: null }),
+        bookmark({ id: "b4", chunk_index: 3, excerpt: null, section_title: null, readable: false }),
+      ],
+    );
+    expect(items.map((entry) => entry.text)).toEqual(["북마크한 구간의 앞부분", "1장 참사랑의 근본", "단락 3", null]);
+    expect(countRecords(items)).toEqual({ highlight: 0, note: 0, bookmark: 4 });
+  });
+
   it("노트는 형광펜에 포함해 세고, 형광펜 목록이 상한이면 둘 다 '+' 를 붙인다", () => {
-    expect(countRecords(RECORDS)).toEqual({ highlight: 3, note: 1 });
+    expect(countRecords(RECORDS)).toEqual({ highlight: 3, note: 1, bookmark: 0 });
     expect(formatCount(23, false)).toBe("23");
     expect(formatCount(500, true)).toBe("500+");
     expect(formatCount(0, true)).toBe("0");
@@ -223,8 +256,8 @@ describe("나의 기록 순수 함수", () => {
     const blank = toRecords([highlight({ id: "x", chunk_id: "x", start_chunk_index: 1, note: "  " })]);
     expect(countRecords(blank.items).note).toBe(0);
 
-    expect(toRecords(manyHighlights(499)).capped).toEqual({ highlight: false, note: false });
-    expect(toRecords(manyHighlights(500)).capped).toEqual({ highlight: true, note: true });
+    expect(toRecords(manyHighlights(499)).capped).toEqual({ highlight: false, note: false, bookmark: false });
+    expect(toRecords(manyHighlights(500)).capped).toEqual({ highlight: true, note: true, bookmark: false });
   });
 
   it("색·권으로 거르고 권은 최근에 남긴 순서로 묶는다", () => {
@@ -266,11 +299,11 @@ describe("정원 '모아 보기' 묶음", () => {
     return render(wrap(<GardenScreen />));
   }
 
-  it("나의 기록·지난 훈독은 수 없이 입구 줄만 두고, 형광펜 목록을 부르지 않는다", async () => {
+  it("형광펜·노트·지난 훈독은 수 없이 입구 줄만 두고, 형광펜 목록을 부르지 않는다", async () => {
     loggedIn();
     renderGarden();
     expect(await screen.findByRole("heading", { name: "모아 보기" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /나의 기록/ })).toHaveAttribute("href", "/records");
+    expect(screen.getByRole("link", { name: "형광펜·노트" })).toHaveAttribute("href", "/records");
     expect(screen.getByRole("link", { name: /지난 훈독/ })).toHaveAttribute("href", "/garden/past");
     expect(screen.queryByRole("navigation", { name: "나의 기록 종류" })).toBeNull();
     expect(libraryAPI.highlights).not.toHaveBeenCalled();
@@ -285,7 +318,7 @@ describe("정원 '모아 보기' 묶음", () => {
   });
 });
 
-describe("나의 기록 화면", () => {
+describe("형광펜·노트·북마크 화면", () => {
   function renderRecords() {
     return render(wrap(<RecordsScreen />));
   }
@@ -324,17 +357,40 @@ describe("나의 기록 화면", () => {
     expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(1);
   });
 
-  it("종류 탭은 형광펜·노트 둘이고 예전 북마크 탭 링크는 형광펜 탭으로 연다", async () => {
+  it("북마크 탭은 색 칩 없이 모으고, 누르면 원문으로 가며, 목록에서 바로 뺀다", async () => {
     searchParams = new URLSearchParams("tab=bookmark");
-    loggedIn();
+    loggedIn(HIGHLIGHTS, [bookmark({ id: "b1", chunk_index: 4 })]);
     renderRecords();
     const tabs = await screen.findByRole("tablist", { name: "기록 종류" });
     expect(
       within(tabs)
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
-    ).toEqual(["형광펜 3", "노트 1"]);
-    expect(within(tabs).getByRole("tab", { name: "형광펜 3" })).toHaveAttribute("aria-selected", "true");
+    ).toEqual(["형광펜 3", "노트 1", "북마크 1"]);
+    expect(within(tabs).getByRole("tab", { name: "북마크 1" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("group", { name: "형광펜 색" })).toBeNull();
+    expect(screen.getByRole("link", { name: /북마크한 구간의 앞부분/ })).toHaveAttribute(
+      "href",
+      wordsHref(VOLUME, "c4"),
+    );
+
+    vi.mocked(libraryAPI.removeBookmark).mockResolvedValue(undefined);
+    vi.mocked(libraryAPI.bookmarks).mockResolvedValue({ items: [] });
+    fireEvent.click(screen.getByRole("button", { name: /^북마크 빼기/ }));
+    expect(await screen.findByRole("heading", { name: "아직 남긴 북마크가 없어요" })).toBeInTheDocument();
+    expect(libraryAPI.removeBookmark).toHaveBeenCalledWith("b1");
+  });
+
+  it("북마크만 못 읽으면 형광펜은 그대로 보이고 북마크 탭에서만 알린다", async () => {
+    loggedIn();
+    vi.mocked(libraryAPI.bookmarks).mockRejectedValue(new Error("down"));
+    const { unmount } = renderRecords();
+    expect(await screen.findByRole("tab", { name: "형광펜 3" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "기록을 불러오지 못했어요" })).toBeNull();
+    unmount();
+    searchParams = new URLSearchParams("tab=bookmark");
+    renderRecords();
+    expect(await screen.findByRole("heading", { name: "기록을 불러오지 못했어요" })).toBeInTheDocument();
   });
 
   it("권을 고르면 목차 장 머리 아래 원문 순서(단락, 글자 위치)로 놓는다", async () => {
@@ -385,6 +441,27 @@ describe("나의 기록 화면", () => {
     expect(screen.getByText("최근 형광펜 500개까지 모아 보여요.")).toBeInTheDocument();
     // 칩 수도 상한 안의 수라 "+" 를 붙인다 — 탭만 500+ 이고 칩이 500 이면 전부인 것처럼 읽힌다
     expect(screen.getByRole("button", { name: "노랑 500+" })).toBeInTheDocument();
+  });
+
+  it("북마크로 들어오면 기록이 없거나 비로그인이어도 제목이 북마크다", async () => {
+    searchParams = new URLSearchParams("tab=bookmark");
+    const setTitle = vi.fn();
+    const records = (
+      <HoondokScreenTitleContext value={setTitle}>
+        <RecordsScreen />
+      </HoondokScreenTitleContext>
+    );
+    loggedIn([]);
+    const { unmount } = render(wrap(records));
+    expect(setTitle).toHaveBeenLastCalledWith("북마크");
+    expect(await screen.findByRole("heading", { name: "아직 남긴 기록이 없어요" })).toBeInTheDocument();
+    expect(setTitle).toHaveBeenLastCalledWith("북마크");
+    unmount();
+
+    loggedOut();
+    render(wrap(records));
+    await screen.findByRole("link", { name: "시작하기" });
+    expect(setTitle).toHaveBeenLastCalledWith("북마크");
   });
 
   it("빈 기록 · 빈 탭 · 오류 · 비로그인", async () => {

@@ -91,7 +91,9 @@ class Ctx:
         self.viewer = user
         return self.client
 
-    def keep(self, user: User | None, sentence: str, include_vow: bool = False, headers: dict | None = None, content=None):
+    def keep(
+        self, user: User | None, sentence: str, include_vow: bool = False, headers: dict | None = None, content=None
+    ):
         body = {"content_id": str(content or self.content_id), "sentence": sentence, "include_vow": include_vow}
         return self.as_(user).put(CARD, json=body, headers=XHR if headers is None else headers)
 
@@ -105,15 +107,15 @@ class Ctx:
 
     def put_collections(self, user: User | None, record_id: uuid.UUID, ids: list[str], headers: dict | None = None):
         return self.as_(user).put(
-            f"{CARDS}/{record_id}/collections", json={"collection_ids": ids}, headers=XHR if headers is None else headers
+            f"{CARDS}/{record_id}/collections",
+            json={"collection_ids": ids},
+            headers=XHR if headers is None else headers,
         )
 
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     tables = [
         User,
         UserIdentity,
@@ -141,7 +143,11 @@ async def ctx():
         status="ready",
         model="test",
         quote_ok=True,
-        draft={"key_sentence": KEY, "discover_options": ["주는 사랑", "받는 사랑", "기다림"], "apply_missions": ["a", "b", "c"]},
+        draft={
+            "key_sentence": KEY,
+            "discover_options": ["주는 사랑", "받는 사랑", "기다림"],
+            "apply_missions": ["a", "b", "c"],
+        },
     )
     session.add_all([content, ContentRight(volume=VOLUME, status="allowed", scope_full_text=True, work_title="천성경")])
     await session.commit()
@@ -204,6 +210,14 @@ async def test_keep_and_edit_is_idempotent(ctx: Ctx):
     listed = ctx.as_(me).get(CARDS)
     assert listed.headers["cache-control"] == "private, no-store"
     assert listed.json() == {"items": [edited]}  # 장수·합계 필드 없음
+
+
+@pytest.mark.asyncio
+async def test_vow_is_the_picked_option_not_the_added_line(ctx: Ctx):
+    """보기를 고르고 덧붙인 글은 지난 훈독에만 보인다 — 남에게 보내는 카드의 다짐에는 넣지 않는다."""
+    me = await ctx.user()
+    await ctx.record(me, choice={"find": 1, "act": 0}, lines={"find": "", "act": "혼자 보려고 적은 글"})
+    assert ctx.keep(me, KEY, include_vow=True).json()["vow"] == "a"
 
 
 @pytest.mark.asyncio
@@ -328,7 +342,15 @@ async def test_collections_hold_meditation_cards(ctx: Ctx):
     assert ctx.put_collections(me, rid, [ctx.default_id(me)]).status_code == 422  # 남기지 않은 카드
     ctx.keep(me, KEY)
 
-    bookmark = WordCard(text="말씀", volume=VOLUME, chunk_id="c", chunk_index=0, work_title="평화경", source_label="평화경 p.1", status="active")
+    bookmark = WordCard(
+        text="말씀",
+        volume=VOLUME,
+        chunk_id="c",
+        chunk_index=0,
+        work_title="평화경",
+        source_label="평화경 p.1",
+        status="active",
+    )
     ctx.session.add(bookmark)
     await ctx.session.commit()
     ctx.session.add(CardReceipt(user_id=me.id, card_id=bookmark.id, received_on=TODAY))
@@ -336,7 +358,9 @@ async def test_collections_hold_meditation_cards(ctx: Ctx):
 
     default_id = ctx.default_id(me)
     mine = ctx.as_(me).post(COLLECTIONS, json={"name": "아침"}, headers=XHR).json()["id"]
-    put = ctx.as_(me).put(f"/hoondok/me/cards/{bookmark.id}/collections", json={"collection_ids": [default_id]}, headers=XHR)
+    put = ctx.as_(me).put(
+        f"/hoondok/me/cards/{bookmark.id}/collections", json={"collection_ids": [default_id]}, headers=XHR
+    )
     assert put.status_code == 200, put.text
     res = ctx.put_collections(me, rid, [default_id, mine, default_id])
     assert res.status_code == 200, res.text
@@ -413,9 +437,7 @@ async def test_progress_save_keeps_card(ctx: Ctx):
 @pytest.mark.asyncio
 async def test_account_deletion_removes_cards_and_items():
     """API-HD-011 — 모음 purger 다음 네 단계 훈독 purger. FK 를 켠 DB 에서도 카드·모음 항목이 함께 지워진다."""
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
 
     @event.listens_for(engine.sync_engine, "connect")
     def _fk_on(dbapi_conn, _record) -> None:  # pyright: ignore[reportUnusedFunction]

@@ -1,4 +1,7 @@
 import type {
+  BookmarkInput,
+  BookmarkItem,
+  BookmarksResponse,
   HighlightInput,
   HighlightItem,
   HighlightPatch,
@@ -65,6 +68,15 @@ export const libraryAPI = {
       method: "PUT",
       body: JSON.stringify({ chunk_index: chunkIndex }),
     }),
+  /** API-HD-155 북마크 목록(최신순, 서버 상한 500건) */
+  bookmarks: (volume?: string) =>
+    request<BookmarksResponse>(`/hoondok/me/bookmarks${volume ? `?volume=${encodeURIComponent(volume)}` : ""}`, {
+      cache: "no-store",
+    }),
+  addBookmark: (input: BookmarkInput) =>
+    request<BookmarkItem>("/hoondok/me/bookmarks", { method: "POST", body: JSON.stringify(input) }),
+  removeBookmark: (id: string) =>
+    request<void>(`/hoondok/me/bookmarks/${encodeURIComponent(id)}`, { method: "DELETE" }),
   /** API-HD-053 구절 형광펜 목록(최신순, 서버 상한 500건). */
   highlights: (query: { volume?: string; limit?: number } = {}) => {
     const params = new URLSearchParams();

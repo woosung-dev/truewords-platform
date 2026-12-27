@@ -34,11 +34,12 @@ export default function HoondokGuidePage() {
       {isHoondokCardsEnabled() && (
         <section className="gd-sect" aria-labelledby="gd-bookmark">
           <h2 className="gd-sect__t" id="gd-bookmark">
-            책갈피는 한 주에 한 장이에요
+            말씀 카드는 한 주에 한 장이에요
           </h2>
           <p>
             한 주는 일요일에 시작해요. 훈독을 마친 날마다 새김에서 고른 줄이 이번 주 말씀 카드에 엮여요. 주일 아침
-            &ldquo;정원에 꽂아 두기&rdquo;를 누르면 새 책갈피가 열리고, 누르지 않아도 월요일 새벽 5시에 저절로 꽂혀요.
+            &ldquo;정원에 꽂아 두기&rdquo;를 누르면 새 말씀 카드가 열리고, 누르지 않아도 월요일 새벽 5시에 저절로
+            꽂혀요.
           </p>
         </section>
       )}

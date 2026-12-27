@@ -38,10 +38,18 @@
   }
   .gd-tools {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    /* 좁은 폰에서 긴 이름(형광펜·노트)이 옆 이름에 붙지 않게 글자 폭까지는 줄이지 않는다 */
+    grid-auto-columns: minmax(max-content, 1fr);
     grid-auto-flow: column;
     gap: 4px;
     margin: 7px -5px 0;
+  }
+  /* 가장 좁은 폰(320px)에서는 이름 사이가 낱말 사이만큼 좁아져 두 줄로 나눈다 */
+  @media (max-width: 359px) {
+    .gd-tools {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, 1fr);
+    }
   }
   .gd-tools a {
     display: flex;
@@ -53,6 +61,8 @@
     font-size: var(--fs-sm);
     font-weight: 600;
     text-align: center;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
   }
   .gd-shelf {
     display: flex;
@@ -169,14 +179,14 @@
     height: 3px;
     border-block: 1px solid var(--gold-2);
   }
-  .gd-object:where(.gd-object--marks, .gd-object--notes) > :where(span:first-child) {
+  .gd-object:where(.gd-object--marks, .gd-object--notes, .gd-object--marked) > :where(span:first-child) {
     width: 32px;
     height: 38px;
     left: 6px;
     background: var(--photo-paper);
     box-shadow: inset 2px 0 var(--surface-2);
   }
-  .gd-object:where(.gd-object--marks, .gd-object--notes) > :where(span:first-child)::before {
+  .gd-object:where(.gd-object--marks, .gd-object--notes, .gd-object--marked) > :where(span:first-child)::before {
     content: "";
     position: absolute;
     top: 11px;
@@ -215,6 +225,15 @@
     height: 5px;
     background: var(--book-4);
     clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%);
+  }
+  /* 북마크 : 책장 위로 늘어뜨린 띠 */
+  .gd-object--marked > :where(span + span) {
+    left: 24px;
+    top: -2px;
+    width: 10px;
+    height: 24px;
+    background: var(--tassel);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
   }
   .gd-object--notes > :where(span + span) {
     left: 28px;
@@ -297,51 +316,7 @@
     }
   }
 
-  /* ---------- 월 달력 범례 (DES §2.6) : 골격은 hoondok.css 공용이고 범례는 정원만 쓴다 ---------- */
-  /* 완료하지 않은 칸 : 원을 그리지 않고 원 자리(26px)만 비워 한 줄의 날짜 숫자 높이를 맞춘다 (DEC-PWA-023) */
-  .gd-cal__blank {
-    width: 26px;
-    min-height: 26px;
-  }
-  /* 범례용 축소판 */
-  .gd-cal__dot--tiny {
-    width: 20px;
-    min-height: 20px;
-  }
-  .gd-cal__legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px 16px;
-    margin: 14px 0 0;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-  }
-  .gd-cal__legend > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  /* ---------- 진행 중인 정성 · 상태 카드 ---------- */
-  .gd-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .gd-row__t {
-    font-size: var(--fs-md);
-    font-weight: 600;
-  }
-  /* "시작 전 · 10월 1일부터" 처럼 긴 배지도 제목에 밀려 줄바꿈되지 않게 둔다 */
-  .gd-row .badge {
-    flex: none;
-  }
-  /* 진행 바 본체는 hoondok.css §7. 제목 줄과의 간격만 정원 값(12px)으로 둔다 */
-  .gd-row + .progress {
-    margin-top: 12px;
-  }
+  /* ---------- 상태 카드 ---------- */
   .gd-empty {
     padding: 24px 16px;
   }
@@ -370,42 +345,11 @@
     gap: 24px;
     margin-top: 24px;
   }
-  .gd-skeleton--stats {
-    height: 96px;
-  }
   .gd-skeleton--cal {
     height: 300px;
   }
   .gd-skeleton--row {
     height: 120px;
-  }
-
-  /* ---------- 말씀과 함께한 시간 : 누적일 + 월 달력 한 카드 ---------- */
-  .gd-time {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .gd-time .gd-cal {
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-  .gd-cal__title {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .gd-cal__title h3 {
-    margin: 0;
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .gd-cal__title span {
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
   }
 
   /* ---------- 지난 훈독 : /garden/past · /garden/past/[date]. 날짜순 목록과 그날 남긴 것만, 수는 세지 않는다 ---------- */
@@ -651,6 +595,21 @@
     padding: 16px 0;
     transition: background-color 0.15s ease-out;
   }
+  /* 북마크 줄 : 오른쪽에 빼기 버튼 */
+  .rc-item--rm {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .rc-item--rm > .rc-item__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .rc-item--rm > .icon-btn {
+    flex: none;
+    margin: 8px -10px 0 0;
+    color: var(--ink-3);
+  }
   .rc-note {
     display: flex;
     gap: 8px;
@@ -768,6 +727,19 @@
     color: var(--ink-2);
   }
   /* 나의 한 줄 — 줄마다 지우기 */
+  .rc-lines__past {
+    margin: 12px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--ink-2);
+  }
+  .rc-lines__past a {
+    /* 글 속 링크라 줄 높이는 그대로 두고 누르는 자리만 위아래로 넓힌다 */
+    padding-block: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .rc-lines__rm {
     display: block;
     min-height: 44px;

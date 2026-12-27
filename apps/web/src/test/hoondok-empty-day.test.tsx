@@ -154,7 +154,7 @@ describe("홈 · 편성 없는 날", () => {
     expect(screen.queryByText(/기다리고|편성되면/)).toBeNull();
   });
 
-  it("정성 진행자도 옛 주제 검색 말씀을 부르지 않고 그 안내도 없다 — 정성 주제는 책갈피 고르기에만 쓴다", async () => {
+  it("정성 진행자도 옛 주제 검색 말씀을 부르지 않고 그 안내도 없다 — 정성 주제는 말씀 카드 고르기에만 쓴다", async () => {
     vi.mocked(identityAPI.me).mockResolvedValue({ user: USER });
     const fetchMock = vi.fn(async (_url: RequestInfo | URL) => Response.json(EMPTY));
     vi.stubGlobal("fetch", fetchMock);

@@ -63,7 +63,7 @@ async function overflow(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 }
 
-test("정원 모아 보기 → 나의 기록: 노트 탭 · 분홍 칩 → 원문 → 뒤로 복원", async ({ page }) => {
+test("정원 모아 보기 → 형광펜·노트: 노트 탭 · 분홍 칩 → 원문 → 뒤로 복원", async ({ page }) => {
   await signUp(page, "records");
   const { at } = await seedMarks(page);
 
@@ -72,10 +72,7 @@ test("정원 모아 보기 → 나의 기록: 노트 탭 · 분홍 칩 → 원�
   await expect(page.getByRole("heading", { name: "모아 보기" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "나의 기록 종류" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /최근 형광펜/ })).toHaveCount(0);
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: /^나의 기록/ })
-    .click();
+  await page.getByRole("main").getByRole("link", { name: "형광펜·노트" }).click();
   await expect(page).toHaveURL(/\/records$/);
 
   await page.getByRole("tab", { name: "노트 1" }).click();
@@ -140,7 +137,7 @@ test("원문이 막힌 권은 '원문 공개 확인 중' 이고 구절·원문 �
 
 test("기록 0개 · 비로그인 · 시트 색 이름 · 390/1280 넘침 0", async ({ page }) => {
   await page.goto("/records");
-  await expect(page.getByRole("heading", { name: "로그인하면 형광펜·노트가 여기에 모여요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "로그인하면 형광펜·노트·북마크가 여기에 모여요" })).toBeVisible();
 
   await signUp(page, "records-empty");
   await page.goto("/records");

@@ -206,19 +206,43 @@ test("단락 형광펜은 새로고침 뒤에도 남고 이어 읽기는 서고�
   await page.reload();
   await expect(page.locator("mark.hl-2")).toContainText("1번째 합성 문장");
 
-  // 북마크는 없다 — 모아 두기는 형광펜·메모가 맡는다
-  await page.getByRole("button", { name: "단락 2 표시하기" }).click();
-  await expect(page.getByRole("dialog").getByRole("button", { name: /북마크/ })).toHaveCount(0);
-  await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
-
   await page.goto("/library");
-  await expect(page.getByRole("heading", { name: "북마크", exact: true })).toHaveCount(0);
   // 이어 읽기는 서버 값으로 바뀐다 — 원문을 연 페이지의 첫 단락이 기준이다(홈 카드와 같은 문구)
   await expect(page.getByRole("link", { name: "1단락부터 이어 읽기", exact: true })).toBeVisible();
   // 로그인 계정은 최근 읽은 말씀 목록에도 같은 자리가 모인다(결정 17)
   await expect(
     page.getByRole("region", { name: "최근 읽은 말씀" }).getByRole("link", { name: /355권 1단락부터 이어 읽기/ }),
   ).toBeVisible();
+});
+
+test("북마크는 노트 시트와 나의 기록에 모이고, 누르면 그 구간으로 가며, 다시 누르면 빠진다", async ({ page }) => {
+  await signUp(page, "bookmark");
+  const mark = page.getByRole("button", { name: "이 구간 북마크" });
+  await page.goto(`${wordsPath}?page=2`);
+  await mark.click();
+  await expect(page.getByText("북마크했어요")).toBeVisible();
+  await page.goto(wordsPath);
+  await expect(mark).toHaveAttribute("aria-pressed", "false"); // 다른 구간
+
+  // 노트는 탭이 아니라 시트다
+  await page.getByLabel("읽기 도구").getByRole("button", { name: "노트" }).filter({ visible: true }).click();
+  await page
+    .getByRole("dialog", { name: "노트" })
+    .getByRole("link", { name: /단락 4/ })
+    .click();
+  await expect(page.getByRole("article", { name: "원문 본문" })).toContainText("4번째 합성 문장");
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/garden");
+  await page.getByRole("link", { name: "북마크", exact: true }).click();
+  await expect(page).toHaveURL(/\/records\?tab=bookmark$/);
+  await page.getByRole("tabpanel").getByRole("link").click();
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+  await mark.click();
+  await expect(page.getByText("북마크를 뺐어요")).toBeVisible();
+  await page.reload();
+  await expect(mark).toBeEnabled();
+  await expect(mark).toHaveAttribute("aria-pressed", "false");
 });
 
 // 형광펜 단위는 사용자가 고른 구절이다. 헤드리스에서 길게 누르기·끌기를 흉내 내지 않고 Range 로 선택을 만든다.
@@ -289,16 +313,16 @@ test("원문 듣기: 목소리 시트에서 고르면 그 목소리로 단락 �
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(wordsPath);
 
-  const chip = page.getByRole("button", { name: "낭독 목소리 차분한 여성, 바꾸기" });
+  const chip = page.getByRole("button", { name: "낭독 목소리 차분한 여성, 듣는 시간 10분, 바꾸기" });
   await chip.click();
-  const sheet = page.getByRole("dialog", { name: "낭독 목소리" });
+  const sheet = page.getByRole("dialog", { name: "듣기 설정" });
   await expect(sheet.getByRole("radio")).toHaveCount(4);
   await sheet.getByRole("radio", { name: /맑은 여성/ }).click();
   await expect(sheet.getByRole("radio", { name: /맑은 여성/ })).toHaveAttribute("aria-checked", "true");
   await sheet.getByRole("button", { name: "1.2배" }).click();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  const picked = page.getByRole("button", { name: "낭독 목소리 맑은 여성, 1.2배, 바꾸기" });
+  const picked = page.getByRole("button", { name: "낭독 목소리 맑은 여성, 듣는 시간 10분, 1.2배, 바꾸기" });
   await expect(picked).toBeFocused();
   // 터치 대상 44px
   expect((await picked.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -310,5 +334,57 @@ test("원문 듣기: 목소리 시트에서 고르면 그 목소리로 단락 �
   await expect.poll(() => requested[0]).toBe("aoede");
   // 기기에 기억한다 — 새로고침 뒤에도 같은 목소리
   await page.reload();
-  await expect(page.getByRole("button", { name: "낭독 목소리 맑은 여성, 1.2배, 바꾸기" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "낭독 목소리 맑은 여성, 듣는 시간 10분, 1.2배, 바꾸기" }),
+  ).toBeVisible();
+});
+
+// 구간이 끝나면 다음 구간으로 저절로 이어지고 화면이 따라간다. 고른 시간이 지나면 문장 끝에서 멈춘다.
+test("원문 듣기: 구간을 넘어 이어 듣고, 10분이 지나면 멈춘다", async ({ page }) => {
+  await signUp(page, "listen");
+  await page.route("**/api/backend/hoondok/tts/voices", (route) =>
+    route.fulfill({
+      json: {
+        enabled: true,
+        limit_reached: false,
+        default_voice: "sulafat",
+        voices: [{ id: "sulafat", label: "차분한 여성", description: "따뜻하고 낮은 톤" }],
+      },
+    }),
+  );
+  // 문장마다 0.4초 무음 — 단락마다 문장 1개
+  const rate = 8000;
+  const samples = rate * 0.4;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  await page.route("**/api/backend/hoondok/tts/chunks/**", (route) =>
+    route.fulfill({ body: wav, contentType: "audio/wav", headers: { "X-Tts-Sentence-Count": "1" } }),
+  );
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(wordsPath);
+  await page.getByRole("button", { name: "듣기 시작" }).click();
+  await expect(page.locator(".verse--speaking")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "일시정지", exact: true })).toBeVisible();
+  await expect.poll(() => Number(new URL(page.url()).searchParams.get("page"))).toBeGreaterThanOrEqual(3);
+
+  // 시계만 10분 앞으로 — 다음 문장 끝에서 멈춘다
+  await page.evaluate(() => {
+    const real = Date.now;
+    Date.now = () => real() + 10 * 60_000;
+  });
+  await expect(page.getByText("10분 동안 듣고 멈췄어요.")).toBeInViewport(); // 듣는 동안 접힌 듣기 바를 펴서 보여 준다
+  await page.getByRole("button", { name: "이어 듣기", exact: true }).click();
+  await expect(page.getByText("10분 동안 듣고 멈췄어요.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "일시정지", exact: true })).toBeVisible();
 });

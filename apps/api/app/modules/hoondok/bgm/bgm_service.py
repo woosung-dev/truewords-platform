@@ -8,6 +8,8 @@ MP3·M4A(AAC)·OGG·WAV 만 받는다(20MB). 파일 이름은 올릴 때마다 �
 import uuid
 from pathlib import Path
 
+from fastapi.concurrency import run_in_threadpool
+
 from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.core.errors import DomainError, InvalidError, NotFoundError
@@ -33,9 +35,7 @@ def read_audio(blob: bytes) -> tuple[str, str]:
     if len(blob) > MAX_AUDIO_BYTES:
         raise DomainError(status_code=413, detail="음원은 20MB 이하로 올려 주세요")
     head = blob[:16]
-    if head.startswith(b"ID3") or (
-        len(head) > 1 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0
-    ):
+    if head.startswith(b"ID3") or (len(head) > 1 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0):
         return "audio/mpeg", "mp3"
     if head.startswith(b"OggS"):
         return "audio/ogg", "ogg"
@@ -79,42 +79,33 @@ def to_admin(track: BgmTrack) -> BgmTrackAdmin:
 
 
 class BgmService:
-    def __init__(
-        self, repo: BgmRepository, media_dir: str | Path | None = None
-    ) -> None:
+    def __init__(self, repo: BgmRepository, media_dir: str | Path | None = None) -> None:
         self.repo = repo
         self.media_dir = Path(media_dir or settings.hoondok_bgm_media_dir)
 
     # --- 공개 ---------------------------------------------------------------
 
     async def list_public(self) -> BgmTrackListResponse:
-        return BgmTrackListResponse(
-            items=[to_public(t) for t in await self.repo.list(active_only=True)]
-        )
+        return BgmTrackListResponse(items=[to_public(t) for t in await self.repo.list(active_only=True)])
 
-    async def file(
-        self, track_id: uuid.UUID, kind: str, *, admin: bool = False
-    ) -> tuple[Path, str]:
+    async def file(self, track_id: uuid.UUID, kind: str, *, admin: bool = False) -> tuple[Path, str]:
         """공개 요청은 켜진 곡의 파일만 준다."""
         track = await self.repo.get(track_id)
         if track is None or (not admin and not track.is_active):
             raise NotFoundError(NOT_FOUND)
         name, mime = (
-            (track.image_filename, track.image_mime)
-            if kind == "image"
-            else (track.audio_filename, track.audio_mime)
+            (track.image_filename, track.image_mime) if kind == "image" else (track.audio_filename, track.audio_mime)
         )
         path = self.media_dir / name
         if not path.is_file():
             raise NotFoundError(NOT_FOUND)
+        await self.repo.release()
         return path, mime
 
     # --- 관리자 -------------------------------------------------------------
 
     async def list_admin(self) -> BgmTrackAdminListResponse:
-        return BgmTrackAdminListResponse(
-            items=[to_admin(t) for t in await self.repo.list(active_only=False)]
-        )
+        return BgmTrackAdminListResponse(items=[to_admin(t) for t in await self.repo.list(active_only=False)])
 
     async def _get(self, track_id: uuid.UUID) -> BgmTrack:
         track = await self.repo.get(track_id)
@@ -149,7 +140,7 @@ class BgmService:
         description = description.strip()
         if len(description) > 120:
             raise InvalidError("설명은 120자 이하로 적어 주세요")
-        image_mime, image_ext, _, _ = read_image(image)
+        image_mime, image_ext, _, _ = await run_in_threadpool(read_image, image)
         audio_mime, audio_ext = read_audio(audio)
         image_name = self._write(image, image_ext)
         audio_name = ""
@@ -218,7 +209,7 @@ class BgmService:
         """그림 또는 음원만 바꾼다. 새 파일 이름이라 주소의 v 도 바뀐다."""
         track = await self._get(track_id)
         if kind == "image":
-            mime, ext, _, _ = read_image(blob)
+            mime, ext, _, _ = await run_in_threadpool(read_image, blob)
         else:
             mime, ext = read_audio(blob)
         name = self._write(blob, ext)
@@ -247,9 +238,7 @@ class BgmService:
         self._unlink(old)
         return to_admin(track)
 
-    async def delete(
-        self, track_id: uuid.UUID, audit: AdminService, actor: uuid.UUID
-    ) -> None:
+    async def delete(self, track_id: uuid.UUID, audit: AdminService, actor: uuid.UUID) -> None:
         track = await self._get(track_id)
         names = (track.image_filename, track.audio_filename)
         await self.repo.delete(track)

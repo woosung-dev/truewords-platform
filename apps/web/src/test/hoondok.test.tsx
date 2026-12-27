@@ -18,7 +18,7 @@ describe("훈독 기능 플래그", () => {
     });
     vi.doMock("next/navigation", () => ({ notFound, usePathname: () => "/" }));
     const { default: Layout } = await import("../app/(hoondok)/layout");
-    expect(() => Layout({ children: null })).toThrow("NEXT_NOT_FOUND");
+    await expect(Layout({ children: null })).rejects.toThrow("NEXT_NOT_FOUND");
     expect(notFound).toHaveBeenCalledOnce();
   });
 
@@ -29,12 +29,14 @@ describe("훈독 기능 플래그", () => {
       notFound: vi.fn(),
       usePathname: () => "/ask",
       useRouter: () => ({ push: vi.fn() }),
+      useSearchParams: () => new URLSearchParams(),
     }));
+    vi.doMock("next/headers", () => ({ headers: async () => new Headers() }));
     const { default: Layout } = await import("../app/(hoondok)/layout");
     // 계정 설정 동기화가 React Query 를 쓴다 — 실제 앱에서는 루트 layout 의 Provider 가 감싼다
     const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
     const { container } = render(
-      <QueryClientProvider client={new QueryClient()}>{Layout({ children: <p>본문</p> })}</QueryClientProvider>,
+      <QueryClientProvider client={new QueryClient()}>{await Layout({ children: <p>본문</p> })}</QueryClientProvider>,
     );
     expect(container.querySelector('.hd-app[data-app="hoondok"]')).not.toBeNull();
     expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
@@ -67,11 +69,10 @@ describe("훈독 기능 플래그", () => {
 
 describe("훈독 탭 정의", () => {
   it("4탭 · href 유일 · 오늘 훈독·AI 질문·나의 정원 활성", async () => {
-    const { HOONDOK_TABS, activeTabId } = await import("../features/hoondok/tabs");
+    const { HOONDOK_TABS } = await import("../features/hoondok/tabs");
     expect(HOONDOK_TABS).toHaveLength(4);
     expect(new Set(HOONDOK_TABS.map((t) => t.href)).size).toBe(4);
     expect(HOONDOK_TABS.map((t) => t.label)).toEqual(["오늘 훈독", "AI 질문", "말씀", "나의 정원"]);
-    expect(activeTabId("/read")).toBe("today");
     expect(HOONDOK_TABS.filter((t) => !t.isDisabled).map((t) => t.id)).toEqual(["today", "ask", "library", "garden"]);
   });
 });
@@ -110,87 +111,6 @@ describe("훈독 컴포넌트", () => {
     expect(screen.getByText("O1 공식 원문")).toHaveClass("badge--rank");
     expect(screen.getByText("권리 확인 중")).toHaveClass("badge--dashed");
     expect(container.querySelector("[aria-hidden]")).toBeNull();
-  });
-
-  it("미션 카드는 링크와 체크 버튼이 형제이고, 준비 중이면 둘 다 비활성", async () => {
-    vi.doMock("next/navigation", () => ({ notFound: vi.fn(), usePathname: () => "/" }));
-    const { MissionCard } = await import("../components/hoondok");
-    const { BookOpenText } = await import("lucide-react");
-    render(
-      <>
-        <MissionCard kind="훈독하기 · 3분" title="A" meta="m" icon={BookOpenText} href="/read" onToggle={() => {}} />
-        <MissionCard kind="기도하기 · 1분" title="B" meta="m" icon={BookOpenText} isDisabled />
-      </>,
-    );
-    const link = screen.getByRole("link", { name: /훈독하기/ });
-    expect(link).toHaveAttribute("href", "/read");
-    expect(link.querySelector("button")).toBeNull();
-    expect(screen.getByRole("button", { name: "훈독하기 · 3분 완료" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "기도하기 · 1분 완료" })).toBeDisabled();
-    expect(screen.queryByRole("link", { name: /기도하기/ })).toBeNull();
-  });
-
-  it("말씀 카드는 편성 없음 상태에서 대체 본문을 만들지 않는다 (AC-016-04)", async () => {
-    const { MalssumCard } = await import("../components/hoondok");
-    render(<MalssumCard status="none" />);
-    expect(screen.getByRole("status")).toHaveTextContent("오늘은 정해진 말씀이 없어요");
-    expect(document.querySelector(".scripture")).toBeNull();
-  });
-
-  it('출처 줄은 모르는 화자·날짜·판본을 "확인되지 않음" 으로 채우지 않고 그 칸을 뺀다', async () => {
-    const { SourceLine } = await import("../components/hoondok");
-    const { container } = render(
-      <SourceLine
-        reading={
-          {
-            speaker: "확인되지 않음",
-            spoken_on: null,
-            work_title: "천성경",
-            edition: "",
-            authority_grade: "O1",
-            review_status: "approved",
-          } as unknown as import("../features/hoondok/today").TodayReading
-        }
-      />,
-    );
-    const parts = [...container.querySelectorAll(".src__part")].map((part) => part.textContent);
-    expect(parts).toEqual(["천성경"]);
-    expect(container).not.toHaveTextContent("확인되지 않음");
-  });
-
-  it("말씀 카드는 미확인 검수 상태 배지를 그리지 않고 아는 등급만 보이며, 문단 안 줄바꿈은 화면에서만 공백으로 잇는다", async () => {
-    const { MalssumCard } = await import("../components/hoondok");
-    const body = "아버지 앞에\n다시 봉헌할 수 있는 목적\n을 위해 살아요.\n\n둘째 문단이에요.";
-    const reading = {
-      id: "r1",
-      title: "제목",
-      body,
-      speaker: "문선명",
-      spoken_on: null,
-      work_title: "천성경",
-      edition: null,
-      authority_grade: "O1",
-      review_status: "unverified",
-    } as unknown as import("../features/hoondok/today").TodayReading;
-    const { container } = render(<MalssumCard status="available" reading={reading} isFull />);
-    expect(screen.getByText("O1 공식 원문")).toBeInTheDocument();
-    expect(container).not.toHaveTextContent("확인되지 않음");
-    expect(container.querySelectorAll(".badge--dashed")).toHaveLength(0);
-    expect(container.querySelector(".scripture")?.textContent).toBe(
-      "아버지 앞에 다시 봉헌할 수 있는 목적 을 위해 살아요.\n\n둘째 문단이에요.",
-    );
-    // 원본 값은 바꾸지 않는다
-    expect(reading.body).toBe(body);
-  });
-
-  it("joinSoftLineBreaks: 한 줄 바꿈은 공백 하나, 빈 줄(여러 줄·공백 섞임)은 문단 나눔 하나, CRLF 도 같다", async () => {
-    const { joinSoftLineBreaks } = await import("../features/hoondok/scripture-text");
-    expect(joinSoftLineBreaks("가\n나")).toBe("가 나");
-    expect(joinSoftLineBreaks("가  \n  나")).toBe("가 나");
-    expect(joinSoftLineBreaks("가\r\n나\r\n\r\n다")).toBe("가 나\n\n다");
-    expect(joinSoftLineBreaks("가\n \n\n\n나\n다")).toBe("가\n\n나 다");
-    expect(joinSoftLineBreaks("\n가\n")).toBe("가");
-    expect(joinSoftLineBreaks("줄바꿈 없음")).toBe("줄바꿈 없음");
   });
 
   it("KST 날짜 계산은 UTC 20:00(KST 05시)부터 다음 날로 본다", async () => {

@@ -31,6 +31,10 @@ export const wordsKey = (volume: string, page: number, query: { chunkId?: string
 export const HIGHLIGHTS_KEY = ["hoondok", "highlights"] as const;
 export const highlightsKey = (volume?: string) => [...HIGHLIGHTS_KEY, volume ?? "all"] as const;
 
+/** 북마크 (API-HD-155). 권별 목록과 나의 기록(전체)이 같은 접두라 쓰기 한 번에 함께 무효화된다. */
+export const PASSAGE_BOOKMARKS_KEY = ["hoondok", "passage-bookmarks"] as const;
+export const passageBookmarksKey = (volume?: string) => [...PASSAGE_BOOKMARKS_KEY, volume ?? "all"] as const;
+
 /** AI 낭독 목소리 목록·켜짐·월 상한 (PLAN-HD-011, API-HD-044). 사용자별 값이 아니다. */
 export const TTS_VOICES_KEY = ["hoondok", "tts-voices"] as const;
 
@@ -102,7 +106,7 @@ export const notesListKey = (userId: string | null, kind: "daily" | "pray") =>
 /** 묵상 카드 답(API-HD-147) — 요약 하나의 질문별 답 */
 export const meditateNotesKey = (userId: string | null, summaryId: string) =>
   [...NOTES_KEY, "meditate", userId, summaryId] as const;
-/** 묵상 답 묶음 목록(API-HD-147) — 권 하나(읽기 노트 탭)·전체(나의 한 줄). 답을 저장하면 이 접두로 다시 읽는다 */
+/** 묵상 답 묶음 목록(API-HD-147) — 권 하나(읽기 노트)·전체(나의 한 줄). 답을 저장하면 이 접두로 다시 읽는다 */
 export const meditateListsKey = (userId: string | null) => [...NOTES_KEY, "meditate-lists", userId] as const;
 export const meditateVolumeKey = (userId: string | null, volume: string) =>
   [...meditateListsKey(userId), "volume", volume] as const;

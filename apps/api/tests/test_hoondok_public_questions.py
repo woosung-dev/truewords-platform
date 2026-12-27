@@ -17,6 +17,12 @@ from app.modules.admin.models import AdminAuditLog
 from app.modules.admin.repository import AdminRepository
 from app.modules.admin.service import AdminService
 from app.modules.chat.models import AnswerCitation, MessageRole, ResearchSession, SessionMessage
+from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository, viewer_key
+from app.modules.hoondok.ask.public_questions_service import (
+    PublicQuestionAdminService,
+    PublicQuestionService,
+    make_preview,
+)
 from app.modules.hoondok.dependencies import get_public_question_admin_service, get_public_question_service
 from app.modules.hoondok.models import (
     PublicQuestion,
@@ -25,12 +31,6 @@ from app.modules.hoondok.models import (
     PublicQuestionFeed,
     PublicQuestionSettings,
     PublicQuestionView,
-)
-from app.modules.hoondok.ask.public_questions_repository import PublicQuestionRepository, viewer_key
-from app.modules.hoondok.ask.public_questions_service import (
-    PublicQuestionAdminService,
-    PublicQuestionService,
-    make_preview,
 )
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User
@@ -43,9 +43,7 @@ BASE = datetime(2026, 11, 1, tzinfo=timezone.utc)
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -110,8 +108,9 @@ async def add_answer(
     trigger: str | None = None,
     minutes: int = 0,
     owner: uuid.UUID | None | bool = True,
+    citations: int = 2,
 ) -> uuid.UUID:
-    """세션 하나에 사용자 질문 → 답(+인용 2건)을 넣고 답 message_id 를 돌려준다.
+    """세션 하나에 사용자 질문 → 답(+인용 기록)을 넣고 답 message_id 를 돌려준다.
 
     세션 소유자는 기본으로 마지막에 로그인한 사용자다(owner=True). None 이면 익명 세션.
     """
@@ -123,7 +122,11 @@ async def add_answer(
     await session.flush()
     at = BASE + timedelta(minutes=minutes)
     # 앞선 다른 질문 — 직전 질문만 복사되는지 확인용
-    session.add(SessionMessage(session_id=chat.id, role=MessageRole.USER, content="앞선 질문", created_at=at - timedelta(seconds=10)))
+    session.add(
+        SessionMessage(
+            session_id=chat.id, role=MessageRole.USER, content="앞선 질문", created_at=at - timedelta(seconds=10)
+        )
+    )
     session.add(SessionMessage(session_id=chat.id, role=MessageRole.USER, content=question, created_at=at))
     reply = SessionMessage(
         session_id=chat.id,
@@ -136,7 +139,7 @@ async def add_answer(
     )
     session.add(reply)
     await session.flush()
-    for rank in (1, 0):
+    for rank in reversed(range(citations)):
         session.add(
             AnswerCitation(
                 message_id=reply.id,
@@ -231,8 +234,8 @@ async def test_submit_unknown_or_user_message_is_404(ctx: TestClient):
     assert submit(ctx, uuid.uuid4()).status_code == 404
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     user_msg = (
-        await session.execute(select(SessionMessage).where(SessionMessage.role == MessageRole.USER))
-    ).scalars().first()
+        (await session.execute(select(SessionMessage).where(SessionMessage.role == MessageRole.USER))).scalars().first()
+    )
     assert submit(ctx, user_msg.id).status_code == 404  # 질문 메시지는 공개 대상이 아니다
 
 
@@ -248,6 +251,16 @@ async def test_duplicate_message_returns_own_or_409(ctx: TestClient):
     await login(ctx, "other@example.com")
     assert submit(ctx, message_id).status_code == 404  # 남의 답은 세션 소유자가 아니라 없는 답과 같다
     assert len((await ctx.session.execute(select(PublicQuestion))).all()) == 1  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_public_sources_keep_cited_numbers(ctx: TestClient):
+    """답의 [5] 는 공개 화면에서도 5번 근거(rank_position 4)다. 인용하지 않은 문단은 공개하지 않는다."""
+    await login(ctx)
+    qid = submit(ctx, await add_answer(ctx, answer="첫째 [5]. 둘째 [2][9].", citations=6)).json()["id"]
+    publish(ctx, qid)
+    sources = ctx.get(f"/hoondok/questions/{qid}").json()["sources"]
+    assert [(s["citation_number"], s["text"]) for s in sources] == [(2, "근거 1"), (5, "근거 4")]
 
 
 @pytest.mark.asyncio
@@ -270,7 +283,9 @@ async def test_follow_up_answer_is_409(ctx: TestClient):
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     first = await session.get(SessionMessage, first_id)
     at = first.created_at + timedelta(minutes=1)
-    session.add(SessionMessage(session_id=first.session_id, role=MessageRole.USER, content="그럼 그건요?", created_at=at))
+    session.add(
+        SessionMessage(session_id=first.session_id, role=MessageRole.USER, content="그럼 그건요?", created_at=at)
+    )
     follow = SessionMessage(
         session_id=first.session_id,
         role=MessageRole.ASSISTANT,
@@ -281,7 +296,16 @@ async def test_follow_up_answer_is_409(ctx: TestClient):
     )
     session.add(follow)
     await session.flush()
-    session.add(AnswerCitation(message_id=follow.id, source="A", volume=1, volume_raw="말씀선집 001권", text_snippet="근거", rank_position=0))
+    session.add(
+        AnswerCitation(
+            message_id=follow.id,
+            source="A",
+            volume=1,
+            volume_raw="말씀선집 001권",
+            text_snippet="근거",
+            rank_position=0,
+        )
+    )
     await session.commit()
     assert submit(ctx, follow.id).status_code == 409
     assert submit(ctx, first_id).status_code == 201
@@ -336,14 +360,26 @@ async def test_admin_publish_makes_it_public_without_author(ctx: TestClient):
     assert [i["id"] for i in listed["items"]] == [qid]
     item = listed["items"][0]
     assert set(item) == {
-        "id", "question", "preview", "answer_mode", "published_at", "pinned", "view_count", "bookmarked",
+        "id",
+        "question",
+        "preview",
+        "answer_mode",
+        "published_at",
+        "pinned",
+        "view_count",
+        "bookmarked",
     }
     assert item["pinned"] is False and item["view_count"] == 0 and item["bookmarked"] is False
     assert item["preview"].startswith("짧게 말하면 참사랑은")  # 마크다운 기호 제거
 
     detail = ctx.get(f"/hoondok/questions/{qid}").json()
     assert set(detail) == {"id", "question", "answer_md", "sources", "answer_mode", "published_at", "bookmarked"}
-    assert detail["sources"][0] == {"source": "A", "volume": "말씀선집 001권", "text": "근거 0"}
+    assert detail["sources"][0] == {
+        "source": "A",
+        "volume": "말씀선집 001권",
+        "text": "근거 0",
+        "citation_number": 1,
+    }
 
     me = ctx.get("/hoondok/me/questions").json()["items"]
     assert me[0]["status"] == "published"
@@ -354,7 +390,12 @@ async def test_admin_patch_rejects_other_values(ctx: TestClient):
     await login(ctx)
     qid = submit(ctx, await add_answer(ctx)).json()["id"]
     assert ctx.patch(f"/admin/hoondok/questions/{qid}", json={"status": "pending"}, headers=XHR).status_code == 422
-    assert ctx.patch(f"/admin/hoondok/questions/{qid}", json={"status": "published", "question": "x"}, headers=XHR).status_code == 422
+    assert (
+        ctx.patch(
+            f"/admin/hoondok/questions/{qid}", json={"status": "published", "question": "x"}, headers=XHR
+        ).status_code
+        == 422
+    )
     assert publish(ctx, "missing").status_code == 404
 
 
@@ -568,12 +609,16 @@ async def test_view_counts_once_per_viewer_per_day(ctx: TestClient):
     assert view(ctx, qid).status_code == 204  # IP 헤더가 없어도 소켓 주소로 한 번 센다
     assert view(ctx, qid).status_code == 204
     assert await views_of(ctx, qid) == 3
+    # IPv6 한 회선(/64) 안에서 주소를 바꿔도 한 사람이다
+    assert view(ctx, qid, "2606:4700:1:2::1").status_code == 204
+    assert view(ctx, qid, "2606:4700:1:2::2").status_code == 204
+    assert await views_of(ctx, qid) == 4
 
     user = await login(ctx, "viewer@example.com")
     user_id = str(user.id)
     assert view(ctx, qid, "203.0.113.1").status_code == 204  # 로그인 계정은 IP 와 별개로 1
     assert view(ctx, qid, "203.0.113.9").status_code == 204  # IP 가 달라도 같은 계정
-    assert await views_of(ctx, qid) == 4
+    assert await views_of(ctx, qid) == 5
     rows = (await ctx.session.execute(select(PublicQuestionView))).scalars().all()  # type: ignore[attr-defined]
     keys = {r.viewer_key for r in rows}
     assert all(len(k) == 64 for k in keys) and not any(user_id in k or "203.0.113" in k for k in keys)
@@ -754,8 +799,14 @@ async def test_account_purge_removes_children_of_own_and_others(ctx: TestClient)
     await add_children(ctx, mine, reader)
     await add_children(ctx, mine, keeper)
     theirs = PublicQuestion(
-        id="theirs000001", user_id=reader.id, message_id=uuid.uuid4(), question="q", answer_md="a",
-        sources=[], answer_mode="standard", status="published",
+        id="theirs000001",
+        user_id=reader.id,
+        message_id=uuid.uuid4(),
+        question="q",
+        answer_md="a",
+        sources=[],
+        answer_mode="standard",
+        status="published",
     )
     ctx.session.add(theirs)  # type: ignore[attr-defined]
     await ctx.session.commit()  # type: ignore[attr-defined]
@@ -793,7 +844,9 @@ async def test_admin_pin_rules(ctx: TestClient):
     )
     assert publish_and_pin.status_code == 200 and publish_and_pin.json()["pin_order"] == 0
     assert ctx.patch(f"/admin/hoondok/questions/{pending}", json={}, headers=XHR).status_code == 422
-    assert ctx.patch(f"/admin/hoondok/questions/{pending}", json={"pinned": True, "x": 1}, headers=XHR).status_code == 422
+    assert (
+        ctx.patch(f"/admin/hoondok/questions/{pending}", json={"pinned": True, "x": 1}, headers=XHR).status_code == 422
+    )
     assert pin(ctx, "missing").status_code == 404
 
     ids = [pending] + [await make_published(ctx, f"고정 {n}", n + 1) for n in range(9)]
@@ -845,7 +898,11 @@ async def test_admin_reorder_pins(ctx: TestClient):
     assert res.status_code == 200
     assert [(i["id"], i["pin_order"]) for i in res.json()["items"]] == [(ids[2], 0), (ids[0], 1), (ids[1], 2)]
     assert public_ids(ctx)[:3] == [ids[2], ids[0], ids[1]]
-    audit = (await ctx.session.execute(select(AdminAuditLog).where(AdminAuditLog.action == "public_question.reorder_pins"))).scalars().all()  # type: ignore[attr-defined]
+    audit = (
+        (await ctx.session.execute(select(AdminAuditLog).where(AdminAuditLog.action == "public_question.reorder_pins")))
+        .scalars()
+        .all()
+    )  # type: ignore[attr-defined]
     assert len(audit) == 1 and audit[0].changes == {"ids": [ids[2], ids[0], ids[1]]}
 
 
@@ -970,4 +1027,6 @@ async def test_bulk_review_is_all_or_nothing_and_validates(ctx: TestClient):
     assert bulk(ctx, [qid, qid], "published").status_code == 422
     assert bulk(ctx, [], "published").status_code == 422
     assert bulk(ctx, [qid], "deleted").status_code == 422
-    assert ctx.post("/admin/hoondok/questions/bulk-review", json={"ids": [qid], "status": "published"}).status_code == 403
+    assert (
+        ctx.post("/admin/hoondok/questions/bulk-review", json={"ids": [qid], "status": "published"}).status_code == 403
+    )

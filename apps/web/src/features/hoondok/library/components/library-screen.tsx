@@ -14,11 +14,11 @@ import { AuthorityBadge, HoondokMascot, WorkCover } from "@/components/hoondok";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { FavoriteLoginSheet } from "../../menu/components/favorite-login-sheet";
 import { FAVORITE_WORKS_MAX, shelfSeriesOf, toggleWorkFavorite, useFavorites } from "../../menu/favorites";
-import { aiSummaryListKey, sectionsKey } from "../../query-keys";
+import { aiSummaryListKey } from "../../query-keys";
 import { summariesAPI } from "../../summaries/api";
 import { useKstDate } from "../../use-kst-date";
-import { libraryAPI, seriesHref, verseNumber, wordsHref, wordsSectionHref } from "../api";
-import { libraryQueryOptions, shelfCategories } from "../library-query";
+import { seriesHref, verseNumber, wordsHref, wordsSectionHref } from "../api";
+import { libraryQueryOptions, sectionsQueryOptions, shelfCategories } from "../library-query";
 import { isLeafSection } from "../read-ranges";
 import { pickResume, type ResumeReading, recentDayLabel, resumeDayLabel, resumeHref, sectionAt } from "../resume";
 import { useReadingSync } from "../use-read-sync";
@@ -81,12 +81,7 @@ function LibraryGreet() {
  */
 function ResumeCard({ resume, cover }: { resume: ResumeReading; cover: LibraryWork | null }) {
   const today = useKstDate();
-  const sections = useQuery({
-    queryKey: sectionsKey(resume.volume),
-    queryFn: ({ signal }) => libraryAPI.sections(resume.volume, signal),
-    retry: false,
-    staleTime: 0,
-  });
+  const sections = useQuery(sectionsQueryOptions(resume.volume));
   const section = sections.data ? sectionAt(sections.data.sections, resume.chunkIndex) : null;
   const name = volumeName(resume.workTitle, resume.label);
   const meta = [resumeDayLabel(resume.updatedAt, today), resume.source === "device" ? "이 기기에서 읽던 곳" : null]
@@ -124,12 +119,7 @@ function ResumeCard({ resume, cover }: { resume: ResumeReading; cover: LibraryWo
  * 제목이 구간 제목이면 아래 줄에 책 이름을 글자로 함께 쓴다 — 글자 표지는 보조 기술에 숨겨져 있고 표지가 없을 수도 있다.
  */
 function FirstVisitCard({ item, cover }: { item: LibraryItem; cover: LibraryWork | null }) {
-  const sections = useQuery({
-    queryKey: sectionsKey(item.volume),
-    queryFn: ({ signal }) => libraryAPI.sections(item.volume, signal),
-    retry: false,
-    staleTime: 0,
-  });
+  const sections = useQuery(sectionsQueryOptions(item.volume));
   const all = sections.data?.sections ?? [];
   const first = all.find((section) => isLeafSection(all, section)) ?? null;
   return (

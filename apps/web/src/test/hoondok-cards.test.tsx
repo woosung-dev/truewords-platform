@@ -42,13 +42,7 @@ import {
   shareCard,
   shareImageFile,
 } from "@/features/hoondok/cards/share";
-import {
-  isReceivedToday,
-  readCardLook,
-  readLocalReceipt,
-  writeCardLook,
-  writeLocalReceipt,
-} from "@/features/hoondok/cards/storage";
+import { readCardLook, readLocalReceipt, writeCardLook, writeLocalReceipt } from "@/features/hoondok/cards/storage";
 import { formatKstDate } from "@/features/hoondok/today";
 
 // 오늘의 책갈피 (PLAN-HD-012) — 매칭 정규화 · 공유 폴백 3단계 · 동작 줄이기 분기 · 오늘 받음 판정 · 화면 흐름.
@@ -126,14 +120,14 @@ describe("건네기 공유 폴백 (파일 → 링크 → 클립보드 → 직접
     const share = vi.fn().mockResolvedValue(undefined);
     const result = await shareCard({ card: CARD, link, file, nav: { share, canShare: () => true } });
     expect(result).toBe("file");
-    expect(share).toHaveBeenCalledWith({ title: "오늘의 책갈피 · 천성경", url: link, files: [file] });
+    expect(share).toHaveBeenCalledWith({ title: "오늘의 말씀 카드 · 천성경", url: link, files: [file] });
   });
 
   it("파일 공유를 못 하면 링크만 보낸다", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     const result = await shareCard({ card: CARD, link, file, nav: { share, canShare: () => false } });
     expect(result).toBe("link");
-    expect(share).toHaveBeenCalledWith({ title: "오늘의 책갈피 · 천성경", url: link });
+    expect(share).toHaveBeenCalledWith({ title: "오늘의 말씀 카드 · 천성경", url: link });
   });
 
   it("공유 시트가 없으면 본문·출처·훈독·링크를 클립보드로", async () => {
@@ -321,36 +315,8 @@ describe("동작 줄이기 분기 (transform·opacity 만, 줄이면 페이드�
   });
 });
 
-describe("오늘 받음 판정", () => {
-  const item = (received_on: string, id = CARD.id): CardReceiptItem => ({
-    card: { ...CARD, id },
-    received_on,
-    shared_at: null,
-  });
-
-  it("비로그인: 이 기기의 오늘 기록이 같은 카드일 때만", () => {
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: { date: TODAY, cardId: CARD.id } })).toBe(
-      true,
-    );
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: { date: TODAY, cardId: "other" } })).toBe(
-      false,
-    );
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null })).toBe(false);
-  });
-
-  it("로그인: 서버 receipt 가 오늘 날짜일 때 — 회전으로 예전에 받은 카드가 다시 온 날은 아직 안 받음", () => {
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null, serverItems: [item(TODAY)] })).toBe(
-      true,
-    );
-    expect(
-      isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null, serverItems: [item("2026-01-01")] }),
-    ).toBe(false);
-    expect(
-      isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null, serverItems: [item(TODAY, "x")] }),
-    ).toBe(false);
-  });
-
-  it("기기 기록은 KST 날짜 키 — 지난 날짜는 읽을 때 지운다", () => {
+describe("이번 주 받은 기록", () => {
+  it("지난 주 기록은 읽을 때 지우고, 계정 키는 따로 둔다", () => {
     writeLocalReceipt({ date: "2026-01-01", cardId: CARD.id });
     expect(readLocalReceipt(TODAY)).toBeNull();
     expect(window.localStorage.getItem("hoondok:card:received")).toBeNull();
@@ -388,9 +354,9 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("오늘 처음이면 받은 기록을 남기고 읽기로 넘어간다 → 봉투에 다시 넣기는 원문(밑줄)으로", async () => {
+  it("이번 주에 처음이면 받은 기록을 남기고 읽기로 넘어간다 → 봉투에 다시 넣기는 원문(밑줄)으로", async () => {
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} />));
     const reinsert = await screen.findByRole("button", { name: /봉투에 다시 넣기/ });
     await waitFor(() => expect(reinsert).toBeEnabled());
     expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
@@ -398,7 +364,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     // 카드 위 날짜 줄·"나의 책갈피" 버튼은 없다. 비로그인은 보내기 하나가 한 줄을 다 쓴다(모음에 담기는 로그인 기능)
     expect(container.querySelector(".bmk-date")).toBeNull();
     expect(screen.queryByText(cardDayLabel(TODAY))).toBeNull();
-    expect(screen.queryByRole("link", { name: "나의 책갈피" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "나의 말씀 카드" })).toBeNull();
     expect(within(container.querySelector(".bmk-send") as HTMLElement).getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "모음에 담기" })).toBeNull();
     // 받는 순간 머리에는 날짜를 쓰지 않는다(한 주가 무슨 요일에 시작하는지 드러내지 않음, D6)
@@ -414,7 +380,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
       return json({ detail: "not found" }, 404);
     });
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} below={<p>엮인 줄 자리</p>} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} below={<p>엮인 줄 자리</p>} />));
     await screen.findByRole("button", { name: "모음에 담기" });
     const row = container.querySelector(".bmk-send") as HTMLElement;
     expect(
@@ -436,24 +402,24 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
       removeEventListener: () => {},
     }));
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
     expect(container.querySelector(".bmk-moment")).toHaveAttribute("hidden");
     expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
   });
 
-  it("오늘 이미 받았으면 받는 순간 무대를 그리지 않는다", async () => {
+  it("이번 주에 이미 받았으면 받는 순간 무대를 그리지 않는다", async () => {
     writeLocalReceipt({ date: TODAY, cardId: CARD.id });
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={CARD} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={CARD} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
     expect(container.querySelector(".bmk-moment")).toHaveAttribute("hidden");
   });
 
-  it("책갈피 화면: 원문이 닫힌 책이면 봉투에 다시 넣기 버튼이 없다", async () => {
+  it("말씀 카드 화면: 원문이 닫힌 책이면 봉투에 다시 넣기 버튼이 없다", async () => {
     const locked = { ...CARD, can_read_full_text: false };
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
-    const { container } = render(wrap(<BookmarkScreen card={locked} today={TODAY} />));
+    const { container } = render(wrap(<BookmarkScreen card={locked} />));
     await waitFor(() => expect(container.querySelector(".bmk--read")).not.toBeNull());
     expect(screen.queryByRole("button", { name: /봉투에 다시 넣기/ })).toBeNull();
     expect(screen.getByRole("button", { name: "보내기" })).toBeInTheDocument();
@@ -466,7 +432,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     expect(await screen.findByRole("heading", { name: "말씀 서고" }, { timeout: 4000 })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "서고에서 고르기" })).toHaveAttribute("href", "/library");
     expect(screen.getByRole("link", { name: "말씀 검색" })).toHaveAttribute("href", "/search");
-    expect(screen.queryByRole("button", { name: "오늘의 책갈피 꺼내기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "오늘의 말씀 카드 꺼내기" })).toBeNull();
   });
 });
 
@@ -669,7 +635,7 @@ describe("부채꼴 포커스 복원 (SCR-PWA-026)", () => {
   });
 });
 
-describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)", () => {
+describe("나의 말씀 카드 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)", () => {
   const card = (n: number, work = "천성경"): CardPublic => ({
     ...CARD,
     id: `${String(n).repeat(8)}-1111-4111-8111-111111111111`,
@@ -736,9 +702,9 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
   it("책등을 누르면 그 책의 카드가 부채꼴로 펼쳐지고, 이 말씀 보내기는 사진 카드 시트를 연다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="received" />));
-    const spine = await screen.findByRole("button", { name: "천성경, 책갈피 4장 펼치기" });
+    const spine = await screen.findByRole("button", { name: "천성경, 말씀 카드 4장 펼치기" });
     expect(spine).toHaveStyle({ width: "84px" });
-    expect(screen.getByRole("button", { name: "평화경, 책갈피 1장 펼치기" })).toHaveStyle({ width: "54px" });
+    expect(screen.getByRole("button", { name: "평화경, 말씀 카드 1장 펼치기" })).toHaveStyle({ width: "54px" });
     fireEvent.click(spine);
     const fan = screen.getByRole("dialog", { name: "천성경" });
     expect(within(fan).getByRole("button", { name: "말씀 1번입니다" })).toHaveAttribute("aria-current", "true");
@@ -785,7 +751,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(within(sheet).queryByText(/말씀 5번입니다/)).toBeNull();
   });
 
-  it("받은 책갈피 고르기: 모음에 담은 것만 추리고, 담긴 줄에는 '모음에 담음' 표시가 붙는다", async () => {
+  it("받은 말씀 카드 고르기: 모음에 담은 것만 추리고, 담긴 줄에는 '모음에 담음' 표시가 붙는다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="received" />));
     expect(await screen.findByRole("button", { name: /전체\s*5/ })).toHaveAttribute("aria-pressed", "true");
@@ -794,7 +760,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(screen.getByText("말씀 1번입니다")).toBeInTheDocument();
     expect(screen.queryByText("말씀 3번입니다")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /보낸 것\s*0/ }));
-    expect(screen.getByText("아직 보낸 책갈피가 없어요.")).toBeInTheDocument();
+    expect(screen.getByText("아직 보낸 말씀 카드가 없어요.")).toBeInTheDocument();
   });
 
   it("책 이름과 구절을 받은 목록 안에서 찾아도 책장은 그대로이고 모음 선택은 그 카드의 상태를 따른다", async () => {
@@ -806,9 +772,9 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(screen.getByRole("button", { name: /전체\s*1/ })).toBeVisible();
     expect(screen.getByText("말씀 5번입니다")).toBeVisible();
     expect(screen.queryByText("말씀 1번입니다")).toBeNull();
-    expect(screen.getByRole("button", { name: "천성경, 책갈피 4장 펼치기" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "천성경, 말씀 카드 4장 펼치기" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /모음에 담은 것\s*0/ }));
-    expect(screen.getByText(/일치하는 책갈피가 없어요/)).toBeVisible();
+    expect(screen.getByText(/일치하는 말씀 카드가 없어요/)).toBeVisible();
     fireEvent.change(search, { target: { value: "말씀 1번" } });
     expect(screen.getByText("말씀 1번입니다")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
@@ -854,7 +820,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     );
   });
 
-  it("내 카드: 훈독 카드와 보낸 책갈피를 최근 순으로 섞고, 훈독 카드는 다짐과 함께 시트로 연다", async () => {
+  it("내 카드: 훈독 카드와 보낸 말씀 카드를 최근 순으로 섞고, 훈독 카드는 다짐과 함께 시트로 연다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="shared" />));
     const meditation = await screen.findByRole("button", { name: /훈독 카드, 아직 보내지 않음/ });
@@ -868,6 +834,23 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     expect(within(sheet).getByText(/먼저 웃어 주기/)).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: /보내기/ })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: /모음에 담기/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["복사하면", () => vi.fn().mockResolvedValue(undefined), "문장을 복사했어요"],
+    ["복사가 막히면", () => vi.fn().mockRejectedValue(new Error("denied")), "복사하지 못했어요. 다시 눌러 주세요"],
+  ])("훈독 카드 시트: 공유 창 없이 %s 결과를 시트 안에서 알린다", async (_name, makeWriteText, message) => {
+    const writeText = makeWriteText();
+    expect(navigator.share).toBeUndefined();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
+    render(wrap(<BookmarksScreen initialFilter="shared" />));
+    fireEvent.click(await screen.findByRole("button", { name: /훈독 카드, 아직 보내지 않음/ }));
+    const sheet = screen.getByRole("dialog", { name: "훈독 카드" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "보내기" }));
+    // 모달 밖 토스트는 배경막 뒤에 가려진다 — 시트 안에 있어야 한다
+    expect(sheet).toContainElement(await screen.findByText(message));
+    expect(writeText).toHaveBeenCalledOnce();
   });
 
   it("사진과 목록을 오가도 검색 결과와 고른 카드가 유지된다", async () => {
@@ -897,7 +880,7 @@ describe("나의 책갈피 책장·부채꼴·갤러리·콜라주 (SCR-PWA-026)
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     const view = render(wrap(<BookmarksScreen initialFilter="received" />));
     // useMyCards 는 한 번 다시 시도한 뒤 실패를 보인다
-    expect(await screen.findByText("책갈피를 불러오지 못했어요", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText("말씀 카드를 불러오지 못했어요", {}, { timeout: 4000 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: /내 카드/ }));
     expect(replace).toHaveBeenCalledWith("/bookmarks?filter=shared", { scroll: false });
     view.rerender(wrap(<BookmarksScreen initialFilter="shared" />));
@@ -956,7 +939,7 @@ describe("받은 사람 화면 (SCR-PWA-025)", () => {
 });
 
 describe("플래그 · 화면 레지스트리", () => {
-  it("OFF 면 나의 책갈피·받은 사람 화면은 404, 받기 화면은 홈으로", async () => {
+  it("OFF 면 나의 말씀 카드·받은 사람 화면은 404, 받기 화면은 홈으로", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "");
     const notFound = vi.fn(() => {
       throw new Error("NEXT_NOT_FOUND");
@@ -984,10 +967,10 @@ describe("플래그 · 화면 레지스트리", () => {
     expect(response.status).toBe(404);
   });
 
-  it("나의 책갈피는 나의 정원 탭 · 받은 사람 화면은 뒤로 링크 없음", async () => {
+  it("나의 말씀 카드는 나의 정원 탭 · 받은 사람 화면은 뒤로 링크 없음", async () => {
     const { screenFor } = await import("@/features/hoondok/screens");
     expect(screenFor("/bookmarks")).toMatchObject({
-      title: "나의 책갈피",
+      title: "나의 말씀 카드",
       tabId: "garden",
       backHref: "/garden",
     });

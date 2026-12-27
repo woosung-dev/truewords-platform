@@ -30,13 +30,14 @@ const week: WeeklyBookmarkWeek = {
   card,
   week_start: "2026-12-20",
   basis: "general",
+  opened: true,
   pinned: false,
   pinned_on: null,
   star_dates: ["2026-12-20"],
   lines: Array.from({ length: 7 }, (_, i) => ({
     text: kept.sentence,
     work_title: kept.work_title,
-    open_date: "2026-12-" + (20 + i),
+    open_date: `2026-12-${20 + i}`,
   })),
 };
 it("주간 한 장과 날짜별 일곱 줄이 각각 선택 가능하고 다짐과 별은 담지 않는다", () => {

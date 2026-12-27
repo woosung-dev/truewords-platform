@@ -37,7 +37,7 @@ export function LogoutConfirmation({ logout, onCancel }: LogoutConfirmationProps
         <div id={descriptionId}>
           <b className="gd-logout__t">이 브라우저에 남을 수 있는 정보</b>
           <ul>
-            <li>배경음 설정, 낭독 목소리와 속도, 설치·알림 안내를 미룬 기록</li>
+            <li>배경음 설정, 낭독 목소리·듣는 시간·속도, 설치·알림 안내를 미룬 기록</li>
             <li>계정에 아직 보내지 못한 훈독 진행, 한 줄 메모, 읽은 위치 등</li>
           </ul>
           <p>이 기기에만 있는 기록은 지우면 복구할 수 없어요. 원문 글꼴과 글자 크기 등 읽기 설정은 남아요.</p>

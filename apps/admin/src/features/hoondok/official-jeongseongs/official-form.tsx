@@ -4,14 +4,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Lock, UsersRound, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UnsavedFooter } from "@/components/unsaved-footer";
 import { useIsViewer } from "@/features/auth/hooks";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
@@ -86,15 +88,27 @@ function LockedLabel({ htmlFor, locked, children }: { htmlFor: string; locked: b
   );
 }
 
+/** 묻고 나서 할 일. go 가 없으면(취소) 고친 값만 되돌린다. */
+export type PanelLeaving = { go?: () => void };
+
+/** 목록 옆 편집 패널로 그릴 때 받는 것. 다른 줄을 누르는 곳이 목록이라 묻는 상태도 목록이 갖는다. */
+type Panel = {
+  onClose: () => void;
+  onDirtyChange: (draft: { dirty: boolean; busy: boolean }) => void;
+  leaving: PanelLeaving | null;
+  onLeavingChange: (leaving: PanelLeaving | null) => void;
+};
+
 /**
  * 공식 정성 등록·고치기 (API-HD-130·131). 시작한 뒤에는 이름·소개만 바꿀 수 있다.
- * onClose 가 있으면 목록 옆 편집 패널로, 없으면 /new·/[id] 한 페이지로 그린다.
+ * panel 이 있으면 목록 옆 편집 패널로, 없으면 /new·/[id] 한 페이지로 그린다.
  * viewer 는 같은 폼을 읽기 전용으로 보고 저장·취소 버튼이 없다(쓰기 권한은 서버가 최종 검사).
  */
-export function OfficialForm({ item, onClose }: { item?: OfficialJeongseongAdminItem; onClose?: () => void }) {
+export function OfficialForm({ item, panel }: { item?: OfficialJeongseongAdminItem; panel?: Panel }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const viewer = useIsViewer();
+  const form = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<Values>(item ? valuesOf(item) : EMPTY);
   const locked = item !== undefined && item.state !== "upcoming";
   const set = (key: keyof Values) => (e: { target: { value: string } }) =>
@@ -115,9 +129,25 @@ export function OfficialForm({ item, onClose }: { item?: OfficialJeongseongAdmin
     onSuccess: (result) => {
       toast.success(item ? "저장되었습니다" : "등록했습니다");
       void queryClient.invalidateQueries({ queryKey: OFFICIALS_KEY });
-      if (!item) router.replace(`/hoondok/official-jeongseongs/${result.id}`);
+      if (!item) leave(() => router.replace(`/hoondok/official-jeongseongs/${result.id}`));
     },
   });
+
+  // 저장한 뒤 목록을 다시 받기 전까지는 저장 결과가 처음 값이다.
+  const saved = save.data ?? item;
+  const initial = saved ? valuesOf(saved) : EMPTY;
+  // 앞뒤 공백은 저장할 때 잘려 나가므로 바꾼 것으로 세지 않는다.
+  const dirty = (Object.keys(initial) as (keyof Values)[]).some((key) => values[key].trim() !== initial[key]);
+  const { leave } = useLeaveGuard({ dirty, onDiscard: revert });
+  const onDirtyChange = panel?.onDirtyChange;
+  useEffect(() => {
+    onDirtyChange?.({ dirty, busy: save.isPending });
+    return () => onDirtyChange?.({ dirty: false, busy: false });
+  }, [dirty, save.isPending, onDirtyChange]);
+  function revert() {
+    setValues(initial);
+    if (save.isError) save.reset();
+  }
 
   const duration = Number(values.duration_days);
   const canSave =
@@ -129,10 +159,10 @@ export function OfficialForm({ item, onClose }: { item?: OfficialJeongseongAdmin
         duration >= 1 &&
         duration <= OFFICIAL_DURATION_MAX));
   const badge = item && officialStateBadge(item);
-  const panel = onClose !== undefined;
 
   const fields = (
     <form
+      ref={form}
       className={panel ? "space-y-4" : "max-w-2xl space-y-4 rounded-lg border bg-card p-4"}
       onSubmit={(e) => {
         e.preventDefault();
@@ -238,26 +268,41 @@ export function OfficialForm({ item, onClose }: { item?: OfficialJeongseongAdmin
       )}
       {!viewer && (
         <div className="flex justify-end gap-2 border-t pt-4">
-          {panel ? (
-            // 패널에서 취소는 고친 내용을 되돌린다. 패널 닫기는 머리의 X 가 맡는다.
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setValues(item ? valuesOf(item) : EMPTY);
-                save.reset();
+          {panel?.leaving ? (
+            <UnsavedFooter
+              onKeep={() => panel.onLeavingChange(null)}
+              onDiscard={() => {
+                revert();
+                panel.leaving?.go?.();
               }}
-            >
-              취소
-            </Button>
+              onSave={() => {
+                // 저장 뒤 갈 곳을 넘기려고 제출 대신 바로 저장하므로, 링크 형식 검사를 여기서 거친다.
+                if (form.current?.reportValidity()) save.mutate(undefined, { onSuccess: panel.leaving?.go });
+              }}
+              canSave={canSave}
+            />
           ) : (
-            <Link href="/hoondok/official-jeongseongs" className={buttonVariants({ variant: "outline" })}>
-              취소
-            </Link>
+            <>
+              {panel ? (
+                // 패널에서 취소는 고친 내용을 되돌린다. 패널 닫기는 머리의 X 가 맡는다.
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={save.isPending}
+                  onClick={() => (dirty ? panel.onLeavingChange({}) : revert())}
+                >
+                  취소
+                </Button>
+              ) : (
+                <Link href="/hoondok/official-jeongseongs" className={buttonVariants({ variant: "outline" })}>
+                  취소
+                </Link>
+              )}
+              <Button type="submit" disabled={!canSave || save.isPending}>
+                {item ? "저장" : "등록"}
+              </Button>
+            </>
           )}
-          <Button type="submit" disabled={!canSave || save.isPending}>
-            {item ? "저장" : "등록"}
-          </Button>
         </div>
       )}
     </form>
@@ -284,7 +329,7 @@ export function OfficialForm({ item, onClose }: { item?: OfficialJeongseongAdmin
             size="icon-sm"
             className="ml-auto shrink-0 text-muted-foreground"
             aria-label="선택 닫기"
-            onClick={onClose}
+            onClick={panel.onClose}
           >
             <X aria-hidden />
           </Button>

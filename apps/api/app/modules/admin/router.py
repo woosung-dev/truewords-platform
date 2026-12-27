@@ -4,14 +4,17 @@ import uuid
 
 from fastapi import APIRouter, Depends, Request, Response
 
+from app.core.config import settings
 from app.modules.admin.dependencies import (
-    AdminPrincipal,
     COOKIE_NAME,
+    AdminPrincipal,
     get_admin_service,
     get_current_admin,
     require_admin_gate,
+    require_admin_role,
     verify_csrf,
 )
+from app.modules.admin.models import AdminRole
 from app.modules.admin.schemas import (
     AdminLoginRequest,
     AdminMeResponse,
@@ -24,7 +27,6 @@ from app.modules.admin.schemas import (
 )
 from app.modules.admin.service import AdminService
 from app.modules.safety.middleware import check_login_rate_limit
-from app.core.config import settings
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -51,7 +53,7 @@ async def login(
     return MessageResponse(message="로그인 성공")
 
 
-@router.post("/auth/logout", response_model=MessageResponse)
+@router.post("/auth/logout", response_model=MessageResponse, dependencies=[Depends(verify_csrf)])
 async def logout(
     response: Response,
     current_admin: AdminPrincipal = Depends(get_current_admin),
@@ -83,7 +85,7 @@ async def get_me(
     "/users",
     response_model=AdminUserResponse,
     status_code=201,
-    dependencies=[Depends(verify_csrf), Depends(require_admin_gate)],
+    dependencies=[Depends(verify_csrf), Depends(require_admin_gate), Depends(require_admin_role(AdminRole.ADMIN))],
 )
 async def create_admin_user(
     data: CreateAdminRequest,
@@ -131,7 +133,7 @@ async def list_admin_users(
 @router.patch(
     "/users/{user_id}/status",
     response_model=AdminUserResponse,
-    dependencies=[Depends(verify_csrf), Depends(require_admin_gate)],
+    dependencies=[Depends(verify_csrf), Depends(require_admin_gate), Depends(require_admin_role(AdminRole.ADMIN))],
 )
 async def update_admin_user_status(
     user_id: uuid.UUID,

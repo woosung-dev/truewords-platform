@@ -1,20 +1,21 @@
 """원문 화면·낭독·레거시 발췌의 조회 문맥과 표시 규칙을 소유한다."""
 
+import logging
 import uuid
 from collections.abc import Sequence
 
 from fastapi import HTTPException
 
-from app.core.errors import NotFoundError
 from app.core.config import settings
+from app.core.errors import NotFoundError
 from app.modules.datasource.chunk_merge import merge_with_dedup
+from app.modules.hoondok.models import ContentRight, VolumeSection
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
-from app.modules.hoondok.reading.journey_schemas import WordChunk, WordsResponse
+from app.modules.hoondok.reading.journey_schemas import SkipRange, WordChunk, WordsResponse
 from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.library_schemas import WordSection
 from app.modules.hoondok.reading.library_series import uses_docx_lines
-from app.modules.hoondok.models import VolumeSection
 from app.modules.hoondok.reading.pagination import PAGE_MAX_CHUNKS, build_pages, page_of
 from app.modules.hoondok.reading.section_view import (
     has_text,
@@ -22,6 +23,8 @@ from app.modules.hoondok.reading.section_view import (
     hidden_starts,
     shows_text,
 )
+from app.modules.hoondok.voice_skip import ranges
+from app.modules.hoondok.voice_skip.voice_skip_repository import VoiceSkipRepository
 from app.modules.qdrant import RawQdrantClient
 from app.modules.qdrant.filters import (
     build_filter,
@@ -31,6 +34,8 @@ from app.modules.qdrant.filters import (
 )
 from app.modules.search.exceptions import SearchFailedError
 from app.modules.search.hybrid import SearchResult, point_to_search_result
+
+logger = logging.getLogger(__name__)
 
 
 def qdrant_point_id(chunk_id: str) -> str | int | None:
@@ -48,15 +53,15 @@ class ReaderContent:
         repo: JourneyRepository | LibraryRepository,
         client: RawQdrantClient,
         sections: LibraryRepository | None = None,
+        skips: VoiceSkipRepository | None = None,
     ):
         self.repo, self.client, self.sections = repo, client, sections
+        # 낭독 제외 설정(ENT-HD-043·044). 없으면 아무것도 건너뛰지 않는다.
+        self.skips = skips
 
-    async def allowed(self):
-        return {
-            right.volume: right
-            for right in await self.repo.list_rights()
-            if right.allows_full_text
-        }
+    async def allowed(self, volume: str) -> ContentRight | None:
+        right = await self.repo.right_for(volume)
+        return right if right is not None and right.allows_full_text else None
 
     async def words(
         self,
@@ -67,8 +72,9 @@ class ReaderContent:
         chunk_index: int | None = None,
     ) -> WordsResponse:
         """원문 한 구간. 위치 지정 우선순위는 chunk_id > section > chunk_index > page 다."""
-        if volume not in await self.allowed():
+        if await self.allowed(volume) is None:
             raise NotFoundError("원문을 찾을 수 없습니다")
+        await self.repo.release()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다
         # 목차로 들어온 장은 그대로 현재 장이다 — 장 시작이 구간 경계와 어긋나도 앞 장을 보이지 않는다.
         requested: WordSection | None = None
         # Qdrant ID는 UUID 또는 unsigned integer뿐이다. 잘못된 ID도 조회 없이 404로 통일한다.
@@ -78,9 +84,7 @@ class ReaderContent:
         target: int | None = chunk_index
         try:
             if point_id is not None:
-                records = await self.client.retrieve(
-                    settings.collection_name, ids=[point_id]
-                )
+                records = await self.client.retrieve(settings.collection_name, ids=[point_id])
                 if not records or (records[0].payload or {}).get("volume") != volume:
                     raise NotFoundError("원문을 찾을 수 없습니다")
                 index = (records[0].payload or {}).get("chunk_index")
@@ -88,12 +92,10 @@ class ReaderContent:
                     raise NotFoundError("원문을 찾을 수 없습니다")
                 target = index
             volume_filter = build_filter(must=[field_match("volume", volume)])
-            total = await self.client.count(
-                settings.collection_name, count_filter=volume_filter, exact=True
-            )
-            sections = (
-                await self.sections.list_sections(volume) if self.sections is not None else []
-            )
+            total = await self.client.count(settings.collection_name, count_filter=volume_filter, exact=True)
+            sections = await self.sections.list_sections(volume) if self.sections is not None else []
+            if self.sections is not None:
+                await self.sections.release()
             pages = build_pages(total, sections)
             if not chunk_id and section is not None:
                 # chunk_id 가 우선이다 — 검색 결과 진입이 목차 선택보다 구체적이다.
@@ -101,9 +103,7 @@ class ReaderContent:
                 if found is None:
                     raise NotFoundError("원문 구간을 찾을 수 없습니다")
                 target = found.start_chunk_index
-                requested = WordSection(
-                    position=found.position, level=found.level, title=found.title
-                )
+                requested = WordSection(position=found.position, level=found.level, title=found.title)
             if target is not None:
                 page = page_of(pages, target)
             if page < 1 or page > len(pages):
@@ -128,12 +128,10 @@ class ReaderContent:
             raise
         except Exception:
             raise SearchFailedError("훈독 원문 조회 실패") from None
-        current_right = (await self.allowed()).get(volume)
+        current_right = await self.allowed(volume)
         if current_right is None:
             raise NotFoundError("원문을 찾을 수 없습니다")
-        fetched = sorted(
-            (point_to_search_result(p) for p in points), key=lambda r: r.chunk_index
-        )
+        fetched = sorted((point_to_search_result(p) for p in points), key=lambda r: r.chunk_index)
         previous = {r.chunk_index: r.text for r in fetched}
         ordered = [r for r in fetched if current.start <= r.chunk_index <= current.end]
         if not ordered:
@@ -153,12 +151,22 @@ class ReaderContent:
             chunk.hidden_starts = hidden_starts(chunk.display_text)
         # 책 안 차례만 있는 구간(편 첫머리 등)은 차례를 그대로 보인다 — 빈 화면보다 낫다
         if not any(
-            shows_text(c.display_text, c.view_start, c.view_end, c.hidden_starts)
-            for c in chunks
-            if c.view_end is None
+            shows_text(c.display_text, c.view_start, c.view_end, c.hidden_starts) for c in chunks if c.view_end is None
         ):
             for chunk in chunks:
                 chunk.hidden_starts = hidden_starts(chunk.display_text, keep_toc=True)
+        if patterns := await self._skip_patterns(volume):
+            by_index = {r.chunk_index: r for r in fetched}
+            for chunk in chunks:
+                spans = self._skip_spans(
+                    patterns,
+                    chunk.display_text,
+                    volume,
+                    chunk.text,
+                    previous.get(chunk.chunk_index - 1),
+                    by_index.get(chunk.chunk_index + 1),
+                )
+                chunk.skip_ranges = [SkipRange(start=start, end=end) for start, end in spans]
         body_chunks = [c for c in chunks if c.view_end is None]
         body = merge_with_dedup(
             main_text=body_chunks[0].text, before=[], after=[c.text for c in body_chunks[1:]]
@@ -174,9 +182,7 @@ class ReaderContent:
             total_pages=len(pages),
             chunks=chunks,
             body=body,
-            section=requested
-            if requested is not None
-            else await self._section_at(volume, chunks[0].chunk_index),
+            section=requested if requested is not None else await self._section_at(volume, chunks[0].chunk_index),
             section_part=current.part,
             section_parts=current.parts,
             next_page_size=following.size if following else None,
@@ -221,53 +227,72 @@ class ReaderContent:
                 )
             )
 
-    async def chunk_display_text(self, chunk_id: str) -> str | None:
+    async def chunk_spoken_text(self, chunk_id: str) -> str | None:
+        """낭독할 글 — 원문 화면의 ``display_text`` 에서 이 책이 읽지 않는 글자(``skip_ranges``)를 뺀 것."""
         point_id = qdrant_point_id(chunk_id)
         if point_id is None:
             return None
         try:
-            records = await self.client.retrieve(
-                settings.collection_name, ids=[point_id]
-            )
+            await self.repo.release()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다(아래 앞뒤 청크 조회도 같다)
+            records = await self.client.retrieve(settings.collection_name, ids=[point_id])
             if not records:
                 return None
             current = point_to_search_result(records[0])
-            if not isinstance(current.chunk_index, int) or current.chunk_index < 0:
+            index, volume = current.chunk_index, current.volume
+            if not isinstance(index, int) or index < 0:
                 return None
-            if current.volume not in await self.allowed():
+            if await self.allowed(volume) is None:
                 return None
-            texts = await self._texts([current])
-            return texts[(current.volume, current.chunk_id)]
+            patterns = await self._skip_patterns(volume)
+            await self.repo.release()
+            # 앞 청크는 겹침을 자르는 데, 뒤 청크는 두 청크에 걸친 출처를 찾는 데 쓴다.
+            around = await self._chunks_at(volume, [index - 1] * (index > 0) + [index + 1] * bool(patterns))
+            previous = around[index - 1].text if index - 1 in around else None
+            text = self._display(current, previous)
+            spans = self._skip_spans(patterns, text, volume, current.text, previous, around.get(index + 1))
+            return ranges.remove(text, spans)
         except Exception:
             raise SearchFailedError("훈독 원문 조회 실패") from None
 
-    async def _texts(self, chunks: list[SearchResult]) -> dict[tuple[str, str], str]:
-        wanted: dict[str, set[int]] = {}
-        for chunk in chunks:
-            if chunk.chunk_index > 0:
-                wanted.setdefault(chunk.volume, set()).add(chunk.chunk_index - 1)
-        previous = {}
-        for volume, indices in wanted.items():
-            points, _ = await self.client.scroll(
-                settings.collection_name,
-                scroll_filter=build_filter(
-                    must=[
-                        field_match("volume", volume),
-                        field_match_any("chunk_index", sorted(indices)),
-                    ]
-                ),
-                limit=len(indices),
-                with_vectors=False,
-            )
-            for point in points:
-                found = point_to_search_result(point)
-                previous[(found.volume, found.chunk_index)] = found.text
-        return {
-            (chunk.volume, chunk.chunk_id): self._display(
-                chunk, previous.get((chunk.volume, chunk.chunk_index - 1))
-            )
-            for chunk in chunks
-        }
+    async def _chunks_at(self, volume: str, indices: list[int]) -> dict[int, SearchResult]:
+        if not indices:
+            return {}
+        points, _ = await self.client.scroll(
+            settings.collection_name,
+            scroll_filter=build_filter(
+                must=[
+                    field_match("volume", volume),
+                    field_match_any("chunk_index", indices),
+                ]
+            ),
+            limit=len(indices),
+            with_vectors=False,
+        )
+        return {found.chunk_index: found for found in map(point_to_search_result, points)}
+
+    async def _skip_patterns(self, volume: str) -> list[str]:
+        return await self.skips.patterns_of(volume) if self.skips is not None else []
+
+    def _skip_spans(
+        self,
+        patterns: list[str],
+        display_text: str,
+        volume: str,
+        text: str,
+        previous: str | None,
+        following: SearchResult | None,
+    ) -> list[ranges.Span]:
+        """이 청크에서 읽지 않을 범위. 화면과 낭독이 같은 앞뒤 글로 계산한다 — 흐린 글자와 빠지는 소리가 같다."""
+        if not patterns:
+            return []
+        before = to_display_text(None, previous, docx_lines=uses_docx_lines(volume)) if previous else ""
+        after = self._display(following, text) if following is not None else ""
+        try:
+            return ranges.chunk_spans(patterns, display_text, before=before, after=after)
+        except TimeoutError:
+            # 저장할 때 공개한 책 전체로 확인하지만, 나중에 들어온 책에서 느릴 수 있다. 멈추지 않고 다 읽는다.
+            logger.warning("낭독 제외 정규식이 너무 오래 걸려 이 단락은 다 읽습니다 (%s)", volume)
+            return []
 
     @staticmethod
     def _display(chunk: SearchResult, previous: str | None) -> str:
@@ -285,6 +310,4 @@ class ReaderContent:
         found = await self.sections.get_section_at(volume, chunk_index)
         if found is None:
             return None
-        return WordSection(
-            position=found.position, level=found.level, title=found.title
-        )
+        return WordSection(position=found.position, level=found.level, title=found.title)

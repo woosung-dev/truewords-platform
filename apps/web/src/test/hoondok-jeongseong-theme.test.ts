@@ -122,7 +122,7 @@ describe("정성 주제 — 서버 topic 에 라벨로 넣고 되읽는다", () 
   });
 });
 
-describe("정성 주제가 들어간 책갈피 고르기", () => {
+describe("정성 주제가 들어간 말씀 카드 고르기", () => {
   const cards = [card(1, "감사"), card(2, "위로, 고난·인내"), card(3, "가정, 부부"), card(4, "평화")];
   const answers = { interests: [], moods: ["tired"] };
 
@@ -214,7 +214,7 @@ describe("돌아온 날 — 이틀 넘게 쉬고 처음 연 날 한 번", () => 
     expect(shouldOfferReturnDay({ ...base, lastSeen: "2026-12-12" })).toBe(false);
   });
 
-  it("오늘 이미 다녀갔으면(홈을 열었거나 책갈피를 받음) 다시 묻지 않는다", () => {
+  it("오늘 이미 다녀갔으면(홈을 열었거나 말씀 카드를 받음) 다시 묻지 않는다", () => {
     expect(shouldOfferReturnDay({ ...base, lastSeen: DAY })).toBe(false);
     expect(shouldOfferReturnDay({ ...base, lastSeen: "2026-12-02", receivedOn: [DAY] })).toBe(false);
   });
@@ -297,7 +297,7 @@ describe("방향 C 정성 상태", () => {
     expect(state.kind).toBe("upcoming");
   });
 
-  it("공식 정성만 함께하는 중이면 정성 주제가 없다 — 책갈피는 엮은 주제·요즘 마음으로 고른다(공식 주제는 고르기에 넣지 않는다)", () => {
+  it("공식 정성만 함께하는 중이면 정성 주제가 없다 — 말씀 카드는 엮은 주제·요즘 마음으로 고른다(공식 주제는 고르기에 넣지 않는다)", () => {
     const official = {
       id: "p-official",
       official_id: "o1",

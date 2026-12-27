@@ -61,7 +61,7 @@ const themedBasis = (pick: ThemedPick | null): WeeklyBasis =>
 export type ThemedCardState =
   | { status: "loading" }
   | { status: "error" }
-  | { status: "ready"; card: CardPublic | null; pick: ThemedPick | null; reason: string };
+  | { status: "ready"; card: CardPublic | null; reason: string };
 
 /**
  * 나의 책갈피 한 장. 정성 주제(theme)가 있으면 그 주제로 먼저, 없거나 맞는 장이 없으면 지난주 엮은 주제로, 그다음 요즘 마음·관심 주제로,
@@ -84,7 +84,7 @@ export function useThemedCard(theme: readonly ThemeOption[] | null | undefined):
   });
   if (state.status === "error") return { status: "error" };
   if (state.status === "loading") return state;
-  return { status: "ready", card: state.card, pick: state.pick, reason: state.reason };
+  return { status: "ready", card: state.card, reason: state.reason };
 }
 
 /**

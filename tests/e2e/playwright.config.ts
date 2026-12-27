@@ -19,6 +19,7 @@ export default defineConfig({
       name: "admin-chromium",
       testMatch: [
         "admin-flow.spec.ts",
+        "admin-leave-guard.spec.ts",
         "data-source-delete.spec.ts",
         "hoondok-rights.spec.ts",
         "hoondok-summaries-admin.spec.ts",
@@ -58,6 +59,7 @@ export default defineConfig({
         "hoondok-summaries.spec.ts",
         "hoondok-notes.spec.ts",
         "hoondok-guest-handoff.spec.ts",
+        "hoondok-leave-guard.spec.ts",
       ],
       use: { browserName: "chromium", baseURL: webOrigin },
     },

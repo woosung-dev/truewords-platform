@@ -86,7 +86,8 @@ export function useCardKeep({
       shouldAutoKeep({
         isSignedIn: true,
         isSaved,
-        isListReady: !list.isPending,
+        // 첫 조회가 실패해도 isPending 은 false 다 — 읽은 값이 있을 때만 "오늘 카드 없음"으로 본다
+        isListReady: list.data !== undefined,
         hasCard: Boolean(card),
         isSkipped,
         isStarted: started.current,

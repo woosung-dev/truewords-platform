@@ -13,7 +13,7 @@ import { fetchAPI } from "@/lib/api";
 const base = "/admin/hoondok/inquiries";
 const kinds: Record<string, string> = { question: "질문", problem: "오류 신고", idea: "개선 제안" };
 function InquiryBody({ id, onSaved }: { id: string; onSaved: () => void }) {
-  const path = base + "/" + id;
+  const path = `${base}/${id}`;
   const detail = useQuery({
     queryKey: [base, id],
     queryFn: () => fetchAPI<InquiryDetail>(path, { cache: "no-store" }),
@@ -44,7 +44,7 @@ function InquiryBody({ id, onSaved }: { id: string; onSaved: () => void }) {
           <figcaption className="mb-2 text-sm font-semibold">첨부 화면</figcaption>
           <img
             className="max-h-[80vh] max-w-full rounded-md border"
-            src={"data:image/jpeg;base64," + item.image}
+            src={`data:image/jpeg;base64,${item.image}`}
             alt="사용자가 직접 첨부한 화면"
           />
         </figure>
@@ -74,7 +74,7 @@ export default function Inquiries() {
   const [open, setOpen] = useState<string | null>(null);
   const list = useQuery({
     queryKey: [base, offset],
-    queryFn: () => fetchAPI<InquiryPage>(base + "?offset=" + offset, { cache: "no-store" }),
+    queryFn: () => fetchAPI<InquiryPage>(`${base}?offset=${offset}`, { cache: "no-store" }),
     enabled: !viewer,
     retry: false,
     gcTime: 0,

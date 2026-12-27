@@ -25,7 +25,7 @@ function seedPasswordUser(email: string, name: string) {
   });
 }
 
-test("비로그인 홈의 전체 메뉴에서 공지·훈독 알림·설정을 오가고 로그인 없이 돌아온다", async ({ page }) => {
+test("비로그인 홈의 전체 메뉴에서 공지·알림센터·설정을 오가고 로그인 없이 돌아온다", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
   const menu = page.getByRole("button", { name: "전체 메뉴", exact: true });
@@ -36,7 +36,7 @@ test("비로그인 홈의 전체 메뉴에서 공지·훈독 알림·설정을 �
   };
   await open("공지");
   await expect(page.getByRole("tab", { name: "공지", selected: true })).toBeVisible();
-  await open("훈독 알림");
+  await open("알림센터");
   await expect(page.getByRole("tab", { name: "알림", selected: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "로그인하고 알림 설정하기" })).toHaveAttribute(
     "href",

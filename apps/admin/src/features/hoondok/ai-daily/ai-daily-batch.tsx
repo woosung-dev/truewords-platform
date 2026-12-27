@@ -4,11 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { NumberInput } from "@/components/ui/number-input";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { AiDailyBatchExternal } from "./ai-daily-batch-external";
@@ -33,6 +34,8 @@ function chunks(entry: AiDailyTocItem, size: number): AiDailyCreate[] {
 /** 여러 범위를 한꺼번에 만든다 — Gemini(최대 7건) 또는 내 AI(최대 5건). */
 export function AiDailyBatch() {
   const queryClient = useQueryClient();
+  // 붙여넣은 글은 AiDailyBatchExternal 이 알린다. 고른 범위나 만드는 방법이 바뀌면 그 글이 사라지므로 먼저 묻는다
+  const { requestLeave } = useLeaveGuard();
   const today = kstTodayIso();
   const [pyeon, setPyeon] = useState<number | null>(null);
   const [size, setSize] = useState(3);
@@ -69,15 +72,17 @@ export function AiDailyBatch() {
   });
 
   function toggle(ranges: AiDailyCreate[], on: boolean) {
-    setPicked((prev) => {
-      const next = new Map(prev);
-      for (const r of ranges) {
-        if (made.has(keyOf(r))) continue;
-        if (on) next.set(keyOf(r), r);
-        else next.delete(keyOf(r));
-      }
-      return next;
-    });
+    requestLeave(() =>
+      setPicked((prev) => {
+        const next = new Map(prev);
+        for (const r of ranges) {
+          if (made.has(keyOf(r))) continue;
+          if (on) next.set(keyOf(r), r);
+          else next.delete(keyOf(r));
+        }
+        return next;
+      }),
+    );
   }
 
   const progress = createdIds.map((id) => list.data?.find((row) => row.id === id)).filter((row) => row !== undefined);
@@ -124,17 +129,18 @@ export function AiDailyBatch() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="batch-size">한 글당 말씀 수</Label>
-            <Input
+            <NumberInput
               id="batch-size"
-              type="number"
               min={1}
               max={MAX_PARAGRAPHS}
               className="w-24"
               value={size}
-              onChange={(e) => {
-                setSize(Math.min(MAX_PARAGRAPHS, Math.max(1, Number(e.target.value) || 1)));
-                setPicked(new Map());
-              }}
+              onCommit={(n) =>
+                requestLeave(() => {
+                  setSize(n);
+                  setPicked(new Map());
+                })
+              }
             />
           </div>
         </div>
@@ -201,7 +207,10 @@ export function AiDailyBatch() {
               aria-label="만드는 방법"
               className="w-48"
               value={mode}
-              onChange={(e) => setMode(e.target.value as "api" | "external")}
+              onChange={(e) => {
+                const next = e.target.value as "api" | "external";
+                requestLeave(() => setMode(next));
+              }}
             >
               <option value="api">Gemini로 만들기</option>
               <option value="external">내 AI로 만들기</option>

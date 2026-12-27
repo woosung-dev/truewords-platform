@@ -154,7 +154,7 @@ describe("전체 메뉴 드로어", () => {
         .map((link) => [link.textContent, link.getAttribute("href")]),
     ).toEqual([
       ["설정", "/settings"],
-      ["훈독 알림", "/notifications"],
+      ["알림센터", "/notifications"],
       ["공지", "/notifications?tab=notices"],
     ]);
     expect(within(dialog).getByRole("link", { name: /^로그인/ })).toHaveAttribute(

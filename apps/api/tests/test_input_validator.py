@@ -219,3 +219,8 @@ class TestReDoSResistance:
         assert result.reason == "injection"
 
 
+@pytest.mark.asyncio
+async def test_nul_character_is_refused_before_any_model_call():
+    """DB 가 저장하지 못하는 글자는 AI 비용을 쓰기 전에 거절한다."""
+    with pytest.raises(InputBlockedError):
+        await validate_input("참사랑이란\x00?")

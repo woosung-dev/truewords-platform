@@ -7,7 +7,7 @@ import { Bookmark, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DialogSheet, HoondokButton } from "@/components/hoondok";
+import { DialogSheet, HoondokButton, useLeaveGuard } from "@/components/hoondok";
 import type { CollectionDetail } from "../api";
 import { mergeCollectionItems } from "../collections";
 import { bookColorIndex } from "../look";
@@ -33,25 +33,38 @@ function MenuSheet({ collection, onClose }: { collection: CollectionDetail; onCl
   const rename = useRenameCollection();
   const remove = useDeleteCollection();
   const [mode, setMode] = useState<"menu" | "rename" | "delete">("menu");
+  const [isNameDirty, setIsNameDirty] = useState(false);
+  const guard = useLeaveGuard({
+    isDirty: isNameDirty,
+    isBusy: rename.isPending,
+    title: "쓰던 모음 이름을 지우고 나갈까요?",
+    body: "아직 저장하지 않은 모음 이름이 사라져요. 되돌릴 수 없어요.",
+    onBack: onClose,
+  });
+  const close = () => guard.requestLeave(onClose);
 
   if (mode === "rename")
     return (
-      <DialogSheet title="모음 이름 바꾸기" onClose={onClose}>
-        <CollectionNameForm
-          initial={collection.name}
-          submitLabel="바꾸기"
-          isPending={rename.isPending}
-          error={rename.isError ? "이름을 바꾸지 못했어요. 다시 눌러 주세요." : null}
-          onSubmit={(name) => rename.mutate({ id: collection.id, name }, { onSuccess: onClose })}
-          onCancel={onClose}
-        />
-      </DialogSheet>
+      <>
+        <DialogSheet title="모음 이름 바꾸기" onClose={close}>
+          <CollectionNameForm
+            initial={collection.name}
+            submitLabel="바꾸기"
+            isPending={rename.isPending}
+            error={rename.isError ? "이름을 바꾸지 못했어요. 다시 눌러 주세요." : null}
+            onSubmit={(name) => rename.mutate({ id: collection.id, name }, { onSuccess: onClose })}
+            onCancel={close}
+            onDirtyChange={setIsNameDirty}
+          />
+        </DialogSheet>
+        {guard.confirm}
+      </>
     );
 
   if (mode === "delete")
     return (
       <DialogSheet title="이 모음을 지울까요?" onClose={onClose}>
-        <p className="bkc-sheet__note">‘{collection.name}’ 모음만 지워져요. 담은 책갈피는 책장에 그대로 있어요.</p>
+        <p className="bkc-sheet__note">‘{collection.name}’ 모음만 지워져요. 담은 말씀 카드는 책장에 그대로 있어요.</p>
         {remove.isError && (
           <p className="hint hint--alert" role="alert">
             지우지 못했어요. 다시 눌러 주세요.
@@ -127,7 +140,7 @@ function Detail({ collection }: { collection: CollectionDetail }) {
           <span className="empty__ic" aria-hidden="true">
             <Bookmark size={26} />
           </span>
-          <p className="empty__title">아직 담은 책갈피가 없어요</p>
+          <p className="empty__title">아직 담은 말씀 카드가 없어요</p>
           <p className="empty__body">책장에서 ‘모음에 담기’를 누르고 이 모음을 선택해 보세요.</p>
           <p className="gd-cta">
             <Link className="btn btn-line btn--sm" href="/bookmarks">
@@ -195,8 +208,8 @@ function Detail({ collection }: { collection: CollectionDetail }) {
       )}
       <p className="bkc-detail__note">
         {hasMeditation
-          ? "모음에서 빼도 책갈피는 책장에, 훈독 카드는 내 카드에 그대로 있어요."
-          : "모음에서 빼도 책갈피는 책장에 그대로 있어요."}
+          ? "모음에서 빼도 말씀 카드는 책장에, 훈독 카드는 내 카드에 그대로 있어요."
+          : "모음에서 빼도 말씀 카드는 책장에 그대로 있어요."}
       </p>
       {isMenuOpen && <MenuSheet collection={collection} onClose={() => setIsMenuOpen(false)} />}
     </section>

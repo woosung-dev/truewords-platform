@@ -1236,6 +1236,84 @@ export type BodyUploadSummaryImageAdminHoondokAiSummariesUnitIdMediaPost = {
 };
 
 /**
+ * BookmarkInput
+ */
+export type BookmarkInput = {
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Chunk Index
+     */
+    chunk_index: number;
+    /**
+     * Excerpt
+     */
+    excerpt: string;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * BookmarkItem
+ */
+export type BookmarkItem = {
+    /**
+     * Chunk Id
+     */
+    chunk_id: string;
+    /**
+     * Chunk Index
+     */
+    chunk_index: number;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Excerpt
+     */
+    excerpt: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Readable
+     */
+    readable: boolean;
+    /**
+     * Section Title
+     */
+    section_title: string | null;
+    /**
+     * Volume
+     */
+    volume: string;
+    /**
+     * Work Title
+     */
+    work_title: string;
+};
+
+/**
+ * BookmarksResponse
+ */
+export type BookmarksResponse = {
+    /**
+     * Items
+     */
+    items: Array<BookmarkItem>;
+};
+
+/**
  * BulkRightsInput
  */
 export type BulkRightsInput = {
@@ -1798,6 +1876,10 @@ export type ChatSourcesEvent = {
      * Suggested Followups
      */
     suggested_followups?: Array<string> | null;
+    /**
+     * Unsourced
+     */
+    unsourced?: 'doctrine' | 'notice' | null;
 };
 
 /**
@@ -4452,6 +4534,10 @@ export type MeditationDay = {
      */
     practice: string | null;
     /**
+     * Practice Note
+     */
+    practice_note: string | null;
+    /**
      * Prayed
      */
     prayed: boolean;
@@ -4946,6 +5032,10 @@ export type MyAskTurn = {
      * Suggested Followups
      */
     suggested_followups: Array<string>;
+    /**
+     * Unsourced
+     */
+    unsourced?: 'doctrine' | 'notice' | null;
 };
 
 /**
@@ -5737,6 +5827,21 @@ export type PaginatedResponseChatbotConfigResponse = {
 };
 
 /**
+ * PatternPreview
+ */
+export type PatternPreview = {
+    /**
+     * Count
+     */
+    count?: number;
+    /**
+     * Error
+     */
+    error?: 'invalid' | 'too_broad' | null;
+    example?: SkipSnippet | null;
+};
+
+/**
  * PersonalAnswers
  *
  * API-HD-126·127 응답. 저장한 답이 없으면 빈 목록·null·updated_at=null.
@@ -5817,6 +5922,46 @@ export type PrayNoteInput = {
      * Text
      */
     text: string;
+};
+
+/**
+ * PreviewBook
+ *
+ * 이 책에서 새로 찾은 곳과 더는 찾지 않는 곳. 이 항목을 안 읽는 책이면 저장하는 순간 소리가 달라진다.
+ */
+export type PreviewBook = {
+    /**
+     * Added
+     */
+    added: number;
+    /**
+     * Added Examples
+     */
+    added_examples: Array<SkipSnippet>;
+    /**
+     * Added Percent
+     */
+    added_percent: number;
+    /**
+     * Is Skipping
+     */
+    is_skipping: boolean;
+    /**
+     * Removed
+     */
+    removed: number;
+    /**
+     * Removed Examples
+     */
+    removed_examples: Array<SkipSnippet>;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Volume
+     */
+    volume: string;
 };
 
 /**
@@ -6150,9 +6295,13 @@ export type PublicQuestionReview = {
 /**
  * PublicQuestionSource
  *
- * 근거 말씀 한 줄 — answer_citations 복사본(상위 3건).
+ * 근거 말씀 한 줄 — answer_citations 복사본(답이 인용한 문단).
  */
 export type PublicQuestionSource = {
+    /**
+     * Citation Number
+     */
+    citation_number?: number | null;
     /**
      * Source
      */
@@ -6707,6 +6856,14 @@ export type SearchTiersConfig = {
      */
     dictionary_enabled?: boolean;
     /**
+     * Doctrine Slot Enabled
+     */
+    doctrine_slot_enabled?: boolean;
+    /**
+     * Equal Slots Enabled
+     */
+    equal_slots_enabled?: boolean;
+    /**
      * Multiturn Enabled
      */
     multiturn_enabled?: boolean;
@@ -7092,6 +7249,42 @@ export type SignupRequest = {
 };
 
 /**
+ * SkipRange
+ *
+ * 낭독이 건너뛰는 글자 — display_text 위치, 끝 배타.
+ */
+export type SkipRange = {
+    /**
+     * End
+     */
+    end: number;
+    /**
+     * Start
+     */
+    start: number;
+};
+
+/**
+ * SkipSnippet
+ *
+ * 찾은 곳 하나와 앞뒤 글. 문단이 바뀌면 줄바꿈이 들어 있다.
+ */
+export type SkipSnippet = {
+    /**
+     * After
+     */
+    after: string;
+    /**
+     * Before
+     */
+    before: string;
+    /**
+     * Skipped
+     */
+    skipped: string;
+};
+
+/**
  * SkippedVolume
  */
 export type SkippedVolume = {
@@ -7113,6 +7306,10 @@ export type Source = {
      * Chunk Id
      */
     chunk_id?: string;
+    /**
+     * Citation Number
+     */
+    citation_number?: number | null;
     /**
      * Cited Phrase
      */
@@ -8807,7 +9004,7 @@ export type TraceOverrides = {
     /**
      * Intent
      */
-    intent?: 'factoid' | 'conceptual' | 'reasoning' | 'meta' | null;
+    intent?: 'factoid' | 'conceptual' | 'reasoning' | 'life' | 'mixed' | 'meta' | null;
     /**
      * Query Rewrite Enabled
      */
@@ -9123,6 +9320,183 @@ export type ValidationError = {
 };
 
 /**
+ * VoiceSkipBook
+ *
+ * 원문을 공개한 책 한 권과 그 책이 읽지 않는 항목.
+ */
+export type VoiceSkipBook = {
+    /**
+     * Series
+     */
+    series: string | null;
+    /**
+     * Skip Item Ids
+     */
+    skip_item_ids: Array<string>;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * VoiceSkipBookItem
+ */
+export type VoiceSkipBookItem = {
+    /**
+     * Count
+     */
+    count: number;
+    example: SkipSnippet | null;
+    /**
+     * Item Id
+     */
+    item_id: string;
+};
+
+/**
+ * VoiceSkipBookItems
+ *
+ * API-HD-159. 책 한 권에서 항목마다 찾은 곳과 예문 하나.
+ */
+export type VoiceSkipBookItems = {
+    /**
+     * Items
+     */
+    items: Array<VoiceSkipBookItem>;
+};
+
+/**
+ * VoiceSkipBookWrite
+ *
+ * API-HD-160. 보낸 목록으로 통째로 바꾼다. 빈 목록이면 모두 읽는다.
+ */
+export type VoiceSkipBookWrite = {
+    /**
+     * Skip Item Ids
+     */
+    skip_item_ids: Array<string>;
+    /**
+     * Volume
+     */
+    volume: string;
+};
+
+/**
+ * VoiceSkipCount
+ */
+export type VoiceSkipCount = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Item Id
+     */
+    item_id: string;
+};
+
+/**
+ * VoiceSkipCounts
+ *
+ * API-HD-158. 공개한 책 전체에서 항목마다 찾은 곳.
+ */
+export type VoiceSkipCounts = {
+    /**
+     * Items
+     */
+    items: Array<VoiceSkipCount>;
+};
+
+/**
+ * VoiceSkipItemResponse
+ */
+export type VoiceSkipItemResponse = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Builtin
+     */
+    is_builtin: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Patterns
+     */
+    patterns: Array<string>;
+};
+
+/**
+ * VoiceSkipItemWrite
+ *
+ * API-HD-161·162.
+ */
+export type VoiceSkipItemWrite = {
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Patterns
+     */
+    patterns: Array<string>;
+};
+
+/**
+ * VoiceSkipOverview
+ *
+ * API-HD-157. 정규식을 돌리지 않아 바로 온다 — 개수는 158·159 가 따로 센다.
+ */
+export type VoiceSkipOverview = {
+    /**
+     * Books
+     */
+    books: Array<VoiceSkipBook>;
+    /**
+     * Items
+     */
+    items: Array<VoiceSkipItemResponse>;
+};
+
+/**
+ * VoiceSkipPreview
+ */
+export type VoiceSkipPreview = {
+    /**
+     * Books
+     */
+    books: Array<PreviewBook>;
+    /**
+     * Patterns
+     */
+    patterns: Array<PatternPreview>;
+};
+
+/**
+ * VoiceSkipPreviewInput
+ *
+ * API-HD-164. `item_id` 를 보내면 지금 저장된 식과 견준다. 없으면 새 항목이다.
+ */
+export type VoiceSkipPreviewInput = {
+    /**
+     * Item Id
+     */
+    item_id?: string | null;
+    /**
+     * Patterns
+     */
+    patterns: Array<string>;
+};
+
+/**
  * VolumeDeleteRequest
  *
  * 다중 volume 영구 삭제 요청.
@@ -9319,7 +9693,7 @@ export type WeeklyBookmarkPick = {
 /**
  * WeeklyBookmarkResponse
  *
- * API-HD-134·135·136 응답.
+ * API-HD-134·135·136·156 응답.
  */
 export type WeeklyBookmarkResponse = {
     /**
@@ -9353,6 +9727,10 @@ export type WeeklyBookmarkWeek = {
      * Lines
      */
     lines: Array<WovenLine>;
+    /**
+     * Opened
+     */
+    opened: boolean;
     /**
      * Pinned
      */
@@ -9412,6 +9790,10 @@ export type WordChunk = {
      */
     hidden_starts?: Array<number>;
     /**
+     * Skip Ranges
+     */
+    skip_ranges?: Array<SkipRange>;
+    /**
      * Text
      */
     text: string;
@@ -9467,6 +9849,10 @@ export type WordSearchResult = {
      * Score
      */
     score: number;
+    /**
+     * Skip Ranges
+     */
+    skip_ranges?: Array<SkipRange>;
     /**
      * Text
      */
@@ -13702,6 +14088,203 @@ export type GetTodayStatsAdminHoondokStatsTodayGetResponses = {
 
 export type GetTodayStatsAdminHoondokStatsTodayGetResponse = GetTodayStatsAdminHoondokStatsTodayGetResponses[keyof GetTodayStatsAdminHoondokStatsTodayGetResponses];
 
+export type GetVoiceSkipAdminHoondokVoiceSkipGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip';
+};
+
+export type GetVoiceSkipAdminHoondokVoiceSkipGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipOverview;
+};
+
+export type GetVoiceSkipAdminHoondokVoiceSkipGetResponse = GetVoiceSkipAdminHoondokVoiceSkipGetResponses[keyof GetVoiceSkipAdminHoondokVoiceSkipGetResponses];
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Volume
+         */
+        volume: string;
+    };
+    url: '/admin/hoondok/voice-skip/book';
+};
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetError = GetVoiceSkipBookAdminHoondokVoiceSkipBookGetErrors[keyof GetVoiceSkipBookAdminHoondokVoiceSkipBookGetErrors];
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipBookItems;
+};
+
+export type GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponse = GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponses[keyof GetVoiceSkipBookAdminHoondokVoiceSkipBookGetResponses];
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutData = {
+    body: VoiceSkipBookWrite;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/book';
+};
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutError = SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutErrors[keyof SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutErrors];
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipBook;
+};
+
+export type SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponse = SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponses[keyof SaveVoiceSkipBookAdminHoondokVoiceSkipBookPutResponses];
+
+export type CountVoiceSkipAdminHoondokVoiceSkipCountsGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/counts';
+};
+
+export type CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipCounts;
+};
+
+export type CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponse = CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponses[keyof CountVoiceSkipAdminHoondokVoiceSkipCountsGetResponses];
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostData = {
+    body: VoiceSkipItemWrite;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/items';
+};
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostError = CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostErrors[keyof CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostErrors];
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: VoiceSkipItemResponse;
+};
+
+export type CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponse = CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponses[keyof CreateVoiceSkipItemAdminHoondokVoiceSkipItemsPostResponses];
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/voice-skip/items/{item_id}';
+};
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteError = DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteErrors[keyof DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteErrors];
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponse = DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponses[keyof DeleteVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdDeleteResponses];
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutData = {
+    body: VoiceSkipItemWrite;
+    path: {
+        /**
+         * Item Id
+         */
+        item_id: string;
+    };
+    query?: never;
+    url: '/admin/hoondok/voice-skip/items/{item_id}';
+};
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutError = UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutErrors[keyof UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutErrors];
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipItemResponse;
+};
+
+export type UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponse = UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponses[keyof UpdateVoiceSkipItemAdminHoondokVoiceSkipItemsItemIdPutResponses];
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostData = {
+    body: VoiceSkipPreviewInput;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/voice-skip/preview';
+};
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostError = PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostErrors[keyof PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostErrors];
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: VoiceSkipPreview;
+};
+
+export type PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponse = PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponses[keyof PreviewVoiceSkipAdminHoondokVoiceSkipPreviewPostResponses];
+
 export type RunRagTraceAdminRagTracePostData = {
     body: RagTraceRequest;
     path?: never;
@@ -14901,6 +15484,95 @@ export type UpdateMyAskHoondokMeAsksSessionIdPatchResponses = {
 };
 
 export type UpdateMyAskHoondokMeAsksSessionIdPatchResponse = UpdateMyAskHoondokMeAsksSessionIdPatchResponses[keyof UpdateMyAskHoondokMeAsksSessionIdPatchResponses];
+
+export type GetBookmarksHoondokMeBookmarksGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Volume
+         */
+        volume?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/hoondok/me/bookmarks';
+};
+
+export type GetBookmarksHoondokMeBookmarksGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBookmarksHoondokMeBookmarksGetError = GetBookmarksHoondokMeBookmarksGetErrors[keyof GetBookmarksHoondokMeBookmarksGetErrors];
+
+export type GetBookmarksHoondokMeBookmarksGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: BookmarksResponse;
+};
+
+export type GetBookmarksHoondokMeBookmarksGetResponse = GetBookmarksHoondokMeBookmarksGetResponses[keyof GetBookmarksHoondokMeBookmarksGetResponses];
+
+export type PostBookmarkHoondokMeBookmarksPostData = {
+    body: BookmarkInput;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/bookmarks';
+};
+
+export type PostBookmarkHoondokMeBookmarksPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PostBookmarkHoondokMeBookmarksPostError = PostBookmarkHoondokMeBookmarksPostErrors[keyof PostBookmarkHoondokMeBookmarksPostErrors];
+
+export type PostBookmarkHoondokMeBookmarksPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: BookmarkItem;
+};
+
+export type PostBookmarkHoondokMeBookmarksPostResponse = PostBookmarkHoondokMeBookmarksPostResponses[keyof PostBookmarkHoondokMeBookmarksPostResponses];
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Bookmark Id
+         */
+        bookmark_id: string;
+    };
+    query?: never;
+    url: '/hoondok/me/bookmarks/{bookmark_id}';
+};
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteError = DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteErrors[keyof DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteErrors];
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponse = DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponses[keyof DeleteBookmarkHoondokMeBookmarksBookmarkIdDeleteResponses];
 
 export type MyCardPhotosHoondokMeCardPhotosGetData = {
     body?: never;
@@ -16707,6 +17379,22 @@ export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses = {
 };
 
 export type PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponse = PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses[keyof PutWeeklyBookmarkHoondokMeWeeklyBookmarkPutResponses];
+
+export type OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/hoondok/me/weekly-bookmark/open';
+};
+
+export type OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: WeeklyBookmarkResponse;
+};
+
+export type OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponse = OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponses[keyof OpenWeeklyBookmarkHoondokMeWeeklyBookmarkOpenPostResponses];
 
 export type PinWeeklyBookmarkHoondokMeWeeklyBookmarkPinPostData = {
     body?: never;

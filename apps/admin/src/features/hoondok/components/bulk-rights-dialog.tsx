@@ -8,19 +8,12 @@ import { DialogContent } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ApiError } from "@/lib/api";
-import { GRADE_LABEL, STATUS_LABEL } from "../labels";
+import { GRADE_LABEL, GRADES, SCOPES, STATUS_LABEL } from "../labels";
 import { rightsAPI } from "../rights-api";
 import type { BulkRightsInput, ContentRight, SeriesSummaryItem } from "../types";
 
 // "변경하지 않음" — 등급을 보내지 않는다는 뜻의 화면 전용 값. 서버 enum 과 겹치지 않는 문자열이다.
 const KEEP_GRADE = "keep";
-const GRADES: NonNullable<ContentRight["authority_grade"]>[] = ["R", "O1", "O2", "O3", "O4", "O5"];
-
-const SCOPES = [
-  ["scope_search", "검색 스니펫"],
-  ["scope_full_text", "원문 전재"],
-  ["scope_jeongseong", "정성 말씀"],
-] as const;
 
 type ScopeKey = (typeof SCOPES)[number][0];
 type Status = BulkRightsInput["status"];

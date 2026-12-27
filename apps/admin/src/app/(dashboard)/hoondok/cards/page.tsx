@@ -107,7 +107,10 @@ export default function HoondokCardsPage() {
 
   return (
     <div className="space-y-5 page-wide">
-      <AdminPageHeader title="오늘의 책갈피" description="원문은 그대로 두고 카드의 상태와 송출 날짜를 관리합니다." />
+      <AdminPageHeader
+        title="오늘의 말씀 카드"
+        description="원문은 그대로 두고 카드의 상태와 송출 날짜를 관리합니다."
+      />
 
       <TodayPreview query={today} />
 

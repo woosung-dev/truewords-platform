@@ -30,7 +30,7 @@ export function collageImagePath(ids: readonly string[], theme: CollageTheme, fo
 }
 
 export function photoFileName(format: PhotoFormat, kind: "card" | "collage" = "card"): string {
-  const base = kind === "collage" ? "이번-달-모은-말씀" : "오늘의-책갈피";
+  const base = kind === "collage" ? "이번-달-모은-말씀" : "오늘의-말씀-카드";
   return format === "story" ? `${base}-세로.png` : `${base}.png`;
 }
 
@@ -76,7 +76,7 @@ export async function shareCard({
   file: File | null;
   nav?: Partial<ShareNavigator>;
 }): Promise<CardShareResult> {
-  const title = `오늘의 책갈피 · ${card.work_title}`;
+  const title = `오늘의 말씀 카드 · ${card.work_title}`;
   if (typeof nav?.share === "function") {
     const withFile = file && typeof nav.canShare === "function" && nav.canShare({ files: [file] });
     try {

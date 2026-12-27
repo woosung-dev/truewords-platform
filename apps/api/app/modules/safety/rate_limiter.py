@@ -37,7 +37,7 @@ class RateLimiter:
         self._last_sweep = time.monotonic()
 
     @staticmethod
-    def _bucket(key: str) -> str:
+    def bucket(key: str) -> str:
         """IPv6 는 /64 단위로 묶는다 — 한 회선(/64) 안에서 주소를 바꿔 상한을 우회하지 못하게.
         IPv4·사용자 id 등 IP 가 아닌 키는 그대로 쓴다."""
         try:
@@ -61,7 +61,7 @@ class RateLimiter:
         """요청 빈도 체크. 초과 시 RateLimitExceededError 발생."""
         now = time.monotonic()
         self._sweep(now)
-        window = self._requests[self._bucket(client_ip)]
+        window = self._requests[self.bucket(client_ip)]
 
         # 윈도우 밖의 오래된 요청 제거
         while window and window[0] <= now - self.window_seconds:
@@ -75,7 +75,7 @@ class RateLimiter:
     def reset(self, client_ip: str | None = None) -> None:
         """테스트용. 특정 IP 또는 전체 초기화."""
         if client_ip:
-            self._requests.pop(self._bucket(client_ip), None)
+            self._requests.pop(self.bucket(client_ip), None)
         else:
             self._requests.clear()
 

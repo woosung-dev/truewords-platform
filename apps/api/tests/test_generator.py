@@ -1,9 +1,11 @@
 """generate_answer 비동기 테스트."""
 
-import pytest
 from unittest.mock import AsyncMock, patch
-from app.modules.chat.prompt import build_context_prompt, DEFAULT_SYSTEM_PROMPT
+
+import pytest
+
 from app.modules.chat.generator import generate_answer
+from app.modules.chat.prompt import DEFAULT_SYSTEM_PROMPT, build_context_prompt, cited_numbers
 from app.modules.chatbot.runtime_config import GenerationConfig
 from app.modules.search.hybrid import SearchResult
 
@@ -42,9 +44,22 @@ async def test_generate_answer_calls_gemini_and_returns_text():
         new_callable=AsyncMock,
         return_value="사랑은 하나님의 본질입니다.",
     ) as mock_gen:
-        answer = await generate_answer(
-            "사랑이란?", _make_results(), generation_config=_gen_cfg()
-        )
+        answer = await generate_answer("사랑이란?", _make_results(), generation_config=_gen_cfg())
 
     assert answer == "사랑은 하나님의 본질입니다."
     mock_gen.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    ("answer", "count", "expected"),
+    [
+        ("가 [5]. 나 [1][2].", 6, [1, 2, 5]),
+        ("가 [2, 5]", 6, [2, 5]),
+        ("가 [3] 나 [9] 다 [0]", 6, [3]),  # 범위 밖 번호는 버린다
+        ("인용 없는 답 1393", 6, [1, 2, 3]),
+        ("없는 번호뿐 [9]", 2, [1, 2]),
+        ("가 [1]", 0, []),
+    ],
+)
+def test_cited_numbers(answer: str, count: int, expected: list[int]):
+    assert cited_numbers(answer, count) == expected

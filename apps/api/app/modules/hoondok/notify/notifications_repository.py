@@ -4,7 +4,7 @@ import uuid
 
 from sqlalchemy import delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.modules.hoondok.models import NotificationPreference, PushSubscription
 
@@ -31,9 +31,7 @@ class NotificationRepository:
     # --- 푸시 구독 (ENT-HD-009) ---------------------------------------------
 
     async def get_by_endpoint(self, endpoint: str) -> PushSubscription | None:
-        result = await self.session.execute(
-            select(PushSubscription).where(PushSubscription.endpoint == endpoint)
-        )
+        result = await self.session.execute(select(PushSubscription).where(PushSubscription.endpoint == endpoint))
         return result.scalar_one_or_none()
 
     async def count_subscriptions(self, user_id: uuid.UUID) -> int:
@@ -57,14 +55,12 @@ class NotificationRepository:
         """본인 구독만 지운다 — 남의 endpoint 를 넘겨도 조건이 맞지 않아 아무 행도 지워지지 않는다."""
         await self.session.execute(
             delete(PushSubscription).where(
-                PushSubscription.user_id == user_id, PushSubscription.endpoint == endpoint
+                col(PushSubscription.user_id) == user_id, col(PushSubscription.endpoint) == endpoint
             )
         )
         await self.session.commit()
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
         """계정 삭제(API-HD-011)의 일부 — 커밋하지 않는다. MissionLogRepository.delete_for_user 와 같은 규약."""
-        await self.session.execute(delete(PushSubscription).where(PushSubscription.user_id == user_id))
-        await self.session.execute(
-            delete(NotificationPreference).where(NotificationPreference.user_id == user_id)
-        )
+        await self.session.execute(delete(PushSubscription).where(col(PushSubscription.user_id) == user_id))
+        await self.session.execute(delete(NotificationPreference).where(NotificationPreference.user_id == user_id))

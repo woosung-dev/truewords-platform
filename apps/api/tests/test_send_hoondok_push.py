@@ -17,11 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col, select
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import KST
 from app.core.config import settings
 from app.modules.hoondok.ai_daily_models import AI_DAILY_VOLUME, AiDailyContent, AiDailySchedule
-from app.modules.hoondok.notify import push_sender
 from app.modules.hoondok.models import (
     ContentRight,
     DailyReading,
@@ -31,7 +29,15 @@ from app.modules.hoondok.models import (
     OfficialJeongseong,
     PushSubscription,
 )
-from app.modules.hoondok.notify.push_sender import JeongseongDay, build_payload, is_in_window, run_push_sender
+from app.modules.hoondok.notify import push_sender
+from app.modules.hoondok.notify.push_sender import (
+    JeongseongDay,
+    PushSenderRepository,
+    build_payload,
+    is_in_window,
+    run_push_sender,
+)
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.models import User
 
 TODAY = date(2026, 9, 22)
@@ -76,9 +82,7 @@ def sent_calls(monkeypatch):
 @pytest.fixture
 async def factory():
     """기본은 오늘(TODAY) AI 훈독 편성이 있는 날이다 — 편성 없는 날은 `_set_reading(factory, None)`."""
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,
@@ -245,11 +249,7 @@ async def _seed_right(
 ) -> None:
     """정성 말씀을 뽑을 권리 원장 1건. 운영 시드는 status=pending · scope_jeongseong=False 로 들어간다."""
     async with factory() as session:
-        session.add(
-            ContentRight(
-                volume=volume, status=status, scope_jeongseong=scope_jeongseong, work_title=volume
-            )
-        )
+        session.add(ContentRight(volume=volume, status=status, scope_jeongseong=scope_jeongseong, work_title=volume))
         await session.commit()
 
 
@@ -425,9 +425,7 @@ async def test_deleted_user_is_excluded(factory, push_on, sent_calls):
 
 
 async def test_one_user_many_devices_gets_one_push_each(factory, push_on, sent_calls):
-    await _seed(
-        factory, endpoints=("https://push.example.com/a", "https://push.example.com/b")
-    )
+    await _seed(factory, endpoints=("https://push.example.com/a", "https://push.example.com/b"))
 
     summary = await _run(factory, execute=True)
 
@@ -438,9 +436,7 @@ async def test_one_user_many_devices_gets_one_push_each(factory, push_on, sent_c
 # --- 편성·정성 기간 -----------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "state", [None, "withdrawn", "no-draft"], ids=["no-reading", "rights-withdrawn", "no-draft"]
-)
+@pytest.mark.parametrize("state", [None, "withdrawn", "no-draft"], ids=["no-reading", "rights-withdrawn", "no-draft"])
 async def test_no_official_reading_without_jeongseong_is_skipped(factory, push_on, sent_calls, state):
     """편성이 없거나 화면이 숨기는 날(권리 철회·초안 없음) — 읽을 말씀이 없는데 "준비됐어요" 를 보내지 않는다."""
     await _set_reading(factory, state)
@@ -499,9 +495,7 @@ async def test_official_reading_is_sent_as_before(factory, push_on, sent_calls):
     [(0, 1), (20, 21)],  # 시작일 = 1일차, 종료일(21일 기간의 마지막 날) = 21일차
     ids=["first-day", "last-day"],
 )
-async def test_jeongseong_in_progress_merges_day_into_payload(
-    factory, push_on, sent_calls, offset, day
-):
+async def test_jeongseong_in_progress_merges_day_into_payload(factory, push_on, sent_calls, offset, day):
     """정성 기간 알림은 따로 없다 — 훈독하기 알림 1건에 N일차를 합친다."""
     user_id = await _seed(factory)
     await _seed_jeongseong(factory, user_id, started_on=TODAY - timedelta(days=offset))
@@ -527,16 +521,12 @@ async def test_jeongseong_in_progress_merges_day_into_payload(
     ],
     ids=["upcoming", "active-past-end", "completed", "abandoned"],
 )
-async def test_jeongseong_not_in_progress_is_ignored(
-    factory, push_on, sent_calls, started_offset, status
-):
+async def test_jeongseong_not_in_progress_is_ignored(factory, push_on, sent_calls, started_offset, status):
     """진행 중이 아닌 정성 기간은 편성 대신이 되지 못하고 문구에도 섞이지 않는다."""
     await _set_reading(factory, None)
     await _seed_right(factory)  # 권리가 있어도 생략된다 — 생략 이유가 권리가 아니라 기간 상태임을 보인다
     user_id = await _seed(factory)
-    await _seed_jeongseong(
-        factory, user_id, started_on=TODAY - timedelta(days=started_offset), status=status
-    )
+    await _seed_jeongseong(factory, user_id, started_on=TODAY - timedelta(days=started_offset), status=status)
 
     summary = await _run(factory, execute=True)
 
@@ -656,9 +646,7 @@ async def test_meditate_done_today_is_not_notified(factory, push_on, sent_calls)
 @pytest.mark.parametrize("status", [404, 410])
 async def test_expired_subscription_is_pruned(factory, push_on, sent_calls, status: int):
     await _seed(factory)
-    sent_calls.raises["https://push.example.com/a"] = WebPushException(
-        "gone", response=FakeResponse(status)
-    )
+    sent_calls.raises["https://push.example.com/a"] = WebPushException("gone", response=FakeResponse(status))
 
     summary = await _run(factory, execute=True)
 
@@ -668,9 +656,7 @@ async def test_expired_subscription_is_pruned(factory, push_on, sent_calls, stat
 
 async def test_client_rejection_accumulates_then_prunes(factory, push_on, sent_calls):
     await _seed(factory, failed_count=3)
-    sent_calls.raises["https://push.example.com/a"] = WebPushException(
-        "bad key", response=FakeResponse(400)
-    )
+    sent_calls.raises["https://push.example.com/a"] = WebPushException("bad key", response=FakeResponse(400))
 
     summary = await _run(factory, execute=True)
 
@@ -709,21 +695,33 @@ async def test_service_or_network_failure_does_not_accumulate(factory, push_on, 
 
 
 async def test_failure_does_not_block_next_subscription(factory, push_on, sent_calls):
-    await _seed(
-        factory, endpoints=("https://push.example.com/a", "https://push.example.com/b")
-    )
+    await _seed(factory, endpoints=("https://push.example.com/a", "https://push.example.com/b"))
     sent_calls.raises["https://push.example.com/a"] = RuntimeError("첫 기기 실패")
 
     summary = await _run(factory, execute=True)
 
     assert (summary.eligible, summary.sent, summary.failed) == (2, 1, 1)
-    assert [c["subscription_info"]["endpoint"] for c in sent_calls] == [
-        "https://push.example.com/b"
-    ]
+    assert [c["subscription_info"]["endpoint"] for c in sent_calls] == ["https://push.example.com/b"]
     by_endpoint = {s.endpoint: s for s in await _subscriptions(factory)}
     assert by_endpoint["https://push.example.com/a"].failed_count == 0  # 네트워크 예외는 누적 안 함
     assert by_endpoint["https://push.example.com/a"].last_sent_on is None
     assert by_endpoint["https://push.example.com/b"].last_sent_on == TODAY
+
+
+async def test_row_removed_during_delivery_does_not_stop_the_run(factory):
+    """배달을 기다리는 사이 회원이 알림을 끄거나 탈퇴해 행이 사라져도, 결과 기록이 예외로 나머지 발송을 끊지 않는다."""
+    await _seed(factory, endpoints=("https://push.example.com/a", "https://push.example.com/b"))
+    async with factory() as session:
+        repo = PushSenderRepository(session)
+        gone, left = [sub for sub, _ in await repo.list_candidates(TODAY)]
+        async with factory() as other:
+            await other.execute(delete(PushSubscription).where(col(PushSubscription.id) == gone.id))
+            await other.commit()
+        await repo.mark_sent(gone, TODAY)
+        assert await repo.bump_failure(gone) is False
+        await repo.mark_sent(left, TODAY)
+    rows = await _subscriptions(factory)
+    assert [(row.id, row.last_sent_on) for row in rows] == [(left.id, TODAY)]
 
 
 # --- 모드 --------------------------------------------------------------------

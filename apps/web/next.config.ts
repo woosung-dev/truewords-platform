@@ -11,6 +11,9 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const ADMIN_ORIGIN = process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001";
 
 const nextConfig: NextConfig = {
+  // Next 는 프록시로 넘기는 본문을 요청마다 메모리에 한 벌 더 담는다. 이 앱이 보내는 가장 큰 본문은 1.5MB(사진 JSON)다.
+  // 요청 하나의 상한이다.
+  experimental: { proxyClientMaxBodySize: "2mb" },
   // E2E에서 웹/관리자 쿠키를 hostname으로 분리한다. 개발 리소스만 허용한다.
   allowedDevOrigins: ["127.0.0.1"],
   output: "standalone",
@@ -29,7 +32,8 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingRoot: path.join(__dirname, "../.."),
   transpilePackages: ["@truewords/api-client-ts"],
-  experimental: { proxyClientMaxBodySize: "200mb" },
+  // 이미지 최적화(/_next/image)는 쓰지 않는다. 켜 두면 누구나 변환을 되풀이시켜 CPU·디스크를 쓸 수 있어 닫는다(404).
+  images: { unoptimized: true },
   async headers() {
     return [
       // 훈독 베타는 권리 미확정 정본을 싣는다. 웹 전체가 훈독이므로 모든 경로에 붙인다(layout metadata.robots 와 짝).
