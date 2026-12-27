@@ -1,6 +1,7 @@
 """낭독 제외 항목 관리 (ENT-HD-043·044, API-HD-157~164) — 책별 설정, 달라지는 곳, 검증, 감사, 마이그레이션."""
 
 import importlib.util
+import logging
 import uuid
 from pathlib import Path
 
@@ -171,6 +172,37 @@ async def test_unusable_patterns_are_reported_and_refused(ctx):
     res = ctx.client.post(f"{PATH}/items", json={"name": "새 항목", "patterns": patterns}, headers=XHR)
     assert res.status_code == 422
     assert len(ctx.client.get(PATH).json()["items"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_saved_pattern_that_became_too_broad_does_not_block_the_screens(ctx, monkeypatch, caplog):
+    # 저장한 뒤 책이 늘어 "출처" 식만 상한을 넘은 상황. 책마다 한 곳뿐인 "쪽 번호" 는 그대로 센다.
+    monkeypatch.setattr("app.modules.hoondok.voice_skip.corpus.MAX_HITS", 1)
+    page = ctx.client.post(f"{PATH}/items", json={"name": "쪽 번호", "patterns": [r"^\d{3}$"]}, headers=XHR).json()
+    _skip(ctx, "나.pdf", ctx.source_id, page["id"])
+    client = TestClient(app, raise_server_exceptions=False)
+
+    def preview(item_id: str, pattern: str):
+        return client.post(f"{PATH}/preview", json={"item_id": item_id, "patterns": [pattern]}, headers=XHR)
+
+    with caplog.at_level(logging.WARNING, logger="app.modules.hoondok.voice_skip.corpus"):
+        counts = client.get(f"{PATH}/counts")
+        book = client.get(f"{PATH}/book", params={"volume": "나.pdf"})
+        narrowed = preview(ctx.source_id, r"\(140[^()]*\)")  # 문제의 식을 좁힌다
+        other = preview(page["id"], r"\(56[^()]*\)")  # 같은 책에서 안 읽는 다른 항목을 고친다
+    assert [res.status_code for res in (counts, book, narrowed, other)] == [200, 200, 200, 200]
+
+    assert [(i["item_id"], i["count"]) for i in counts.json()["items"]] == [(ctx.source_id, 0), (page["id"], 1)]
+    assert [(i["item_id"], i["count"]) for i in book.json()["items"]] == [(ctx.source_id, 0), (page["id"], 1)]
+    assert [(b["title"], b["added"], b["removed"]) for b in narrowed.json()["books"]] == [("가", 1, 0)]
+    assert [(b["title"], b["added"], b["removed"]) for b in other.json()["books"]] == [("나", 1, 1)]
+    # 책·항목마다 되풀이하지 않고 처음 한 번만 남긴다
+    assert len([r for r in caplog.records if r.name == "app.modules.hoondok.voice_skip.corpus"]) == 1
+
+    # 새로 쓰는 식은 지금처럼 알려 주고 저장을 막는다
+    assert preview(ctx.source_id, SOURCE).json()["patterns"][0]["error"] == "too_broad"
+    body = {"name": "출처", "patterns": [SOURCE]}
+    assert client.put(f"{PATH}/items/{ctx.source_id}", json=body, headers=XHR).status_code == 422
 
 
 @pytest.mark.asyncio
