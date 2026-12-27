@@ -102,6 +102,33 @@ describe("NativeSelect", () => {
     expect(onChange).toHaveBeenLastCalledWith("n2");
   });
 
+  it.each([
+    ["isComposing", { isComposing: true }],
+    ["keyCode 229(Safari)", { keyCode: 229 }],
+  ])("검색 입력에서 한글 조합 중(%s) Enter·방향키는 넘기고, 조합이 끝난 Enter 로 고른다", (_, composing) => {
+    const onChange = vi.fn();
+    render(<Fixture onChange={onChange} many />);
+    fireEvent.click(screen.getByRole("combobox", { name: "과일" }));
+    const search = screen.getByRole("searchbox", { name: "과일 검색" });
+    fireEvent.change(search, { target: { value: "번호 2" } });
+    fireEvent.keyDown(search, { key: "Enter", ...composing });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("listbox")).toBeInTheDocument();
+
+    const first = search.getAttribute("aria-activedescendant");
+    fireEvent.keyDown(search, { key: "ArrowDown", ...composing });
+    expect(search).toHaveAttribute("aria-activedescendant", first);
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    const second = search.getAttribute("aria-activedescendant");
+    expect(second).not.toBe(first);
+    fireEvent.keyDown(search, { key: "ArrowUp", ...composing });
+    expect(search).toHaveAttribute("aria-activedescendant", second);
+
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(onChange).toHaveBeenLastCalledWith("n20");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
   it("검색 입력이 없으면(항목이 적으면) 바로 목록만 보인다", () => {
     render(<Fixture />);
     fireEvent.click(screen.getByRole("combobox", { name: "과일" }));

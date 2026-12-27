@@ -183,6 +183,13 @@ function NativeSelect({
   function onKeyDown(e: React.KeyboardEvent) {
     if (disabled) return;
     const fromSearch = e.target === searchRef.current;
+    // 한글 조합 중 Enter·방향키는 IME 몫이다
+    if (
+      fromSearch &&
+      (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) &&
+      ["Enter", "ArrowDown", "ArrowUp"].includes(e.key)
+    )
+      return;
     if (!open) {
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
         e.preventDefault();
