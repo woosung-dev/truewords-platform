@@ -8,20 +8,27 @@
 SDK 를 mock 하지 않는다. 검사 대상은 예외 → 코드 → 사람이 읽는 detail 로 가는
 **우리 로직**이고, 예외 객체는 실제 `google.genai.errors` 클래스로 만든다.
 """
+
 from __future__ import annotations
+
+from types import SimpleNamespace
 
 import httpx
 import pytest
-from google.genai import errors
+from google.genai import errors, types
+from pydantic import SecretStr
 
+from app.core.common import gemini, gemini_client
+from app.core.config import settings
 from scripts.gemini_key_probe import (
     EMBED_DIM,
+    BudgetExceeded,
     DimensionMismatch,
     EmptyEmbedding,
-    BudgetExceeded,
     Probe,
     classify,
     compose,
+    main,
     sanitize,
 )
 
@@ -183,9 +190,7 @@ def test_compose_both_failed_different_codes_reports_both():
 
 def test_compose_generate_only_failure_says_key_is_alive():
     """이 분기가 검사 행을 하나로 합칠 수 있는 근거다 — 원인을 갈라 준다."""
-    verdict, detail = compose(
-        _ok("embed", f"{EMBED_DIM}d"), _fail("generate", "404-NOT_FOUND"), FINGERPRINT, TIER
-    )
+    verdict, detail = compose(_ok("embed", f"{EMBED_DIM}d"), _fail("generate", "404-NOT_FOUND"), FINGERPRINT, TIER)
     assert verdict == "FAIL"
     assert "키는 살아 있다" in detail
     assert "MODEL_* 갱신" in detail
@@ -193,9 +198,7 @@ def test_compose_generate_only_failure_says_key_is_alive():
 
 
 def test_compose_embed_only_failure_says_key_is_alive():
-    verdict, detail = compose(
-        _fail("embed", "dim-3072"), _ok("generate", "tok in=1/out=1/think=0"), FINGERPRINT, TIER
-    )
+    verdict, detail = compose(_fail("embed", "dim-3072"), _ok("generate", "tok in=1/out=1/think=0"), FINGERPRINT, TIER)
     assert verdict == "FAIL"
     assert "키는 살아 있다" in detail
     assert "Qdrant" in detail
@@ -215,9 +218,7 @@ def test_compose_embed_only_failure_says_key_is_alive():
         ("dim-3072", "Qdrant", "요청 인자"),
     ],
 )
-def test_compose_one_sided_failure_hint_matches_the_cause(
-    code: str, must_contain: str, must_not_contain: str
-):
+def test_compose_one_sided_failure_hint_matches_the_cause(code: str, must_contain: str, must_not_contain: str):
     _, detail = compose(_ok("embed", f"{EMBED_DIM}d"), _fail("generate", code), FINGERPRINT, TIER)
     assert "키는 살아 있다" in detail
     assert must_contain in detail
@@ -225,9 +226,7 @@ def test_compose_one_sided_failure_hint_matches_the_cause(
 
 
 def test_compose_not_run_budget_blames_the_preceding_surface():
-    _, detail = compose(
-        _ok("embed", f"{EMBED_DIM}d"), _fail("generate", "not-run-budget"), FINGERPRINT, TIER
-    )
+    _, detail = compose(_ok("embed", f"{EMBED_DIM}d"), _fail("generate", "not-run-budget"), FINGERPRINT, TIER)
     assert "앞 surface 가 느렸다" in detail
 
 
@@ -241,3 +240,91 @@ def test_compose_detail_never_contains_newline():
         _, detail = compose(embed, gen, FINGERPRINT, TIER)
         assert "\n" not in detail
         assert "\\" not in detail
+
+
+# ── 답 쓰기 전용 유료 키(Helium) ───────────────────────────────────────────
+
+
+class _FakeModels:
+    def __init__(self, generate_error: Exception | None = None) -> None:
+        self.generate_error = generate_error
+        self.calls: list[tuple[str, types.GenerateContentConfig]] = []
+
+    def embed_content(self, **_: object) -> SimpleNamespace:
+        return SimpleNamespace(embeddings=[SimpleNamespace(values=[0.0] * EMBED_DIM)])
+
+    def generate_content(self, *, model: str, contents: str, config: types.GenerateContentConfig) -> SimpleNamespace:
+        self.calls.append((model, config))
+        if self.generate_error:
+            raise self.generate_error
+        return SimpleNamespace(usage_metadata=None)
+
+
+def _run_main(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    *,
+    helium_key: str | None,
+    base_error: Exception | None = None,
+    helium_error: Exception | None = None,
+) -> tuple[int, str, _FakeModels, _FakeModels]:
+    base, helium = _FakeModels(base_error), _FakeModels(helium_error)
+    monkeypatch.setattr(settings, "gemini_helium_api_key", SecretStr(helium_key) if helium_key is not None else None)
+    monkeypatch.setattr(gemini_client, "get_client", lambda **_: SimpleNamespace(models=base))
+    monkeypatch.setattr(gemini_client, "get_helium_client", lambda: SimpleNamespace(models=helium))
+    code = main([])
+    line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("GEMINI_PROBE "))
+    return code, line, base, helium
+
+
+@pytest.mark.parametrize("helium_key", [None, ""])
+def test_main_without_helium_key_never_calls_helium(monkeypatch, capsys, helium_key: str | None):
+    code, line, base, helium = _run_main(monkeypatch, capsys, helium_key=helium_key)
+    assert code == 0
+    assert "verdict=OK" in line
+    assert "helium" not in line
+    assert helium.calls == []
+    assert base.calls[0][1].thinking_config is None
+
+
+def test_main_checks_helium_with_the_production_model_and_thinking_level(monkeypatch, capsys):
+    code, line, _, helium = _run_main(monkeypatch, capsys, helium_key="paid-test-key")
+    assert code == 0
+    assert "verdict=OK" in line
+    assert "helium key sha8=" in line
+    assert "paid-test-key" not in line
+    model, config = helium.calls[0]
+    assert model == gemini.MODEL_HELIUM
+    assert config.thinking_config is not None
+    assert config.thinking_config.thinking_level == types.ThinkingLevel.LOW
+
+
+@pytest.mark.parametrize(
+    ("status", "name", "hint"),
+    [
+        (400, "INVALID_ARGUMENT", "무효"),
+        (403, "PERMISSION_DENIED", "결제"),
+        (404, "NOT_FOUND", "MODEL_HELIUM"),
+        (429, "RESOURCE_EXHAUSTED", "잔액"),
+    ],
+)
+def test_main_warns_when_only_helium_fails(monkeypatch, capsys, status: int, name: str, hint: str):
+    """기본 모델이 대신 답하므로 챗봇은 살아 있다 — FAIL 이 아니라 WARN, 종료 코드 0."""
+    code, line, _, helium = _run_main(
+        monkeypatch, capsys, helium_key="paid-test-key", helium_error=_api_error(status, name)
+    )
+    assert code == 0
+    assert "verdict=WARN" in line
+    assert f"helium {status}-{name}" in line
+    assert hint in line
+    assert "대신" in line
+    assert len(helium.calls) == 1
+
+
+def test_main_base_failure_stays_fail_even_if_helium_is_alive(monkeypatch, capsys):
+    code, line, _, helium = _run_main(
+        monkeypatch, capsys, helium_key="paid-test-key", base_error=_api_error(404, "NOT_FOUND")
+    )
+    assert code == 1
+    assert "verdict=FAIL" in line
+    assert len(helium.calls) == 1

@@ -52,15 +52,15 @@ DISK_MAX_PCT="${DISK_MAX_PCT:-80}"
 DISK_WARN_PCT="${DISK_WARN_PCT:-70}"
 
 # gemini-key — 상한이 세 층이고 **이 순서를 지켜야 한다.**
-#   python 예산(50) < 컨테이너 timeout(60) < 호스트 timeout(75)
+#   python 예산(80) < 컨테이너 timeout(90) < 호스트 timeout(105)
 # 각 층이 다른 고장을 잡는다. python 예산만 분류된 판정을 낼 수 있고, 컨테이너
 # timeout 이 실제로 일을 멈추며(바깥에서는 멈출 수 없다 — §6 주석), 호스트
 # timeout 은 docker daemon 자체가 먹통일 때를 위한 마지막 층이다. 뒤집으면
 # 안쪽이 판정을 낼 기회를 잃는다.
-# 실측 근거: embed 0.5s + generate 0.9s. 최악은 재시도 포함 44s.
-GEMINI_BUDGET_S="${GEMINI_BUDGET_S:-50}"
-GEMINI_EXEC_TIMEOUT_S="${GEMINI_EXEC_TIMEOUT_S:-60}"
-GEMINI_HOST_TIMEOUT_S="${GEMINI_HOST_TIMEOUT_S:-75}"
+# 실측 근거: embed 0.5s + generate 0.9s. 최악은 유료 키(Helium)까지 재시도 포함 72.7s.
+GEMINI_BUDGET_S="${GEMINI_BUDGET_S:-80}"
+GEMINI_EXEC_TIMEOUT_S="${GEMINI_EXEC_TIMEOUT_S:-90}"
+GEMINI_HOST_TIMEOUT_S="${GEMINI_HOST_TIMEOUT_S:-105}"
 # 리허설용 — 없는 경로를 주면 부트스트랩 분기를 재현할 수 있다.
 GEMINI_PROBE_SCRIPT="${GEMINI_PROBE_SCRIPT:-scripts/gemini_key_probe.py}"
 GEMINI_SENTINEL="GEMINI_PROBE"
@@ -259,6 +259,9 @@ case " ${BAD} " in
       GEMINI_DETAIL=$(gemini_sanitize "${GEMINI_LINE#*detail=}")
       if [ "$GEMINI_VERDICT" = "OK" ]; then
         record "gemini-key" OK "$GEMINI_DETAIL"
+      elif [ "$GEMINI_VERDICT" = "WARN" ]; then
+        # 답 쓰기 전용 유료 키만 죽었다. 기본 모델이 대신 답하므로 챗봇은 살아 있다.
+        record "gemini-key" WARN "$GEMINI_DETAIL"
       else
         record "gemini-key" FAIL "$GEMINI_DETAIL"
       fi
