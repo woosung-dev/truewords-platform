@@ -20,10 +20,7 @@ def extract_text(filepath: Path) -> str:
         return _extract_docx(filepath)
 
     if suffix in (".hwp", ".hwpx"):
-        raise ValueError(
-            f"HWP 파일은 직접 처리할 수 없습니다. "
-            f"TXT로 변환 후 제공해주세요: {filepath.name}"
-        )
+        raise ValueError(f"HWP 파일은 직접 처리할 수 없습니다. TXT로 변환 후 제공해주세요: {filepath.name}")
 
     raise ValueError(f"지원하지 않는 파일 형식입니다: {suffix} ({filepath.name})")
 

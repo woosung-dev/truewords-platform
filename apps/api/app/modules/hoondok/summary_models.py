@@ -1,13 +1,14 @@
 """요약 단위·작업본·공개 스냅샷 및 비공개 미디어."""
 
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy import JSON, Column, UniqueConstraint, ForeignKey, Uuid
-from sqlmodel import SQLModel, Field
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, Column, ForeignKey, UniqueConstraint, Uuid
+from sqlmodel import Field, SQLModel
 
 
 def now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class SummaryUnit(SQLModel, table=True):

@@ -7,7 +7,6 @@
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
-from app.modules.hoondok.dependencies import get_public_question_service
 from app.modules.hoondok.ask.public_questions_schemas import (
     MyPublicQuestionItem,
     MyPublicQuestionListResponse,
@@ -17,6 +16,7 @@ from app.modules.hoondok.ask.public_questions_schemas import (
     PublicQuestionListResponse,
 )
 from app.modules.hoondok.ask.public_questions_service import PublicQuestionService
+from app.modules.hoondok.dependencies import get_public_question_service
 from app.modules.identity.dependencies import get_current_user, get_optional_user, verify_csrf
 from app.modules.identity.models import User
 from app.modules.safety.middleware import check_question_view_rate_limit, extract_client_ip

@@ -3,42 +3,50 @@
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
 
+from alembic import context
 from app.core.config import settings
+from app.modules.admin.answer_term_models import AnswerTermRule  # noqa: F401
 
 # 모든 모델을 import하여 SQLModel.metadata에 등록
-from app.modules.admin.models import AdminUser, AdminAuditLog  # noqa: F401
+from app.modules.admin.models import AdminAuditLog, AdminUser  # noqa: F401
 from app.modules.chat.models import (  # noqa: F401
-    ResearchSession,
-    SessionMessage,
-    SearchEvent,
     AnswerCitation,
     AnswerFeedback,
+    ResearchSession,
+    SearchEvent,
+    SessionMessage,
 )
-from app.modules.admin.answer_term_models import AnswerTermRule  # noqa: F401
 from app.modules.chatbot.models import ChatbotConfig  # noqa: F401
 from app.modules.datasource.models import DataSourceCategory  # noqa: F401
-from app.modules.hoondok.models import ContentRight, ClientErrorEvent, SeriesCover, JeongseongReading, DailyReading, JeongseongPeriod, MissionLog  # noqa: F401
-from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision, SummaryAsset  # noqa: F401
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule  # noqa: F401
-from app.modules.hoondok.notice_models import Notice, NoticeCategory  # noqa: F401
-from app.modules.hoondok.library_category_models import LibraryCategory, LibraryCategorySeries  # noqa: F401
 from app.modules.hoondok.bgm_models import BgmTrack  # noqa: F401
-from app.modules.hoondok.share_models import MeditationShare  # noqa: F401
-from app.modules.hoondok.meditate_record_models import MeditationRecordRow  # noqa: F401
+from app.modules.hoondok.hero.models import HeroOverride, HeroUpload  # noqa: F401
 from app.modules.hoondok.inquiries.repository import Inquiry  # noqa: F401
+from app.modules.hoondok.library_category_models import LibraryCategory, LibraryCategorySeries  # noqa: F401
+from app.modules.hoondok.meditate_record_models import MeditationRecordRow  # noqa: F401
+from app.modules.hoondok.models import (  # noqa: F401
+    ClientErrorEvent,
+    ContentRight,
+    DailyReading,
+    JeongseongPeriod,
+    JeongseongReading,
+    MissionLog,
+    SeriesCover,
+)
 from app.modules.hoondok.note_models import HoondokNote  # noqa: F401
+from app.modules.hoondok.notice_models import Notice, NoticeCategory  # noqa: F401
+from app.modules.hoondok.personal_models import UserPersonalRow  # noqa: F401
 from app.modules.hoondok.read_range_models import ReadRangeRow  # noqa: F401
 from app.modules.hoondok.recent_search_models import RecentSearchRow  # noqa: F401
-from app.modules.hoondok.user_prefs_models import UserPrefsRow  # noqa: F401
-from app.modules.hoondok.hero.models import HeroOverride, HeroUpload  # noqa: F401
-from app.modules.hoondok.personal_models import UserPersonalRow  # noqa: F401
-from app.modules.hoondok.weekly_bookmark_models import WeeklyBookmarkRow  # noqa: F401
 from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401
-from app.modules.hoondok.source_models import SourceSnapshot, SourceRange  # noqa: F401
+from app.modules.hoondok.share_models import MeditationShare  # noqa: F401
+from app.modules.hoondok.source_models import SourceRange, SourceSnapshot  # noqa: F401
+from app.modules.hoondok.summary_models import SummaryAsset, SummaryRevision, SummaryUnit  # noqa: F401
+from app.modules.hoondok.user_prefs_models import UserPrefsRow  # noqa: F401
+from app.modules.hoondok.weekly_bookmark_models import WeeklyBookmarkRow  # noqa: F401
 from app.modules.identity.models import User  # noqa: F401
 from app.modules.pipeline.ingestion_models import IngestionJob  # noqa: F401
 

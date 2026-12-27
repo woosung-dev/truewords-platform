@@ -34,9 +34,7 @@ library_categories_admin_router = APIRouter(
 )
 
 
-@library_categories_admin_router.get(
-    "", response_model=LibraryCategoryAdminListResponse
-)
+@library_categories_admin_router.get("", response_model=LibraryCategoryAdminListResponse)
 async def list_library_categories(
     service: LibraryCategoryAdminService = Depends(get_library_category_admin_service),
     _: AdminPrincipal = Depends(require_admin_role(AdminRole.VIEWER)),
@@ -45,9 +43,7 @@ async def list_library_categories(
     return await service.list()
 
 
-@library_categories_admin_router.post(
-    "", response_model=LibraryCategoryAdminItem, status_code=status.HTTP_201_CREATED
-)
+@library_categories_admin_router.post("", response_model=LibraryCategoryAdminItem, status_code=status.HTTP_201_CREATED)
 async def create_library_category(
     data: LibraryCategoryCreate,
     service: LibraryCategoryAdminService = Depends(get_library_category_admin_service),
@@ -58,9 +54,7 @@ async def create_library_category(
     return await service.create(data, admin_service, current_admin["user_id"])
 
 
-@library_categories_admin_router.patch(
-    "/{category_id}", response_model=LibraryCategoryAdminItem
-)
+@library_categories_admin_router.patch("/{category_id}", response_model=LibraryCategoryAdminItem)
 async def update_library_category(
     category_id: uuid.UUID,
     data: LibraryCategoryUpdate,
@@ -69,14 +63,10 @@ async def update_library_category(
     current_admin: AdminPrincipal = Depends(require_admin_role(AdminRole.ADMIN)),
 ) -> LibraryCategoryAdminItem:
     """API-HD-150 이름·보이기·순서·시리즈 바꾸기(보낸 필드만). 404 없음, 409 같은 이름, 422 알 수 없는 시리즈, 403 viewer."""
-    return await service.update(
-        category_id, data, admin_service, current_admin["user_id"]
-    )
+    return await service.update(category_id, data, admin_service, current_admin["user_id"])
 
 
-@library_categories_admin_router.delete(
-    "/{category_id}", status_code=status.HTTP_204_NO_CONTENT
-)
+@library_categories_admin_router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_library_category(
     category_id: uuid.UUID,
     service: LibraryCategoryAdminService = Depends(get_library_category_admin_service),

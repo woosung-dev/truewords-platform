@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
 
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
@@ -113,7 +113,7 @@ def _release(conn: Connection, key: int) -> None:
     conn.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": key})
 
 
-def _current_db_head(conn: Connection) -> Optional[str]:
+def _current_db_head(conn: Connection) -> str | None:
     """alembic_version.version_num 조회. 테이블 미존재 시 None."""
     try:
         result = conn.execute(text("SELECT version_num FROM alembic_version"))
@@ -133,16 +133,11 @@ def _handle_miss(conn: Connection, timeout_sec: int) -> None:
     4. 그 외 → RuntimeError
     """
     if not _bool_env("ALEMBIC_SKIP_IF_LOCKED"):
-        raise RuntimeError(
-            f"Failed to acquire alembic advisory lock within {timeout_sec}s"
-        )
+        raise RuntimeError(f"Failed to acquire alembic advisory lock within {timeout_sec}s")
 
     expected = _expected_head()
     if not expected:
-        print(
-            "[alembic/lock] WARN: skipping without ALEMBIC_EXPECTED_HEAD "
-            "— cannot verify DB state is up-to-date"
-        )
+        print("[alembic/lock] WARN: skipping without ALEMBIC_EXPECTED_HEAD — cannot verify DB state is up-to-date")
         return
 
     current = _current_db_head(conn)

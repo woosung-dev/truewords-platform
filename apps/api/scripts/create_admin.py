@@ -7,18 +7,17 @@ from pathlib import Path
 # 프로젝트 루트(apps/api/)를 sys.path에 추가하여 app 모듈 import 가능하게 함
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from app.core.common.database import async_session_factory, init_db
 from app.modules.admin.auth import hash_password
 from app.modules.admin.models import AdminRole, AdminUser
-from app.core.common.database import async_session_factory, init_db
 
 
 async def create_admin(email: str, password: str):
     await init_db()
     async with async_session_factory() as session:
         from sqlmodel import select
-        result = await session.execute(
-            select(AdminUser).where(AdminUser.email == email)
-        )
+
+        result = await session.execute(select(AdminUser).where(AdminUser.email == email))
         if result.scalar_one_or_none():
             print(f"이미 존재하는 계정: {email}")
             return

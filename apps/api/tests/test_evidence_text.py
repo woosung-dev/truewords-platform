@@ -25,7 +25,9 @@ def test_cuts_exact_range_without_previous_tail_heading_or_next_number():
 
 
 def test_stops_at_number_that_starts_with_digit_text():
-    chunks = ["26 하나님은 참부모입니다. (299-114, 99.2.7, p. 64)\n27 3대 주체사상의 중심은 부모입니다. (213-46, 91.1.13, p. 64)"]
+    chunks = [
+        "26 하나님은 참부모입니다. (299-114, 99.2.7, p. 64)\n27 3대 주체사상의 중심은 부모입니다. (213-46, 91.1.13, p. 64)"
+    ]
     assert evidence_paragraphs(chunks, 26, 26) == ["26 하나님은 참부모입니다. (299-114, 99.2.7, p. 64)"]
 
 
@@ -33,7 +35,10 @@ def test_returns_none_when_range_is_not_closed_or_numbers_absent():
     # 끝(다음 번호)을 보지 못하면 잘린 말씀일 수 있다
     assert evidence_paragraphs(["5 인간은 누구나 태어납니다. (1-1, 70.1.1)"], 5, 5) is None
     # 평화경처럼 번호가 없는 원문
-    assert evidence_paragraphs(["우리가 세계를 중심삼고 통일을 모색합니다.\n\n사람 가운데는 두 부분이 있습니다."], 4, 4) is None
+    assert (
+        evidence_paragraphs(["우리가 세계를 중심삼고 통일을 모색합니다.\n\n사람 가운데는 두 부분이 있습니다."], 4, 4)
+        is None
+    )
 
 
 def test_join_chunks_without_overlap_keeps_line_break():

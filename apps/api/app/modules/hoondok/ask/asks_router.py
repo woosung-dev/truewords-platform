@@ -33,7 +33,10 @@ _SSE_HEADERS = {
     responses={
         400: {"model": ErrorResponse, "description": "INPUT_BLOCKED — 빈 질문·1000자 초과·차단 패턴"},
         403: {"model": ErrorResponse, "description": "SESSION_FORBIDDEN — 내 대화가 아닌 session_id"},
-        429: {"model": ErrorResponse, "description": "ASK_DAILY_LIMIT(details: limit·used·remaining·resets_at) 또는 RATE_LIMIT_EXCEEDED"},
+        429: {
+            "model": ErrorResponse,
+            "description": "ASK_DAILY_LIMIT(details: limit·used·remaining·resets_at) 또는 RATE_LIMIT_EXCEEDED",
+        },
     },
 )
 async def ask_stream(

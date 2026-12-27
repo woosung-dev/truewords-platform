@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -42,9 +42,7 @@ def _reading(reading_date: date = TODAY, **overrides) -> DailyReading:
 
 @pytest.fixture
 async def repo():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[DailyReading.__table__])
     session = AsyncSession(engine, expire_on_commit=False)
@@ -60,9 +58,9 @@ async def repo():
 
 def test_today_kst_rolls_over_at_kst_05():
     # KST 05:00 = UTC 20:00. 자정~05시는 아직 전날이다.
-    assert today_kst(datetime(2026, 9, 16, 15, 0, 0, tzinfo=timezone.utc)) == date(2026, 9, 16)  # KST 9/17 00:00
-    assert today_kst(datetime(2026, 9, 16, 19, 59, 59, tzinfo=timezone.utc)) == date(2026, 9, 16)  # KST 9/17 04:59
-    assert today_kst(datetime(2026, 9, 16, 20, 0, 0, tzinfo=timezone.utc)) == date(2026, 9, 17)  # KST 9/17 05:00
+    assert today_kst(datetime(2026, 9, 16, 15, 0, 0, tzinfo=UTC)) == date(2026, 9, 16)  # KST 9/17 00:00
+    assert today_kst(datetime(2026, 9, 16, 19, 59, 59, tzinfo=UTC)) == date(2026, 9, 16)  # KST 9/17 04:59
+    assert today_kst(datetime(2026, 9, 16, 20, 0, 0, tzinfo=UTC)) == date(2026, 9, 17)  # KST 9/17 05:00
     # naive 는 UTC 로 해석한다.
     assert today_kst(datetime(2026, 9, 16, 20, 0, 0)) == date(2026, 9, 17)
 
@@ -168,6 +166,15 @@ def test_router_is_public_without_cookie():
     assert body["status"] == "available"
     assert body["reading"]["authority_grade"] == "R"
     assert set(body["reading"]) == {
-        "id", "reading_date", "title", "body", "speaker", "spoken_on",
-        "work_title", "edition", "authority_grade", "review_status", "estimated_minutes",
+        "id",
+        "reading_date",
+        "title",
+        "body",
+        "speaker",
+        "spoken_on",
+        "work_title",
+        "edition",
+        "authority_grade",
+        "review_status",
+        "estimated_minutes",
     }

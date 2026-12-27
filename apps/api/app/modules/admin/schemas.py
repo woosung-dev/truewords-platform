@@ -38,6 +38,7 @@ class CreateAdminRequest(BaseModel):
 
 class UpdateAdminStatusRequest(BaseModel):
     """관리자 계정 활성/비활성 전환. 계정을 삭제하지 않고 로그인만 차단한다."""
+
     is_active: bool
 
 
@@ -53,11 +54,13 @@ class AuditLogResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     """단순 메시지 응답 (로그인/로그아웃 등)."""
+
     message: str
 
 
 class SettingsConfigResponse(BaseModel):
     """관리자 UI 가 표시할 시스템 설정. Qdrant URL 은 host 만 노출 (api-key 등 민감 정보 제외)."""
+
     gemini_tier: str
     environment: str
     collection_name: str

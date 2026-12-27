@@ -27,7 +27,9 @@ class MeditationShare(SQLModel, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(sa_column=Column(Uuid, ForeignKey("users.id"), nullable=False, index=True))
-    content_id: uuid.UUID = Field(sa_column=Column(Uuid, nullable=False))  # AI 훈독 콘텐츠 id (FK 아님 — 콘텐츠를 지워도 남긴다)
+    content_id: uuid.UUID = Field(
+        sa_column=Column(Uuid, nullable=False)
+    )  # AI 훈독 콘텐츠 id (FK 아님 — 콘텐츠를 지워도 남긴다)
     open_date: date  # 나눈 날(KST) = 그날 편성
     marked: list[str] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))  # 밑줄 글귀
     find_text: str = Field(default="", max_length=500)  # 발견 — 고른 답이나 내 말

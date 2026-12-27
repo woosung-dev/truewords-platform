@@ -36,7 +36,9 @@ class MeditationRecordRepository:
 
     async def get_own(self, user_id: uuid.UUID, record_id: uuid.UUID) -> MeditationRecordRow | None:
         """본인 기록만(남의 것이면 None)."""
-        q = select(MeditationRecordRow).where(MeditationRecordRow.id == record_id, MeditationRecordRow.user_id == user_id)
+        q = select(MeditationRecordRow).where(
+            MeditationRecordRow.id == record_id, MeditationRecordRow.user_id == user_id
+        )
         return (await self.session.execute(q)).scalar_one_or_none()
 
     async def kept_cards(self, user_id: uuid.UUID, open_date: date | None = None) -> list[MeditationRecordRow]:
@@ -54,9 +56,7 @@ class MeditationRecordRepository:
         """남긴 훈독 카드마다 담긴 나만의 모음 id(ENT-HD-032), 담은 순."""
         q = (
             select(CardCollectionItem.meditation_record_id, CardCollectionItem.collection_id)
-            .where(
-                CardCollectionItem.user_id == user_id, col(CardCollectionItem.meditation_record_id).is_not(None)
-            )
+            .where(CardCollectionItem.user_id == user_id, col(CardCollectionItem.meditation_record_id).is_not(None))
             .order_by(col(CardCollectionItem.created_at), col(CardCollectionItem.id))
         )
         by_record: dict[uuid.UUID, list[uuid.UUID]] = {}

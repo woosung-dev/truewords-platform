@@ -1,9 +1,9 @@
 """격리 E2E 전용 합성 코퍼스·권리 원장. 운영 원문을 복사하지 않는다."""
 
 import asyncio
-from datetime import datetime, timezone
-from pathlib import Path
 import sys
+from datetime import UTC, datetime
+from pathlib import Path
 from urllib.parse import urlparse
 from uuid import NAMESPACE_URL, uuid5
 
@@ -79,9 +79,7 @@ async def seed() -> None:
             right.chunk_count = count
             right.note = "E2E 합성 코퍼스 전용 권리 fixture"
             session.add(right)
-        existing = await session.execute(
-            select(VolumeSection).where(VolumeSection.volume == FIXTURE_VOLUME)
-        )
+        existing = await session.execute(select(VolumeSection).where(VolumeSection.volume == FIXTURE_VOLUME))
         rows = {row.position: row for row in existing.scalars()}
         for position, level, title, start, end, spoken_on, place in FIXTURE_SECTIONS:
             section = rows.get(position) or VolumeSection(volume=FIXTURE_VOLUME, position=position)
@@ -104,7 +102,7 @@ async def seed() -> None:
             card.source_label = f"{FIXTURE_VOLUME} · E2E 합성 {index + 1}"
             card.topic = "감사"
             card.status = "active"
-            card.created_at = datetime(2026, 1, 1, 0, index, tzinfo=timezone.utc)
+            card.created_at = datetime(2026, 1, 1, 0, index, tzinfo=UTC)
             session.add(card)
         await session.commit()
     async with httpx.AsyncClient(base_url=settings.qdrant_url, timeout=30) as client:

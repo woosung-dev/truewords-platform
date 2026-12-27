@@ -46,7 +46,9 @@ class HoondokNote(SQLModel, table=True):
     user_id: uuid.UUID = Field(sa_column=Column(Uuid, ForeignKey("users.id"), nullable=False, index=True))
     kind: str = Field(max_length=16)  # NOTE_KINDS
     note_date: date  # 서비스 하루(KST 05시 기준) 날짜
-    card_id: uuid.UUID | None = Field(default=None, sa_column=Column(Uuid, nullable=True))  # pray 의 말씀 카드 (FK 아님)
+    card_id: uuid.UUID | None = Field(
+        default=None, sa_column=Column(Uuid, nullable=True)
+    )  # pray 의 말씀 카드 (FK 아님)
     # meditate 만 채운다. 요약이 내려가거나 다시 발행돼도 답이 남도록 FK 없이 저장 시점 값을 둔다
     summary_id: uuid.UUID | None = Field(default=None, sa_column=Column(Uuid, nullable=True))  # AI 요약 단위 id
     question_index: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))  # 묵상 질문 번호(0부터)

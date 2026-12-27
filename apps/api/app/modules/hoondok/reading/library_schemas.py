@@ -129,7 +129,7 @@ class HighlightInput(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
-    def check_range(self) -> "HighlightInput":
+    def check_range(self) -> HighlightInput:
         """끝이 시작보다 뒤여야 하고, 한 구간 길이를 넘지 않아야 한다."""
         if (self.end_chunk_index, self.end_offset) <= (self.start_chunk_index, self.start_offset):
             raise ValueError("구절의 끝이 시작보다 앞에 있어요")
@@ -145,7 +145,7 @@ class HighlightPatch(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
 
     @model_validator(mode="after")
-    def check_color(self) -> "HighlightPatch":
+    def check_color(self) -> HighlightPatch:
         """형광펜은 색 없이 둘 수 없다 — 색을 보냈다면 null 이 아니어야 한다."""
         if "color" in self.model_fields_set and self.color is None:
             raise ValueError("형광펜은 색을 골라 주세요")

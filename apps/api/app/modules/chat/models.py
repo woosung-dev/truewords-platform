@@ -4,8 +4,8 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlmodel import Field, SQLModel, Column
 from sqlalchemy import JSON, Text, UniqueConstraint
+from sqlmodel import Column, Field, SQLModel
 
 from app.core.common.clock import utcnow
 
@@ -41,9 +41,7 @@ class ResearchSession(SQLModel, table=True):
     # 레드팀 시연 — 루트 페이지 게이트에서 받는 참여자 식별 정보 (세션 귀속·추적용).
     participant_name: str | None = Field(default=None, max_length=128, index=True)
     participant_category: str | None = Field(default=None, max_length=128, index=True)
-    started_at: datetime = Field(
-        default_factory=utcnow, index=True
-    )
+    started_at: datetime = Field(default_factory=utcnow, index=True)
     ended_at: datetime | None = None
 
 
@@ -58,9 +56,7 @@ class SessionMessage(SQLModel, table=True):
     # R1 Phase 3 N7: 파이프라인 버전 태그.
     # default=1 (legacy/backfill 의미), 신규 코드는 항상 명시적 2 주입.
     pipeline_version: int = Field(default=1, index=False)
-    created_at: datetime = Field(
-        default_factory=utcnow, index=True
-    )
+    created_at: datetime = Field(default_factory=utcnow, index=True)
     # M1 — 측정 인프라 (Cross-review #2 Opus W4-blocking).
     # 답변 단위로 어떤 페르소나/위기 신호가 작동했는지 영속화 → A/B 효과 분석 가능.
     # 모두 nullable — assistant message 만 채움 (user 는 None).
@@ -154,9 +150,7 @@ class MessageReaction(SQLModel, table=True):
     """
 
     __tablename__ = "chat_message_reactions"
-    __table_args__ = (
-        UniqueConstraint("message_id", "user_session_id", "kind", name="uq_message_reaction_user_kind"),
-    )
+    __table_args__ = (UniqueConstraint("message_id", "user_session_id", "kind", name="uq_message_reaction_user_kind"),)
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     message_id: uuid.UUID = Field(foreign_key="session_messages.id", ondelete="CASCADE", index=True)

@@ -153,9 +153,7 @@ def external_prompt(units: list[tuple]) -> str:
 # --- 결과 검사 ---
 
 # 요약 글에 쓰지 않는 말. (낱말, 고칠 방향)
-FORBIDDEN = (
-    (re.compile(r"(?<![0-9])2세(?![0-9기])"), "'2세' 대신 '축복자녀'라고 써 주세요"),
-)
+FORBIDDEN = ((re.compile(r"(?<![0-9])2세(?![0-9기])"), "'2세' 대신 '축복자녀'라고 써 주세요"),)
 # 설교·압박 말투 — 막지는 않고 알린다
 PRESSURE = ("반드시", "진정한 의미", "하지 않으면 안 됩니다", "해야만 합니다", "명심하")
 QUOTE = re.compile(r"[‘“\"']([^‘’“”\"']{12,})[’”\"']")
@@ -312,13 +310,7 @@ def body_plain(node: dict) -> tuple[str, list[str]]:
 
 
 def _norm(text: str) -> str:
-    return (
-        re.sub(r"\s+", "", text)
-        .replace("‘", "'")
-        .replace("’", "'")
-        .replace("“", '"')
-        .replace("”", '"')
-    )
+    return re.sub(r"\s+", "", text).replace("‘", "'").replace("’", "'").replace("“", '"').replace("”", '"')
 
 
 def check_summary(

@@ -15,7 +15,7 @@ import logging
 import math
 import time
 import uuid
-from typing import Callable
+from collections.abc import Callable
 
 import httpx
 from google import genai

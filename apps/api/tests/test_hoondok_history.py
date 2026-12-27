@@ -35,7 +35,9 @@ class _Logs:
         self.session = MagicMock()
 
     async def list_star_dates(self, user_id):
-        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})  # 전환일 행 없음 = 옛 기준
+        return sorted(
+            {d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")}
+        )  # 전환일 행 없음 = 옛 기준
 
 
 @pytest.fixture

@@ -89,7 +89,12 @@ class Env:
         return len(self.users()), len(self.identities())
 
     def add_user(self, email: str, *, password: str | None = "password1", **kw) -> User:
-        user = User(email=email.lower(), password_hash=hash_password(password) if password else None, display_name=kw.pop("display_name", "효진"), **kw)
+        user = User(
+            email=email.lower(),
+            password_hash=hash_password(password) if password else None,
+            display_name=kw.pop("display_name", "효진"),
+            **kw,
+        )
         with Session(self.engine) as s:
             s.add(user)
             s.commit()
@@ -98,7 +103,13 @@ class Env:
 
     def add_identity(self, user: User, sub: str = "google-sub-1", email: str | None = None) -> UserIdentity:
         identity = UserIdentity(
-            user_id=user.id, provider="google", issuer=GOOGLE_ISSUER, subject=sub, client_id="cid", email=email, email_verified=True
+            user_id=user.id,
+            provider="google",
+            issuer=GOOGLE_ISSUER,
+            subject=sub,
+            client_id="cid",
+            email=email,
+            email_verified=True,
         )
         with Session(self.engine) as s:
             s.add(identity)
@@ -139,7 +150,9 @@ class Env:
             id_token = sign_rs256(make_claims(q["nonce"], **(claims or {})))
         self.google.id_token = id_token
         query = {"code": self.last_code, "state": q["state"], **params}
-        return self.client.get(CALLBACK, params={k: v for k, v in query.items() if v is not None}, follow_redirects=False)
+        return self.client.get(
+            CALLBACK, params={k: v for k, v in query.items() if v is not None}, follow_redirects=False
+        )
 
     def run(self, intent: str = "login", *, claims: dict | None = None, start_body: dict | None = None):
         q = self.start_ok(intent, **(start_body or {}))
@@ -328,7 +341,9 @@ def _flow_claims(env: Env, **start_body) -> tuple[dict, dict]:
 
 
 def _sign_hs256(claims: dict, secret: str | None = None) -> str:
-    return jwt.encode(claims, secret or settings.admin_jwt_secret.get_secret_value(), algorithm=settings.admin_jwt_algorithm)
+    return jwt.encode(
+        claims, secret or settings.admin_jwt_secret.get_secret_value(), algorithm=settings.admin_jwt_algorithm
+    )
 
 
 def _assert_failed_without_calls(env: Env, res, expected: str = "error=failed") -> None:
@@ -422,7 +437,9 @@ def test_callback_for_unregistered_provider_still_redirects(env: Env):
 @pytest.mark.parametrize("state", ["wrong-state", "", None])
 def test_callback_with_state_mismatch_or_missing_fails_without_token_call(env: Env, state):
     env.start_ok()
-    res = env.client.get(CALLBACK, params={"code": "c", **({"state": state} if state is not None else {})}, follow_redirects=False)
+    res = env.client.get(
+        CALLBACK, params={"code": "c", **({"state": state} if state is not None else {})}, follow_redirects=False
+    )
     _assert_failed_without_calls(env, res)
 
 
@@ -491,7 +508,9 @@ def test_callback_with_invalid_id_token_fails_and_changes_nothing(env: Env, case
 @pytest.mark.parametrize("alg", ["HS256", "none"])
 def test_callback_with_hs256_or_none_alg_id_token_fails(env: Env, alg: str):
     q = env.start_ok()
-    token = forge({"alg": alg, "typ": "JWT", "kid": KEY.kid}, make_claims(q["nonce"]), b"k" * 32 if alg != "none" else b"")
+    token = forge(
+        {"alg": alg, "typ": "JWT", "kid": KEY.kid}, make_claims(q["nonce"]), b"k" * 32 if alg != "none" else b""
+    )
     res = env.callback(q, id_token=token)
     assert outcome(res) == "error=failed" and env.counts() == (0, 0) and not session_cookie_issued(res)
 
@@ -564,7 +583,12 @@ def test_new_google_user_is_created_with_identity_and_no_password(env: Env):
     assert user.deleted_at is None and user.consented_at is None
     # gmail 은 권위 있는 이메일 — 확인 기록이 남는다
     assert user.email_verified_at is not None and user.email_verified_by == GOOGLE_ISSUER
-    assert (identity.provider, identity.issuer, identity.subject_scope, identity.subject) == ("google", GOOGLE_ISSUER, "", "sub-new")
+    assert (identity.provider, identity.issuer, identity.subject_scope, identity.subject) == (
+        "google",
+        GOOGLE_ISSUER,
+        "",
+        "sub-new",
+    )
     assert identity.user_id == user.id and identity.email == "new.person@gmail.com" and identity.email_verified is True
     me = env.client.get("/hoondok/auth/me").json()["user"]
     assert me["id"] == str(user.id)
@@ -577,7 +601,9 @@ def test_new_user_from_non_authoritative_domain_has_no_email_verification_record
 
 
 def test_new_user_display_name_fallback_and_truncation(env: Env):
-    assert outcome(env.run(claims={"given_name": DROP, "name": DROP, "sub": "s1", "email": "a1@gmail.com"})) == "created"
+    assert (
+        outcome(env.run(claims={"given_name": DROP, "name": DROP, "sub": "s1", "email": "a1@gmail.com"})) == "created"
+    )
     assert outcome(env.run(claims={"given_name": "가" * 100, "sub": "s2", "email": "a2@gmail.com"})) == "created"
     names = {u.email: u.display_name for u in env.users()}
     assert names["a1@gmail.com"] == "식구" and names["a2@gmail.com"] == "가" * 64
@@ -608,7 +634,9 @@ def test_link_attaches_google_clears_password_and_blocks_password_login(env: Env
     assert env.user(user.id).password_hash is None
     me = env.client.get("/hoondok/auth/me").json()["user"]
     assert [m["provider"] for m in me["login_methods"]] == ["google"]
-    login = env.client.post("/hoondok/auth/login", json={"email": "a@example.com", "password": "password1"}, headers=XHR)
+    login = env.client.post(
+        "/hoondok/auth/login", json={"email": "a@example.com", "password": "password1"}, headers=XHR
+    )
     assert login.status_code == 401  # 500 이 아니다
     assert env.counts() == (1, 1)
 
@@ -1027,7 +1055,14 @@ def test_production_requires_https_web_url_when_google_enabled(url, google, ok):
 
 def test_callback_ignores_extra_query_params_sent_by_google(env: Env):
     q = env.start_ok()
-    res = env.callback(q, scope="email profile openid", authuser="0", prompt="none", hd="example.com", iss="https://accounts.google.com")
+    res = env.callback(
+        q,
+        scope="email profile openid",
+        authuser="0",
+        prompt="none",
+        hd="example.com",
+        iss="https://accounts.google.com",
+    )
     assert outcome(res) == "created"
 
 
@@ -1052,7 +1087,12 @@ def test_delete_identity_with_other_method_remaining_is_204(env: Env):
     assert env.identities() == []
     me = env.client.get("/hoondok/auth/me").json()["user"]
     assert [m["provider"] for m in me["login_methods"]] == ["password"]
-    assert env.client.post("/hoondok/auth/login", json={"email": "g@gmail.com", "password": "password1"}, headers=XHR).status_code == 200
+    assert (
+        env.client.post(
+            "/hoondok/auth/login", json={"email": "g@gmail.com", "password": "password1"}, headers=XHR
+        ).status_code
+        == 200
+    )
 
 
 def test_delete_identity_of_another_user_or_unknown_is_404(env: Env):
@@ -1090,7 +1130,9 @@ def test_signup_is_410_and_creates_no_user_rows(env: Env):
 
 def test_password_login_still_works_for_existing_account(env: Env):
     env.add_user("old@example.com", password="password1")
-    res = env.client.post("/hoondok/auth/login", json={"email": "old@example.com", "password": "password1"}, headers=XHR)
+    res = env.client.post(
+        "/hoondok/auth/login", json={"email": "old@example.com", "password": "password1"}, headers=XHR
+    )
     assert res.status_code == 200
     me = env.client.get("/hoondok/auth/me").json()["user"]
     assert [m["provider"] for m in me["login_methods"]] == ["password"]
@@ -1104,7 +1146,11 @@ def test_me_login_methods_reflect_password_and_google_exactly(env: Env):
     methods = env.client.get("/hoondok/auth/me").json()["user"]["login_methods"]
     assert [m["provider"] for m in methods] == ["password", "google"]
     assert methods[0]["identity_id"] is None
-    assert methods[1]["identity_id"] == str(identity.id) and methods[1]["email"] == "both@gmail.com" and methods[1]["linked_at"]
+    assert (
+        methods[1]["identity_id"] == str(identity.id)
+        and methods[1]["email"] == "both@gmail.com"
+        and methods[1]["linked_at"]
+    )
 
 
 # =============================== 탈퇴 ===============================
@@ -1184,8 +1230,13 @@ def test_access_log_filter_strips_callback_query():
 
     def run(target: str) -> str:
         record = logging.LogRecord(
-            "uvicorn.access", logging.INFO, __file__, 1, '%s - "%s %s HTTP/%s" %d',
-            ("127.0.0.1:5000", "GET", target, "1.1", 302), None,
+            "uvicorn.access",
+            logging.INFO,
+            __file__,
+            1,
+            '%s - "%s %s HTTP/%s" %d',
+            ("127.0.0.1:5000", "GET", target, "1.1", 302),
+            None,
         )
         assert HoondokAccessLogFilter().filter(record) is True
         return record.getMessage()
@@ -1211,16 +1262,11 @@ EXTRA_CALLBACK_URI = f"{EXTRA}/api/backend/hoondok/auth/oauth/google/callback"
 
 def test_extra_web_origin_round_trip_stays_on_requesting_host(env: Env, monkeypatch):
     """추가 주소에서 시작한 로그인은 콜백·결과 화면도 그 주소로 — 흐름 쿠키가 그 주소에만 있기 때문이다."""
-    monkeypatch.setattr(
-        settings, "web_frontend_extra_urls", f" {EXTRA}/ , https://beta.example.org"
-    )
+    monkeypatch.setattr(settings, "web_frontend_extra_urls", f" {EXTRA}/ , https://beta.example.org")
     fwd = {"X-Forwarded-Host": "hoondok.example.org"}
     res = env.client.post(START, json={"intent": "login"}, headers={**XHR, **fwd})
     assert res.status_code == 200, res.text
-    q = {
-        k: v[0]
-        for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()
-    }
+    q = {k: v[0] for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()}
     assert q["redirect_uri"] == EXTRA_CALLBACK_URI
 
     env.google.id_token = sign_rs256(make_claims(q["nonce"]))
@@ -1235,17 +1281,12 @@ def test_extra_web_origin_round_trip_stays_on_requesting_host(env: Env, monkeypa
     assert env.google.token_calls[0]["redirect_uri"] == [EXTRA_CALLBACK_URI]
 
 
-def test_unlisted_forwarded_host_falls_back_to_default_web_origin(
-    env: Env, monkeypatch
-):
+def test_unlisted_forwarded_host_falls_back_to_default_web_origin(env: Env, monkeypatch):
     monkeypatch.setattr(settings, "web_frontend_extra_urls", EXTRA)
     res = env.client.post(
         START,
         json={"intent": "login"},
         headers={**XHR, "X-Forwarded-Host": "evil.example.net"},
     )
-    q = {
-        k: v[0]
-        for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()
-    }
+    q = {k: v[0] for k, v in parse_qs(urlsplit(res.json()["authorization_url"]).query).items()}
     assert q["redirect_uri"] == CALLBACK_URI

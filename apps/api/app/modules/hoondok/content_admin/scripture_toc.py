@@ -1,7 +1,7 @@
 """경전 목차 조회. content/ai-summaries 의 목차 JSON 만 읽는다(DB·원문 저장소 I/O 없음)."""
 
 import json
-from functools import lru_cache
+from functools import cache, lru_cache
 from pathlib import Path
 
 # 경전별 목차 구조(원문 없음). 발행 관리 목록과 원문 뷰 장 연결에 쓴다.
@@ -17,7 +17,7 @@ WORKS = {
 }
 
 
-@lru_cache(maxsize=None)
+@cache
 def work_toc(work: str) -> tuple[dict, ...]:
     rows = json.loads((TOC_DIR / WORKS[work]["toc"]).read_text(encoding="utf-8"))
     return tuple(sorted(rows, key=lambda e: e["slug"]))

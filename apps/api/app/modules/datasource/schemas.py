@@ -42,27 +42,31 @@ class DataSourceCategoryUpdate(BaseModel):
 
 class CategoryDocumentStats(BaseModel):
     """카테고리별 Qdrant 문서 통계."""
-    source: str              # 카테고리 key (e.g. "A")
-    total_chunks: int        # Qdrant 포인트 총 수
-    volumes: list[str]       # 고유 volume 목록 (알파벳순 정렬)
-    volume_count: int        # len(volumes) — 프론트 편의용
+
+    source: str  # 카테고리 key (e.g. "A")
+    total_chunks: int  # Qdrant 포인트 총 수
+    volumes: list[str]  # 고유 volume 목록 (알파벳순 정렬)
+    volume_count: int  # len(volumes) — 프론트 편의용
 
 
 class VolumeTagRequest(BaseModel):
     """문서에 카테고리 태그 추가/제거 요청."""
-    volume: str                # 대상 문서 이름
-    source: str                # 추가 또는 제거할 카테고리 key
+
+    volume: str  # 대상 문서 이름
+    source: str  # 추가 또는 제거할 카테고리 key
 
 
 class VolumeTagResponse(BaseModel):
     """태그 변경 결과."""
+
     volume: str
     updated_sources: list[str]  # 변경 후 전체 카테고리 목록
-    updated_chunks: int         # 변경된 청크 수
+    updated_chunks: int  # 변경된 청크 수
 
 
 class VolumeInfo(BaseModel):
     """전체 volume 목록 조회 응답 — Transfer UI용."""
+
     volume: str = Field(..., description="문서(volume) 이름")
     sources: list[str] = Field(default_factory=list, description="속한 카테고리 key 배열")
     chunk_count: int = Field(..., description="청크 수")
@@ -70,6 +74,7 @@ class VolumeInfo(BaseModel):
 
 class VolumeTagsBulkRequest(BaseModel):
     """다중 volume에 동일 source 태그를 추가/제거 요청."""
+
     volumes: list[str] = Field(..., min_length=1, description="대상 volume 리스트")
     source: str = Field(..., min_length=1, description="추가 또는 제거할 카테고리 key")
 
@@ -81,6 +86,7 @@ class SkippedVolume(TypedDict):
 
 class VolumeTagsBulkResponse(BaseModel):
     """bulk 태그 변경 결과."""
+
     updated_volumes: list[str] = Field(default_factory=list, description="실제로 변경된 volume 리스트")
     skipped_volumes: list[SkippedVolume] = Field(
         default_factory=list,
@@ -98,9 +104,7 @@ class IngestionJobInfo(BaseModel):
     volume_key: str = Field(..., description="NFC 정규화 파일명 — display_name 갱신 키")
     filename: str = Field(..., description="원본 업로드 파일명")
     source: str = Field(default="", description="단일 카테고리 키 (가장 처음 매핑된 값)")
-    display_name: str | None = Field(
-        default=None, description="사람 친화적 표시명. 미설정 시 chat 응답에서 fallback."
-    )
+    display_name: str | None = Field(default=None, description="사람 친화적 표시명. 미설정 시 chat 응답에서 fallback.")
     status: str = Field(..., description="IngestionStatus value")
     total_chunks: int = 0
 
@@ -114,6 +118,7 @@ class UpdateDisplayNameRequest(BaseModel):
 
 class VolumeDeleteResponse(BaseModel):
     """Volume(파일) 영구 삭제 결과."""
+
     deleted_volumes: list[str] = Field(default_factory=list, description="실제 삭제된 volume 이름")
     total_chunks_deleted: int = Field(0, description="Qdrant에서 삭제된 청크 총수")
     skipped: list[SkippedVolume] = Field(
@@ -124,6 +129,7 @@ class VolumeDeleteResponse(BaseModel):
 
 class VolumeDeleteRequest(BaseModel):
     """다중 volume 영구 삭제 요청."""
+
     volumes: list[str] = Field(..., min_length=1, description="삭제할 volume 이름 리스트")
 
 
@@ -137,6 +143,7 @@ class UploadResponse(BaseModel):
     polling 시 동일 파일을 매칭하는 데 사용한다 (룰 §8 — 장기 작업의 task id).
     job_id (IngestionJob.id) 노출은 worker 분리 이후 Sub-PR A 에서 추가 예정.
     """
+
     message: str
     filename: str
     volume_key: str = Field(..., description="NFC 정규화된 volume 식별자 (polling 키)")
@@ -187,9 +194,7 @@ class SourceChunkDetail(BaseModel):
     chunk_id: str = Field(..., description="Qdrant point id")
     text: str = Field("", description="메인 청크 단독 본문 (legacy fallback 용)")
     volume: str = Field("", description="원본 volume (파일명 또는 권명)")
-    sources: list[str] = Field(
-        default_factory=list, description="해당 청크가 속한 카테고리 key 목록"
-    )
+    sources: list[str] = Field(default_factory=list, description="해당 청크가 속한 카테고리 key 목록")
     chunk_index: int = Field(-1, description="volume 내 메인 청크 순서 번호")
     merged_text: str = Field(
         "",
@@ -207,6 +212,7 @@ class SourceChunkDetail(BaseModel):
 
 class DuplicateCheckResponse(BaseModel):
     """업로드 전 중복 문서 검사 결과."""
+
     exists: bool = Field(..., description="동일 파일명(NFC 정규화 기준)의 기존 적재 여부")
     volume_key: str = Field(..., description="NFC 정규화된 volume 키")
     filename: str = Field(..., description="기존 저장된 원본 파일명")

@@ -3,8 +3,8 @@
 import uuid
 from datetime import datetime
 
-from sqlmodel import Field, SQLModel, Column
 from sqlalchemy import JSON, Text
+from sqlmodel import Column, Field, SQLModel
 
 from app.core.common.clock import utcnow
 

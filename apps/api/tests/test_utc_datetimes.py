@@ -19,7 +19,9 @@ async def test_naive_datetime_is_rejected_on_flush():
     async with engine.begin() as conn:
         await conn.run_sync(User.__table__.create)
     async with AsyncSession(engine) as session:
-        session.add(User(email="naive@example.com", password_hash="x", display_name="n", created_at=datetime(2026, 10, 1)))
+        session.add(
+            User(email="naive@example.com", password_hash="x", display_name="n", created_at=datetime(2026, 10, 1))
+        )
         with pytest.raises(StatementError) as caught:
             await session.flush()
     assert isinstance(caught.value.orig, ValueError)

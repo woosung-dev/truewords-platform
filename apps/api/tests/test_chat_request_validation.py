@@ -1,4 +1,5 @@
 """ChatRequest 참여자 필드 검증 — max_length 방어 (레드팀 시연, review fix)."""
+
 from __future__ import annotations
 
 import pytest

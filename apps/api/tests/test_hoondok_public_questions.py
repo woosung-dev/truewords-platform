@@ -1,7 +1,7 @@
 """공개 질문 (DEC-PWA-025) — 로그인 필수·위기 답 409·검수 전 비노출·본인 삭제·admin 승인·중복 신청."""
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -38,7 +38,7 @@ from app.modules.identity.repository import UserRepository
 from app.modules.identity.service import IdentityService
 
 XHR = {"X-Requested-With": "XMLHttpRequest"}
-BASE = datetime(2026, 11, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 11, 1, tzinfo=UTC)
 
 
 @pytest.fixture

@@ -8,14 +8,14 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.modules.hoondok.models import ContentRight
-from app.modules.hoondok.summary_models import SummaryUnit, SummaryRevision
 from app.modules.hoondok.content_admin.summary_schemas import (
-    SummaryInput,
     SummaryImage,
+    SummaryInput,
     document_asset_ids,
 )
 from app.modules.hoondok.content_admin.summary_service import SummaryService
+from app.modules.hoondok.models import ContentRight
+from app.modules.hoondok.summary_models import SummaryRevision, SummaryUnit
 
 
 def payload(body):
@@ -45,9 +45,7 @@ def paragraph(text="설명", marks=None):
     return {
         "type": "paragraph",
         "attrs": {"textAlign": "center"},
-        "content": [
-            {"type": "text", "text": text, **({"marks": marks} if marks else {})}
-        ],
+        "content": [{"type": "text", "text": text, **({"marks": marks} if marks else {})}],
     }
 
 
@@ -110,14 +108,8 @@ def test_rich_roundtrip_preserves_image_row_table_typography_and_video():
         },
         {"type": "youtube", "attrs": {"video_id": "abcdefghijk", "start_seconds": -1}},
         paragraph(marks=[{"type": "textStyle", "attrs": {"fontSize": "999px"}}]),
-        paragraph(
-            marks=[
-                {"type": "textStyle", "attrs": {"color": "url(https://evil.example)"}}
-            ]
-        ),
-        paragraph(
-            marks=[{"type": "highlight", "attrs": {"color": "red;position:fixed"}}]
-        ),
+        paragraph(marks=[{"type": "textStyle", "attrs": {"color": "url(https://evil.example)"}}]),
+        paragraph(marks=[{"type": "highlight", "attrs": {"color": "red;position:fixed"}}]),
         {"type": "table", "content": [paragraph()]},
         {
             "type": "table",
@@ -185,15 +177,11 @@ async def test_public_media_allows_published_body_only_and_denies_unused_draft(
         slug="test",
         draft=data.model_dump(mode="json"),
     )
-    revision = SummaryRevision(
-        unit_id=unit.id, version=1, payload=data.model_dump(mode="json")
-    )
+    revision = SummaryRevision(unit_id=unit.id, version=1, payload=data.model_dump(mode="json"))
     unit.published_revision_id = revision.id
     repo = AsyncMock()
     repo.get.return_value = unit
-    repo.right.return_value = ContentRight(
-        volume="v", work_title="w", status="allowed", scope_full_text=True
-    )
+    repo.right.return_value = ContentRight(volume="v", work_title="w", status="allowed", scope_full_text=True)
     repo.revision.return_value = revision
     repo.assets.return_value = [
         SimpleNamespace(id=i, filename=f"{i}.png", mime_type="image/png")
@@ -215,9 +203,7 @@ async def test_public_media_allows_published_body_only_and_denies_unused_draft(
 @pytest.mark.asyncio
 async def test_upload_rejects_forged_image_header_before_persisting(tmp_path):
     repo = AsyncMock()
-    repo.get.return_value = SummaryUnit(
-        content_right_id=uuid.uuid4(), slug="test", draft={}
-    )
+    repo.get.return_value = SummaryUnit(content_right_id=uuid.uuid4(), slug="test", draft={})
     svc = SummaryService(repo, tmp_path)
     with pytest.raises(HTTPException) as error:
         await svc.upload(

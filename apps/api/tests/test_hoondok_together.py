@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.hoondok.dependencies import get_together_service
@@ -19,6 +18,7 @@ from app.modules.hoondok.models import MissionLog
 from app.modules.hoondok.practice.repository import MissionLogRepository
 from app.modules.hoondok.practice.schemas import TogetherTodayResponse
 from app.modules.hoondok.practice.together_service import TogetherService, clear_together_cache
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.models import User
 
 TODAY = date(2026, 9, 23)
@@ -27,11 +27,12 @@ MIN_COUNT = 10
 
 @pytest.fixture
 async def repo():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
-        await conn.run_sync(SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]])
+        await conn.run_sync(
+            SQLModel.metadata.create_all,
+            tables=[User.__table__, MissionLog.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]],
+        )
     session = AsyncSession(engine, expire_on_commit=False)
     clear_together_cache()
     try:
@@ -47,7 +48,7 @@ async def _user(repo: MissionLogRepository, *, deleted: bool = False) -> uuid.UU
         email=f"{uuid.uuid4().hex}@example.com",
         password_hash="x",
         display_name="식구",
-        deleted_at=datetime(2026, 9, 1, tzinfo=timezone.utc) if deleted else None,
+        deleted_at=datetime(2026, 9, 1, tzinfo=UTC) if deleted else None,
     )
     repo.session.add(user)
     await repo.session.commit()
@@ -207,8 +208,8 @@ async def test_missions_share_cache(repo: MissionLogRepository):
 
 @pytest.mark.asyncio
 async def test_kst_boundary_at_utc_20(repo: MissionLogRepository):
-    before = datetime(2026, 9, 23, 19, 59, 59, tzinfo=timezone.utc)  # KST 9/24 04:59:59 → 9/23 몫
-    after = datetime(2026, 9, 23, 20, 0, 0, tzinfo=timezone.utc)  # KST 9/24 05:00:00
+    before = datetime(2026, 9, 23, 19, 59, 59, tzinfo=UTC)  # KST 9/24 04:59:59 → 9/23 몫
+    after = datetime(2026, 9, 23, 20, 0, 0, tzinfo=UTC)  # KST 9/24 05:00:00
     assert today_kst(before) == date(2026, 9, 23)
     assert today_kst(after) == date(2026, 9, 24)
 
@@ -267,8 +268,30 @@ class _FixedService:
 @pytest.mark.parametrize(
     ("count", "expected"),
     [
-        (1284, {"date": "2026-09-23", "count": 1284, "is_shown": True, "threshold": 10, "missions": [], "any_count": None, "any_is_shown": False}),
-        (3, {"date": "2026-09-23", "count": None, "is_shown": False, "threshold": 10, "missions": [], "any_count": None, "any_is_shown": False}),
+        (
+            1284,
+            {
+                "date": "2026-09-23",
+                "count": 1284,
+                "is_shown": True,
+                "threshold": 10,
+                "missions": [],
+                "any_count": None,
+                "any_is_shown": False,
+            },
+        ),
+        (
+            3,
+            {
+                "date": "2026-09-23",
+                "count": None,
+                "is_shown": False,
+                "threshold": 10,
+                "missions": [],
+                "any_count": None,
+                "any_is_shown": False,
+            },
+        ),
     ],
 )
 def test_router_public_no_auth(count: int, expected: dict):

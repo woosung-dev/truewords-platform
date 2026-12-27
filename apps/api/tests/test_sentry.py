@@ -62,10 +62,16 @@ def test_before_send_removes_request_user_and_sensitive_values():
     assert result is not None
     assert result["request"] == {"method": "POST", "url": "https://api.example/hoondok/ask/stream"}
     assert "user" not in result
-    assert result["extra"] == {"question": "[Filtered]", "request_id": "r1", "nested": {"Email": "[Filtered]", "count": 2}}
+    assert result["extra"] == {
+        "question": "[Filtered]",
+        "request_id": "r1",
+        "nested": {"Email": "[Filtered]", "count": 2},
+    }
     assert result["contexts"] == {"ask": {"answer": "[Filtered]", "note": "[Filtered]", "mode": "default"}}
     crumbs = result["breadcrumbs"]["values"]
-    assert crumbs == [{"type": "http", "category": "httplib", "data": {"url": "https://x.example/search", "method": "GET"}}]
+    assert crumbs == [
+        {"type": "http", "category": "httplib", "data": {"url": "https://x.example/search", "method": "GET"}}
+    ]
     assert "비밀" not in str(result) and "개인 고민" not in str(result) and "a@b.c" not in str(result)
 
 
@@ -96,7 +102,9 @@ def test_unhandled_exception_is_captured_without_pii_and_handled_http_error_is_n
     configured = settings.model_copy(update={"sentry_dsn": SecretStr("https://public@example.ingest.sentry.io/1")})
     original_init = sentry_sdk.init
     with patch.object(
-        sentry.sentry_sdk, "init", lambda **kw: original_init(transport=CaptureTransport, default_integrations=True, **kw)
+        sentry.sentry_sdk,
+        "init",
+        lambda **kw: original_init(transport=CaptureTransport, default_integrations=True, **kw),
     ):
         assert sentry.init_sentry(configured)
     try:

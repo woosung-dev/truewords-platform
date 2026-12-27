@@ -14,8 +14,8 @@ from __future__ import annotations
 import logging
 from uuid import UUID
 
-from app.modules.admin.analytics_repository import AnalyticsRepository
 from app.core.config import settings
+from app.modules.admin.analytics_repository import AnalyticsRepository
 from app.modules.qdrant import get_raw_client  # audit 2차 B-6 — src.qdrant_client deprecated shim 이관
 
 logger = logging.getLogger(__name__)
@@ -57,14 +57,10 @@ class AnalyticsService:
     async def get_feedback_distribution(self, days: int) -> list[dict]:
         return await self.repo.get_feedback_distribution(days)
 
-    async def get_feedback_list(
-        self, polarity: str, limit: int, offset: int, days: int = 0
-    ) -> list[dict]:
+    async def get_feedback_list(self, polarity: str, limit: int, offset: int, days: int = 0) -> list[dict]:
         return await self.repo.get_feedback_list(polarity, limit, offset, days)
 
-    async def get_query_details(
-        self, query_text: str, days: int, limit: int
-    ) -> dict:
+    async def get_query_details(self, query_text: str, days: int, limit: int) -> dict:
         return await self.repo.get_query_details(query_text, days, limit)
 
     async def get_session_detail(self, session_id: UUID) -> dict | None:
@@ -79,6 +75,4 @@ class AnalyticsService:
         page: int,
         size: int,
     ) -> dict:
-        return await self.repo.get_queries(
-            q=q, days=days, sort=sort, page=page, size=size
-        )
+        return await self.repo.get_queries(q=q, days=days, sort=sort, page=page, size=size)

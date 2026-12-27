@@ -27,9 +27,7 @@ class NoticeRepository:
     async def categories_by_id(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, NoticeCategory]:
         if not ids:
             return {}
-        result = await self.session.execute(
-            select(NoticeCategory).where(col(NoticeCategory.id).in_(ids))
-        )
+        result = await self.session.execute(select(NoticeCategory).where(col(NoticeCategory.id).in_(ids)))
         return {c.id: c for c in result.scalars().all()}
 
     async def get_category(self, category_id: uuid.UUID) -> NoticeCategory | None:
@@ -57,9 +55,7 @@ class NoticeRepository:
     async def published_categories(self) -> list[NoticeCategory]:
         """게시된 글이 하나라도 있는 분류. 사용자 화면의 탭 목록이다."""
         has_published = (
-            select(Notice.id)
-            .where(Notice.category_id == NoticeCategory.id, Notice.status == PUBLISHED)
-            .exists()
+            select(Notice.id).where(Notice.category_id == NoticeCategory.id, Notice.status == PUBLISHED).exists()
         )
         result = await self.session.execute(
             select(NoticeCategory).where(has_published).order_by(col(NoticeCategory.position), col(NoticeCategory.name))
@@ -79,9 +75,7 @@ class NoticeRepository:
     async def get(self, notice_id: uuid.UUID) -> Notice | None:
         return await self.session.get(Notice, notice_id)
 
-    async def page_published(
-        self, category_id: uuid.UUID | None, offset: int, limit: int
-    ) -> tuple[list[Notice], int]:
+    async def page_published(self, category_id: uuid.UUID | None, offset: int, limit: int) -> tuple[list[Notice], int]:
         """공개 목록 — 고정 글 먼저, 그다음 게시 최신순."""
         where: list[ColumnElement[bool]] = [col(Notice.status) == PUBLISHED]
         if category_id is not None:
@@ -132,7 +126,11 @@ class NoticeRepository:
             where.append(col(Notice.category_id) == category_id)
         total = int((await self.session.execute(select(func.count()).select_from(Notice).where(*where))).scalar_one())
         result = await self.session.execute(
-            select(Notice).where(*where).order_by(col(Notice.updated_at).desc(), col(Notice.id)).offset(offset).limit(limit)
+            select(Notice)
+            .where(*where)
+            .order_by(col(Notice.updated_at).desc(), col(Notice.id))
+            .offset(offset)
+            .limit(limit)
         )
         return list(result.scalars().all()), total
 

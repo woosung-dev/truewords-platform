@@ -2,18 +2,17 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from app.main import app
 from app.modules.chat.router import chat_stream
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat.stream_schemas import STREAM_EVENT_MODELS
-
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 EXPORT_SCRIPT = REPO_ROOT / "apps/api/scripts/export_openapi.py"
@@ -47,8 +46,7 @@ def test_openapi_documents_actual_sse_events():
     operation = schema["paths"]["/chat/stream"]["post"]
     assert set(operation["responses"]["200"]["content"]) == {"text/event-stream"}
     assert operation["x-sse-events"] == {
-        name: {"$ref": f"#/components/schemas/{model.__name__}"}
-        for name, model in STREAM_EVENT_MODELS.items()
+        name: {"$ref": f"#/components/schemas/{model.__name__}"} for name, model in STREAM_EVENT_MODELS.items()
     }
 
 
@@ -58,9 +56,7 @@ async def test_stream_prevents_proxy_compression_and_buffering():
         async def process_chat_stream(self, request, user_id):
             yield "event: done\ndata: {}\n\n"
 
-    response = await chat_stream(
-        ChatRequest(query="테스트 질문", chatbot_id="all"), FixtureService(), None
-    )
+    response = await chat_stream(ChatRequest(query="테스트 질문", chatbot_id="all"), FixtureService(), None)
     assert response.headers["content-type"].startswith("text/event-stream")
     assert response.headers["cache-control"] == "no-cache, no-transform"
     assert response.headers["x-accel-buffering"] == "no"

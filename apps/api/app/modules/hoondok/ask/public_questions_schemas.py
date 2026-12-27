@@ -120,7 +120,7 @@ class PublicQuestionReview(BaseModel):
     pinned: Annotated[bool | None, WithJsonSchema({"type": "boolean"})] = None
 
     @model_validator(mode="after")
-    def _require_one(self) -> "PublicQuestionReview":
+    def _require_one(self) -> PublicQuestionReview:
         if self.status is None and self.pinned is None:
             raise ValueError("status 또는 pinned 가 필요합니다")
         return self

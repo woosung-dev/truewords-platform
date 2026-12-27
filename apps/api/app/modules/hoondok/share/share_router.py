@@ -72,9 +72,7 @@ async def put_my_meditation_share(
     return await service.share(user, data)
 
 
-@router.delete(
-    "/me/meditate/share", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)]
-)
+@router.delete("/me/meditate/share", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 async def delete_my_meditation_share(
     user: User = Depends(get_current_user),
     service: MeditationShareService = Depends(get_share_service),

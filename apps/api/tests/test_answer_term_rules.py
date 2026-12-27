@@ -10,8 +10,8 @@ from sqlmodel import SQLModel, select
 
 from app.core.config import settings
 from app.main import app
-from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
 from app.modules.admin import answer_term_models  # noqa: F401 — 테이블 등록
+from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
 from app.modules.admin.answer_term_repository import AnswerTermRuleRepository
 from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.admin.dependencies import get_admin_service, get_current_admin
@@ -26,9 +26,7 @@ URL = "/admin/answer-term-rules"
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,

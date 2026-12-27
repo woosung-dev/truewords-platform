@@ -4,13 +4,13 @@ import uuid
 
 from app.modules.admin.models import AdminRole, AdminUser
 from app.modules.chat.models import (
+    AnswerCitation,
+    AnswerFeedback,
     FeedbackType,
     MessageRole,
     ResearchSession,
-    SessionMessage,
     SearchEvent,
-    AnswerCitation,
-    AnswerFeedback,
+    SessionMessage,
 )
 from app.modules.chatbot.models import ChatbotConfig
 

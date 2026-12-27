@@ -22,7 +22,7 @@ async def generate_answer_stream(
     generation_config: GenerationConfig,
     history: list[tuple[str, str]] | None = None,
     on_fallback: Callable[[], None] | None = None,
-) -> AsyncGenerator[str, None]:
+) -> AsyncGenerator[str]:
     """검색 결과 기반 스트리밍 답변 생성. R2 — GenerationConfig 단일 인자.
 
     유료 모델이 첫 글자를 내기 전에 실패하면 기본 모델로 답하고 ``on_fallback`` 을 부른다.
@@ -52,7 +52,7 @@ async def generate_answer_stream(
         yield chunk
 
 
-async def sanitize_answer_stream(chunks: AsyncGenerator[str, None], ctx: ChatContext) -> AsyncGenerator[str, None]:
+async def sanitize_answer_stream(chunks: AsyncGenerator[str], ctx: ChatContext) -> AsyncGenerator[str]:
     """안전 조각을 내보내고 끝까지 읽었을 때만 위기 안내를 붙여 최종 답을 채운다. 중단 시 원본 생성기도 닫는다."""
     sanitizer = StreamingSanitizer(context_texts=[r.text for r in ctx.context_results])
     answer: list[str] = []

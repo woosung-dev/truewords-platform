@@ -73,9 +73,7 @@ class HoondokStatsRepository:
         return await self._count(select(func.count()).where(PublicQuestion.status == "pending"))
 
     async def summaries_in_review(self) -> int:
-        return await self._count(
-            select(func.count()).where(col(SummaryUnit.review_status).in_(("draft", "review")))
-        )
+        return await self._count(select(func.count()).where(col(SummaryUnit.review_status).in_(("draft", "review"))))
 
     async def rights_pending(self) -> int:
         return await self._count(select(func.count()).where(ContentRight.status == "pending"))
