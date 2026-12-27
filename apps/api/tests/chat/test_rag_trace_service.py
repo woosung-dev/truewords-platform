@@ -611,6 +611,20 @@ async def test_pastoral_trace_carries_counsel_without_normal_answer(harness, par
     assert "010-1234" not in resp.generation.answer
 
 
+@pytest.mark.asyncio
+async def test_trace_names_the_model_that_wrote_a_fallback_answer(harness, monkeypatch) -> None:
+    monkeypatch.setattr(trace_service, "answer_model", lambda: gemini.MODEL_HELIUM)
+
+    async def provider(*args, on_fallback, **kwargs):
+        on_fallback()
+        yield "답"
+
+    with patch.object(trace_service, "generate_answer_stream", provider):
+        resp = await harness.service.run(RagTraceRequest(query="참사랑이란 무엇인가요?"))
+    assert "answer_fell_back_to_default_model" in resp.warnings
+    assert resp.effective_config is not None and resp.effective_config.generation_model == gemini.MODEL_GENERATE
+
+
 # ---------------------------------------------------------------------------
 # 9. 수집기 꺼짐 — 운영 경로 훅은 no-op
 # ---------------------------------------------------------------------------

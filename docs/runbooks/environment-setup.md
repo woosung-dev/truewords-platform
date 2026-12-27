@@ -41,7 +41,7 @@ API 문서는 http://localhost:8000/docs, 헬스는 http://localhost:8000/health
 | 변수 | 소유자·용도 | 로컬 기본/주의 |
 |---|---|---|
 | `GEMINI_API_KEY` | API, 모델 호출 | 실제 개발용 키 필요. CI는 외부 호출 없는 mock·placeholder |
-| `GEMINI_HELIUM_API_KEY` | API, 채팅 답 쓰기 전용 유료 키 | 선택. 넣으면 답만 Helium으로 쓰고 요금이 나온다. 비우면 `GEMINI_API_KEY`와 기본 모델을 쓴다 |
+| `GEMINI_HELIUM_API_KEY` | API, 채팅 답 쓰기 전용 유료 키 | 선택. 넣으면 답만 Helium으로 쓰고 요금이 나온다. Helium이 실패하거나 값을 비우면 `GEMINI_API_KEY`와 기본 모델을 쓴다 |
 | `DATABASE_URL` | API, PostgreSQL | `postgresql+asyncpg://…@localhost:5432/truewords`; test worktree는 별도 DB/포트 |
 | `QDRANT_URL`, `QDRANT_API_KEY` | API, 검색 저장소 | localhost:6333; 운영 값과 격리 |
 | `ADMIN_JWT_SECRET`, `COOKIE_SECURE` | API, 기존 데모 JWT 쿠키 | production은 기본 secret 금지·Secure 필수 |

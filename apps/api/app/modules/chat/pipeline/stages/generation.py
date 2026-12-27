@@ -337,6 +337,7 @@ class GenerationStage:
             ctx.context_results,
             generation_config=gen_cfg_for_call,
             history=history_window,
+            on_fallback=ctx.mark_answer_fallback,
         )
 
         # B4 — pastoral 모드일 때 상담 권유 출력 강제 보장 (LLM omit 방어).
