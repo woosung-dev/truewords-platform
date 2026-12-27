@@ -12,6 +12,8 @@ class Settings(BaseSettings):
 
     # AI
     gemini_api_key: SecretStr
+    # 답 쓰기 전용 유료 키. 있으면 채팅 답만 이 키와 Helium 으로 쓰고, 비어 있으면 위 키와 기본 모델로 쓴다.
+    gemini_helium_api_key: SecretStr | None = None
 
     # Qdrant
     qdrant_url: str = "http://localhost:6333"

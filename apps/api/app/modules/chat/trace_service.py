@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from time import perf_counter
 from typing import Any
 
-from app.core.common.gemini import MODEL_EMBEDDING, MODEL_GENERATE
+from app.core.common.gemini import MODEL_EMBEDDING, MODEL_GENERATE, answer_model
 from app.core.common.trace import (
     HybridCall,
     SpanRecord,
@@ -235,7 +235,7 @@ def count_rrf_mismatches(views: list[_TierView]) -> int:
     """fused 점수와 디버그 순위로 다시 계산한 RRF 가 다른 후보 수 (필터 전파 실측)."""
     mismatches = 0
     for v in views:
-        if v.dense is None or v.sparse is None or v.tier.scored_by_similarity:
+        if v.dense is None or v.sparse is None or v.tier.scored_in_app:
             continue
         for cid, score in zip(v.fused, v.scores, strict=False):
             expected = rrf_expected(_rank(v.dense, cid), _rank(v.sparse, cid))
@@ -426,7 +426,7 @@ def build_candidates(
                     dense_rank=dense_rank,
                     sparse_rank=sparse_rank,
                     fused_rank=fused_pos + 1 if fused_pos is not None else None,
-                    rrf_score=None if tv is not None and tv.tier.scored_by_similarity else rrf,
+                    rrf_score=None if tv is not None and tv.tier.scored_in_app else rrf,
                     qualified=(rrf >= tv.tier.threshold) if tv is not None and rrf is not None else None,
                     rerank_score=rerank_score,
                     rerank_rank=(rerank_pos + 1) if rerank_pos is not None and c.rerank is not None else None,
@@ -704,7 +704,11 @@ class RagTraceService:
                 from contextlib import aclosing
 
                 chunks = generate_answer_stream(
-                    ctx.request.query, context_results, generation_config=gen_cfg, history=history_window
+                    ctx.request.query,
+                    context_results,
+                    generation_config=gen_cfg,
+                    history=history_window,
+                    on_fallback=ctx.mark_answer_fallback,
                 )
                 async with aclosing(chunks):
                     async for chunk in chunks:
@@ -717,6 +721,8 @@ class RagTraceService:
             async for _ in sanitize_answer_stream(observed_chunks(), ctx):
                 pass
             state.generation.answer = ctx.answer
+            if ctx.answer_fell_back:
+                state.warnings.append("answer_fell_back_to_default_model")
             if span is not None:
                 span.output = {
                     "answer_chars": len(ctx.answer or ""),
@@ -874,7 +880,7 @@ class RagTraceService:
             query_rewrite_enabled_reason=reason("query_rewrite_enabled", req.overrides.query_rewrite_enabled),
             multiturn_enabled=rc.retrieval.multiturn_enabled,
             intent_classifier_enabled=rc.retrieval.intent_classifier_enabled,
-            generation_model=MODEL_GENERATE,
+            generation_model=MODEL_GENERATE if ctx.answer_fell_back else answer_model(),
             embedding_model=MODEL_EMBEDDING,
             rerank_top_k=rerank_top_k_for(ctx.intent) if ctx.intent else None,
             context_slice=generation_context_slice_for(ctx.intent) if ctx.intent else None,

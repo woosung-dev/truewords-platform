@@ -14,9 +14,10 @@ import asyncio
 from collections.abc import AsyncGenerator
 from time import perf_counter
 
+from google import genai
 from google.genai import types
 
-from app.core.common.gemini_client import get_client
+from app.core.common.gemini_client import get_client, get_helium_client
 
 # 관리자 rag-trace 수집기. 꺼져 있으면 훅 비용은 ContextVar.get() 1회다.
 from app.core.common.trace import current_trace
@@ -26,7 +27,21 @@ from app.core.config import settings
 _client = get_client()
 
 MODEL_GENERATE = "gemini-3.5-flash-lite"
+MODEL_HELIUM = "gemini-helium"
 MODEL_EMBEDDING = "gemini-embedding-001"
+
+
+def answer_model() -> str:
+    """채팅 답을 쓰는 모델. 전용 유료 키가 있을 때만 Helium 이다."""
+    return MODEL_HELIUM if settings.gemini_helium_api_key else MODEL_GENERATE
+
+
+def _client_and_config(model: str, **config_kwargs) -> tuple[genai.Client, types.GenerateContentConfig]:
+    """Helium 은 전용 유료 키로 부르고 생각을 짧게(low) 한다. 지정하지 않으면 답이 약 18초로 길어진다."""
+    if model != MODEL_HELIUM:
+        return _client, types.GenerateContentConfig(**config_kwargs)
+    thinking = types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
+    return get_helium_client(), types.GenerateContentConfig(thinking_config=thinking, **config_kwargs)
 
 
 async def embed_dense_query(text: str) -> list[float]:
@@ -71,12 +86,12 @@ async def generate_text(
     if response_schema is not None:
         config_kwargs["response_mime_type"] = "application/json"
         config_kwargs["response_schema"] = response_schema
-    config = types.GenerateContentConfig(**config_kwargs)
+    client, config = _client_and_config(model, **config_kwargs)
     t = current_trace.get()
     started = perf_counter() if t is not None else 0.0
     try:
         async with asyncio.timeout(timeout_seconds or settings.gemini_generate_timeout_seconds):
-            response = await _client.aio.models.generate_content(
+            response = await client.aio.models.generate_content(
                 model=model,
                 contents=prompt,
                 config=config,
@@ -101,11 +116,8 @@ async def generate_text_stream(
     상한. chunk 단위가 아닌 전체 stream lifetime cutoff — 마지막 chunk 가 시간 안
     yield 되지 않으면 TimeoutError. caller 는 partial result 도 손실 가능성 가정.
     """
-    config = types.GenerateContentConfig()
-    if system_instruction:
-        config = types.GenerateContentConfig(
-            system_instruction=system_instruction,
-        )
+    config_kwargs = {"system_instruction": system_instruction} if system_instruction else {}
+    client, config = _client_and_config(model, **config_kwargs)
     # google-genai >=0.8.0 에서 generate_content_stream 이 coroutine 으로 변경됨.
     # 직접 async for 시 'object with __aiter__ method, got coroutine' TypeError.
     # await 로 AsyncIterator 를 먼저 받은 뒤 async for 로 chunk 소비.
@@ -115,7 +127,7 @@ async def generate_text_stream(
     error: BaseException | None = None
     try:
         async with asyncio.timeout(settings.gemini_stream_timeout_seconds):
-            stream = await _client.aio.models.generate_content_stream(
+            stream = await client.aio.models.generate_content_stream(
                 model=model,
                 contents=prompt,
                 config=config,

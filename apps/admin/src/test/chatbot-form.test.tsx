@@ -142,16 +142,17 @@ describe("ChatbotForm", () => {
             ...SEARCH_TIERS_DEFAULTS,
             search_mode: "weighted",
             tiers: [],
-            weighted_sources: [{ source: "A", weight: 2, score_threshold: 0.1 }],
+            weighted_sources: [{ source: "A", weight: 0.9, score_threshold: 0.1 }],
           },
         }}
       />,
     );
 
-    expect(screen.queryByText("×1.03")).not.toBeInTheDocument();
+    expect(screen.queryByText("×0.9")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "소스마다 20개씩 고르게 찾기" }));
-    expect(screen.getByText("×1.03")).toBeInTheDocument();
+    expect(screen.getByText("×0.9")).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton", { name: /점수 임계값/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
 
     fireEvent.submit(container.querySelector("form")!);
     expect(onSubmit).toHaveBeenCalledWith(

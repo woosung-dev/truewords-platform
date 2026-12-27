@@ -423,6 +423,7 @@ class ChatService:
                 ctx.context_results,
                 generation_config=gen_cfg_for_call,
                 history=select_history_window(ctx.history) or None,
+                on_fallback=ctx.mark_answer_fallback,
             )
             # ctx.answer 는 원문으로 쌓이고, 내보내는 조각만 치환한다(낱말이 조각 경계에 걸리면 붙잡아 둔다).
             term_sub = TermSubstituter(ctx.term_rules)

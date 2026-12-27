@@ -63,6 +63,8 @@ class ChatContext:
     # 관리자가 정한 답변 용어 치환 규칙 — _run_pre_pipeline 이 채운다. 출처(sources)에는 쓰지 않는다.
     term_rules: list[TermRule] = field(default_factory=list)
     stream_sanitizer_aborted: bool = False
+    # 유료 모델이 실패해 기본 모델이 답을 썼다. 유료 모델 답 자리에 저장하지 않는다.
+    answer_fell_back: bool = False
     assistant_message: SessionMessage | None = None
 
     # P0-E — 최종 결정된 답변 모드 (standard/theological/pastoral/beginner/kids).
@@ -103,6 +105,9 @@ class ChatContext:
 
     # R1 Phase 3 N3: FSM 상태 (Stage 가 진입/완료 시 갱신, logger.warning 검증)
     pipeline_state: PipelineState = PipelineState.INIT
+
+    def mark_answer_fallback(self) -> None:
+        self.answer_fell_back = True
 
     @property
     def context_results(self) -> list[SearchResult]:

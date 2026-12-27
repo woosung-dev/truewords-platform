@@ -79,6 +79,17 @@ def get_client(*, retry_429: bool = True) -> genai.Client:
     )
 
 
+@lru_cache(maxsize=1)
+def get_helium_client() -> genai.Client:
+    """답 쓰기 전용 유료 키(GEMINI_HELIUM_API_KEY) 클라이언트. 재시도 정책은 chat 과 같다."""
+    if not settings.gemini_helium_api_key:
+        raise RuntimeError("GEMINI_HELIUM_API_KEY 가 없다")
+    return genai.Client(
+        api_key=settings.gemini_helium_api_key.get_secret_value(),
+        http_options=_build_chat_http_options(),
+    )
+
+
 def build_ingest_client(api_key: str) -> genai.Client:
     """관리자가 업로드 한 건에 넣은 외부 키로 적재용 클라이언트를 만든다.
 
@@ -90,3 +101,4 @@ def build_ingest_client(api_key: str) -> genai.Client:
 def clear_cache() -> None:
     """테스트/리로드 용. 일반 코드에서 호출 지양."""
     get_client.cache_clear()
+    get_helium_client.cache_clear()
