@@ -44,6 +44,28 @@ test("운영 점검은 compose 에 정의된 서비스 전부가 정상일 때�
   assert.match(checkContainers(false, null), /containers OK 5개 정상 \(4 healthy \+ cloudflared up\)/);
 });
 
+const geminiCheck = ops.slice(ops.indexOf("gemini_sanitize() {"), ops.indexOf("# ── 7."));
+const geminiSettings = ops.slice(ops.indexOf('GEMINI_BUDGET_S="'), ops.indexOf('cd "$TW_DIR"'));
+function checkGemini(line) {
+  return execFileSync(
+    "bash",
+    [
+      "-c",
+      `BAD=""
+    ${geminiSettings}
+    sudo() { printf '%s\\n' '[probe] 진단 줄' '${line}'; }
+    record() { printf '%s %s %s\\n' "$1" "$2" "$3"; }
+    ${geminiCheck}`,
+    ],
+    { encoding: "utf8", env: { PATH: process.env.PATH } },
+  );
+}
+test("Gemini 점검은 유료 키만 실패하면 WARN, 기존 키가 실패하면 FAIL", () => {
+  assert.match(checkGemini("GEMINI_PROBE verdict=OK detail=정상"), /^gemini-key OK 정상/);
+  assert.match(checkGemini("GEMINI_PROBE verdict=WARN detail=helium 429"), /^gemini-key WARN helium 429/);
+  assert.match(checkGemini("GEMINI_PROBE verdict=FAIL detail=양쪽"), /^gemini-key FAIL 양쪽/);
+});
+
 test("이미지 GC dry-run은 web 및 실행중/명시롤백 태그를 보존", () => {
   const temporary = mkdtempSync(path.join(tmpdir(), "truewords-gc-test-"));
   const preserveFile = path.join(temporary, "preserve-images.txt");

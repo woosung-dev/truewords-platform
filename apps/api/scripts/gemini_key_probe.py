@@ -20,6 +20,11 @@ Gemini 는 이 서비스의 **유일한 외부 의존**이다. 키가 회수되�
 봐서 "업로드만 실패" 와 "백업 자체 실패" 를 구분하는 것과 같은 원칙이다. 여기서
 멈추면 검사 행이 하나인 이유가 사라진다.
 
+── 답 쓰기 전용 유료 키(Helium) ───────────────────────────────────────────
+`GEMINI_HELIUM_API_KEY` 가 있을 때만 세 번째로 찌른다. 이 키가 죽으면 기본 모델이
+대신 답하므로 챗봇은 살아 있다. 그래서 FAIL 이 아니라 **WARN** 이다. 대신 답하기가
+고장을 가리기 때문에 이 검사가 없으면 아무도 모른 채 답의 질만 떨어진다.
+
 ── 무엇을 healthy 로 보는가 ───────────────────────────────────────────────
 HTTP 성공 여부만 본다. **응답 텍스트는 판정에 쓰지 않는다.** thinking 모델은
 200 + finish_reason=MAX_TOKENS + 빈 parts 로 답할 수 있고, 그때 SDK 의
@@ -39,6 +44,9 @@ INVALID_ARGUMENT 가 될 수 있고, 그러면 이 검사는 **정상인 키를 
 
   규칙: probe 요청은 운영이 매일 성공시키는 요청의 **부분집합**이어야 한다.
 
+Helium 만 `thinking_level=LOW` 를 보낸다. 운영 답 호출이 늘 보내는 값이라 규칙에
+맞고, 빼면 생각이 길어져 느리고 비싸다.
+
 대신 usage_metadata 로 실제 소비 토큰을 찍는다. 며칠 로그를 보고 근거를 갖고
 줄인다 (지금 줄이는 건 추측이다).
 
@@ -55,8 +63,9 @@ retriable_codes` 다 (`_api_client.retry_args`). 즉 **transport 예외
     import                       ≈ 2.7s   (컨테이너 실측 — 예산에 포함된다)
     embed    2 × 8s  + 2s        = 18s
     generate 2 × 12s + 2s        = 26s
+    helium   2 × 12s + 2s        = 26s   (유료 키가 있을 때만)
                                  ─────────
-                                   46.7s  < 기본 예산 50s
+                                   72.7s  < 기본 예산 80s
 
 예산을 이보다 짧게 주면 import 단계에서 먼저 터지므로, 그 경우를 별도 분기로
 진단한다 (main() 의 import 가드). 원인이 다르면 조치도 달라야 한다.
@@ -70,7 +79,7 @@ retriable_codes` 다 (`_api_client.retry_args`). 즉 **transport 예외
 stdout 에 **접두사로 찾는** 한 줄을 낸다. "마지막 줄" 이 아니다 — 진단 출력이나
 SDK 로그가 뒤에 붙을 수 있다.
 
-    GEMINI_PROBE verdict=OK|FAIL detail=<개행 없는 한 줄>
+    GEMINI_PROBE verdict=OK|WARN|FAIL detail=<개행 없는 한 줄>
 
 detail 은 **전부 우리가 조립한 문자열**이다. Google 원문 메시지는 절대 넣지
 않는다 — `/opt/ops-status.json` 은 `"` 만 escape 하고 `~/truewords-cron.log` 는
@@ -92,10 +101,11 @@ stderr 를 오염시킨다.
       -e GEMINI_API_KEY=invalid-key-for-drill backend python scripts/gemini_key_probe.py
     # ↑ 출력의 `key sha8` 이 정상 실행과 **달라야** 한다. 같으면 -e 가 먹지 않은
     #   것이고 그 리허설은 아무것도 검증하지 않았다.
+    # Helium 쪽 리허설은 -e GEMINI_HELIUM_API_KEY=invalid-key-for-drill (WARN 이 나와야 한다)
 
 종료 코드:
-    0  두 surface 모두 정상
-    1  하나 이상 실패 (분류는 detail)
+    0  챗봇이 답할 수 있다 (OK, 또는 Helium 키만 실패한 WARN)
+    1  기존 키의 surface 가 하나 이상 실패 (분류는 detail)
 
 상세 ADR: docs/dev-log/2026-07-30-silent-scheduled-job-failure.md
 """
@@ -158,7 +168,7 @@ class EmptyEmbedding(RuntimeError):
 
 
 class Probe(NamedTuple):
-    name: str  # "embed" | "generate"
+    name: str  # "embed" | "generate" | "helium"
     ok: bool
     code: str  # 실패 시 화이트리스트 분류 코드, 성공 시 ""
     seconds: float
@@ -290,7 +300,7 @@ def probe_embed(client: Any, model: str, deadline: float) -> Probe:
         return Probe("embed", False, classify(exc), time.monotonic() - started, "")
 
 
-def probe_generate(client: Any, model: str, deadline: float) -> Probe:
+def probe_generate(client: Any, model: str, deadline: float, *, name: str = "generate", thinking: Any = None) -> Probe:
     from google.genai import types
 
     started = time.monotonic()
@@ -298,11 +308,13 @@ def probe_generate(client: Any, model: str, deadline: float) -> Probe:
 
         def call() -> Any:
             # 운영 generate_text 와 같은 최소 요청. max_output_tokens /
-            # thinking_config 를 넣지 않는 이유는 모듈 docstring 참조.
+            # thinking_config 를 더하지 않는 이유는 모듈 docstring 참조(Helium 만 운영과 같은 low).
             return client.models.generate_content(
                 model=model,
                 contents="ping",
-                config=types.GenerateContentConfig(http_options=_http_options(GEN_TIMEOUT_MS)),
+                config=types.GenerateContentConfig(
+                    http_options=_http_options(GEN_TIMEOUT_MS), thinking_config=thinking
+                ),
             )
 
         response = _with_retry(call, deadline)
@@ -317,9 +329,9 @@ def probe_generate(client: Any, model: str, deadline: float) -> Probe:
                 f"/think={usage.thoughts_token_count or 0}"
             )
         )
-        return Probe("generate", True, "", time.monotonic() - started, note)
+        return Probe(name, True, "", time.monotonic() - started, note)
     except Exception as exc:
-        return Probe("generate", False, classify(exc), time.monotonic() - started, "")
+        return Probe(name, False, classify(exc), time.monotonic() - started, "")
 
 
 def _hint_both(code: str) -> str:
@@ -386,6 +398,29 @@ def compose(embed: Probe, gen: Probe, fingerprint: str, tier: str) -> tuple[str,
     )
 
 
+def _hint_helium(code: str) -> str:
+    if code.startswith(("402", "403", "429")):
+        return "유료 키의 잔액·결제·한도를 확인한다"
+    if code.startswith(("400", "401")):
+        return "유료 키가 무효(회수/삭제)인지, 결제가 연결돼 있는지 확인한다"
+    if code.startswith("404"):
+        return "모델 ID 가 사라졌다 — app/core/common/gemini.py 의 MODEL_HELIUM 확인"
+    if code == "not-run-budget":
+        return "예산을 다 써서 호출하지 못했다 — 앞 호출이 느렸다"
+    return "Gemini 지연 또는 네트워크 — 반복되는지 본다"
+
+
+def add_helium(verdict: str, detail: str, helium: Probe, fingerprint: str) -> tuple[str, str]:
+    """유료 키 결과를 기존 판정에 더한다. 기본 모델이 대신 답하므로 이 키만 죽으면 WARN 이다."""
+    tail = f"helium key sha8={fingerprint}"
+    if helium.ok:
+        return verdict, f"{detail} · helium {helium.seconds:.2f}s·{helium.note} · {tail}"
+    problem = f"helium {helium.code} — {_hint_helium(helium.code)}"
+    if verdict != "OK":
+        return verdict, f"{detail} · {problem} · {tail}"
+    return "WARN", f"{problem}. 답은 기본 모델이 대신 쓰고 있다 · {tail} · {detail}"
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -394,8 +429,8 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--budget-seconds",
         type=int,
-        default=50,
-        help="전체 wall-clock 상한 (SIGALRM). 최악 소요 44s + 여유. 기본 50",
+        default=80,
+        help="전체 wall-clock 상한 (SIGALRM). 최악 소요 72.7s + 여유. 기본 80",
     )
     return parser.parse_args(argv)
 
@@ -416,8 +451,8 @@ def main(argv: list[str] | None = None) -> int:
     # 지연 import — 실패해도 traceback 대신 판정 한 줄을 남겨야 한다. traceback 만
     # 남기면 bash 는 "판정 없음" 으로 떨어져 키 실패와 스크립트 부재를 구분 못 한다.
     try:
-        from app.core.common.gemini import MODEL_EMBEDDING, MODEL_GENERATE
-        from app.core.common.gemini_client import get_client
+        from app.core.common.gemini import MODEL_EMBEDDING, MODEL_GENERATE, MODEL_HELIUM
+        from app.core.common.gemini_client import get_client, get_helium_client
         from app.core.config import settings
     except BudgetExceeded:
         # BudgetExceeded 를 아래 핸들러가 삼키면 "컨테이너 env / 이미지 확인" 이라는
@@ -455,11 +490,26 @@ def main(argv: list[str] | None = None) -> int:
     else:
         # embed 가 실패해도 **반드시** 호출한다 — 어느 쪽이 살아 있는지가 원인을 가른다.
         gen = probe_generate(client, MODEL_GENERATE, deadline)
+    verdict, detail = compose(embed, gen, fingerprint, settings.gemini_tier)
+    if settings.gemini_helium_api_key:
+        if time.monotonic() >= deadline:
+            helium = Probe("helium", False, "not-run-budget", 0.0, "")
+        else:
+            from google.genai import types
+
+            helium = probe_generate(
+                get_helium_client(),
+                MODEL_HELIUM,
+                deadline,
+                name="helium",
+                thinking=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
+            )
+        helium_key = settings.gemini_helium_api_key.get_secret_value()
+        verdict, detail = add_helium(verdict, detail, helium, hashlib.sha256(helium_key.encode()).hexdigest()[:8])
     signal.alarm(0)
 
-    verdict, detail = compose(embed, gen, fingerprint, settings.gemini_tier)
     _emit(verdict, detail)
-    return 0 if verdict == "OK" else 1
+    return 1 if verdict == "FAIL" else 0
 
 
 if __name__ == "__main__":

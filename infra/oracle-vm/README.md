@@ -437,7 +437,7 @@ docker compose --env-file .env exec -T backend \
 | `suggested-q`   | `max(suggested_at)` < 10일                                                              | `refresh-questions.sh` 미실행                                                                                                                                                                 |
 | `containers`    | 이 VM 의 compose 에 정의된 서비스 전부 — cloudflared 는 up, 나머지 healthy              | 분리 전(5개)·분리 후(web 포함 6개) 구성을 같은 스크립트로. compose 에 없는 web 은 오탐이 아니고, 정의됐는데 죽으면 FAIL                                                                       |
 | `disk`          | < 70% 주의 / < 80% 임계                                                                 | 디스크 포화. 한 달에 25GB 늘던 실측(2026-08-30)에서 80% 는 남은 시간이 3주도 안 됐다. WARN 은 종료코드를 바꾸지 않는다                                                                        |
-| `gemini-key`    | embed + generate 둘 다 HTTP 성공, embed 차원 = 1536                                     | **유일한 외부 의존 사망** — 키 회수·청구 중단·quota 소진·모델 폐기·차원 변경                                                                                                                  |
+| `gemini-key`    | embed + generate 둘 다 HTTP 성공, embed 차원 = 1536 · Helium 키가 있으면 그 키도 (WARN) | **유일한 외부 의존 사망** — 키 회수·청구 중단·quota 소진·모델 폐기·차원 변경                                                                                                                  |
 | `hoondok-today` | 오늘·내일 편성 존재                                                                     | 운영자 수기 편성이 끊겨 홈이 "오늘 말씀 없음" 이 되는 것. WARN 이라 종료코드를 바꾸지 않는다                                                                                                  |
 | `hoondok-push`  | 구독이 있는데 `max(last_sent_on)` 이 어제보다 이전 · 또는 알림 켠 사용자 ≥1 인데 구독 0 | 발송 cron 중단·VAPID 누락 · 구독이 삭제됨(발송기 prune·브라우저 데이터 삭제). 켠 사용자도 0이면 아직 아무도 켜지 않은 정상 상태라 OK. WARN                                                    |
 
@@ -467,11 +467,13 @@ make ops-check
 | OK              | FAIL 404 | **키는 살아 있다.** `MODEL_GENERATE` 가 폐기됐다                          |
 | FAIL `dim-3072` | OK       | **키는 살아 있다.** HTTP 200 인데 차원이 바뀌었다 → Qdrant 가 전부 깨진다 |
 
-**요청에 옵션을 더하지 않는다.** `max_output_tokens` / `thinking_config` 를 넣지 않는다 — gemini-3.5 계열은 `thinking_budget` 대신 `thinking_level` 을 받아 400 이 될 수 있고, 그러면 이 검사가 **정상인 키를 "무효" 로 보고**한다. 경보를 못 믿게 만드는 게 검사가 없는 것보다 나쁘다. 원칙: **probe 요청은 운영이 매일 성공시키는 요청의 부분집합이어야 한다.** 실측 결과 `think=0` 이라 옵션이 애초에 불필요했다.
+**답 쓰기 전용 유료 키.** `GEMINI_HELIUM_API_KEY` 가 있으면 그 키로 Helium 도 한 번 부른다. 이 키만 실패하면 `WARN` 이다 — 기본 모델이 대신 답하므로 챗봇은 살아 있지만, 그래서 화면만 봐서는 알 수 없다. 키가 없으면 부르지 않는다.
 
-**상한이 세 층이고 순서가 중요하다.** `python 예산(50s) < 컨테이너 timeout(60s) < 호스트 timeout(75s)`. 안쪽만 분류된 판정을 낼 수 있고, 실제로 일을 멈추는 건 컨테이너 안 `timeout` 이다 — docker 에 exec 를 죽이는 API 가 없어 **바깥 timeout 은 CLI 만 죽이고 컨테이너 안 프로세스는 고아로 남는다.** 그리고 `sudo timeout` 순서여야 한다 (`timeout sudo` 면 비특권 timeout 이 root 자식을 못 죽여 `waitpid` 에 매달린다).
+**요청에 옵션을 더하지 않는다.** `max_output_tokens` / `thinking_config` 를 넣지 않는다 — gemini-3.5 계열은 `thinking_budget` 대신 `thinking_level` 을 받아 400 이 될 수 있고, 그러면 이 검사가 **정상인 키를 "무효" 로 보고**한다. 경보를 못 믿게 만드는 게 검사가 없는 것보다 나쁘다. 원칙: **probe 요청은 운영이 매일 성공시키는 요청의 부분집합이어야 한다.** 실측 결과 `think=0` 이라 옵션이 애초에 불필요했다. Helium 호출만 운영 답과 같은 `thinking_level=LOW` 를 보낸다.
 
-예산 50s 의 근거는 실측 산수다 — `import 2.7s + embed(2×8+2) + generate(2×12+2) = 46.7s`. **컨테이너 안 import 가 2.7s** 이므로 그보다 짧은 예산은 API 호출 전에 터지고, 그 경우를 별도로 진단한다(원인이 다르면 조치도 달라야 한다).
+**상한이 세 층이고 순서가 중요하다.** `python 예산(80s) < 컨테이너 timeout(90s) < 호스트 timeout(105s)`. 안쪽만 분류된 판정을 낼 수 있고, 실제로 일을 멈추는 건 컨테이너 안 `timeout` 이다 — docker 에 exec 를 죽이는 API 가 없어 **바깥 timeout 은 CLI 만 죽이고 컨테이너 안 프로세스는 고아로 남는다.** 그리고 `sudo timeout` 순서여야 한다 (`timeout sudo` 면 비특권 timeout 이 root 자식을 못 죽여 `waitpid` 에 매달린다).
+
+예산 80s 의 근거는 산수다 — `import 2.7s + embed(2×8+2) + generate(2×12+2) + helium(2×12+2) = 72.7s`. **컨테이너 안 import 가 2.7s** 이므로 그보다 짧은 예산은 API 호출 전에 터지고, 그 경우를 별도로 진단한다(원인이 다르면 조치도 달라야 한다).
 
 리허설은 env 만으로 전 분기를 재현한다.
 
@@ -486,9 +488,13 @@ ssh truewords-oracle 'GEMINI_PROBE_SCRIPT=scripts/nope.py bash ~/truewords/ops-c
 # 잘못된 키 — 실제 400. 과금·quota 소모가 없어 운영 키에 영향을 주지 않는다.
 ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T \
   -e GEMINI_API_KEY=invalid-key-for-drill backend python scripts/gemini_key_probe.py'
+
+# 유료 키만 잘못된 경우 — verdict=WARN 이 나와야 한다.
+ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec -T \
+  -e GEMINI_HELIUM_API_KEY=invalid-key-for-drill backend python scripts/gemini_key_probe.py'
 ```
 
-> 마지막 리허설에서 출력의 `key sha8` 이 정상 실행과 **달라야** 한다. 같으면 `-e` 가 먹지 않은 것이고 **그 리허설은 아무것도 검증하지 않았다.** 지문을 찍는 이유가 이것이다.
+> 잘못된 키 리허설에서 출력의 `key sha8`(유료 키는 `helium key sha8`) 이 정상 실행과 **달라야** 한다. 같으면 `-e` 가 먹지 않은 것이고 **그 리허설은 아무것도 검증하지 않았다.** 지문을 찍는 이유가 이것이다.
 
 **비용 — 실측.** 한 번에 generate 입력 2 / 출력 9 토큰 + embed 입력 약 2 토큰. paid 단가(입력 $0.30, 출력 $2.50, 임베딩 $0.15 / 1M) 기준 **1회 약 $0.0000234**.
 
@@ -497,7 +503,7 @@ ssh truewords-oracle 'cd ~/truewords && sudo docker compose --env-file .env exec
 | cron 1회/일 (기본)           | **약 $0.0085** (1센트 미만) |
 | 배포 포함 5회/일 (과다 가정) | **약 $0.043**               |
 
-무시할 수준이다. 429 는 신호이므로 재시도하지 않아(`retry_429=False`) probe 가 quota 를 되풀이 소모하지 않는다.
+무시할 수준이다. 이 표에는 Helium 호출이 빠져 있다(실측 전, 키가 있을 때만 점검 한 번에 1회). 429 는 신호이므로 재시도하지 않아(요청마다 `attempts=1`) probe 가 quota 를 되풀이 소모하지 않는다.
 
 **커버하지 않는 것**: `generate_content_stream`. 운영 채팅은 스트리밍이지만 스트림만 깨지는 건 SDK 문제이지 키 실패가 아니다.
 
