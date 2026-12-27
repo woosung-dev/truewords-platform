@@ -197,7 +197,11 @@ class SummaryService:
 
     async def detail(self, unit_id):
         unit, right, payload = await self.published(unit_id)
-        following = [i for i in await self.list_public(unit.content_right_id) if i.position > payload["position"]]
+        later = [
+            (revision.payload["position"], u.id)
+            for u, revision in await self.repo.published_units(unit.content_right_id)
+            if revision.payload["position"] > payload["position"]
+        ]
         used = document_asset_ids(payload["body"]) | image_asset_ids(payload)
         # 공개 응답은 허용 필드만 골라 담는다 — uncertainty·generation·검수 메모는 제외.
         return SummaryDetail(
@@ -224,7 +228,7 @@ class SummaryService:
             assets=[
                 self.asset_response(unit.id, asset) for asset in await self.repo.assets(unit.id) if asset.id in used
             ],
-            next_id=following[0].id if following else None,
+            next_id=min(later, key=lambda x: x[0])[1] if later else None,
         )
 
     async def evidence_source(self, unit_id, index):

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, FolderOpen, Pencil, Plus, Power, Tag, Trash2, X } from "lucide-react";
 import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -10,9 +10,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useUnsavedClose } from "@/components/unsaved-footer";
 import { dataSourceCategoryAPI } from "@/features/data-source/api";
 import { getCategoryColors } from "@/features/data-source/category-colors";
-import { CategoryForm, type CategoryFormValues } from "@/features/data-source/components/category-form";
+import {
+  CategoryForm,
+  type CategoryFormValues,
+  categorySaveKey,
+} from "@/features/data-source/components/category-form";
 import DeleteConfirmDialog, { type DeleteTarget } from "@/features/data-source/components/delete-confirm-dialog";
 import VolumeTransferSheet from "@/features/data-source/components/volume-transfer-sheet";
 import {
@@ -40,6 +45,16 @@ export default function CategoryTab() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<DataSourceCategory | null>(null);
   const [initial, setInitial] = useState(EMPTY_FORM);
+  const [formDirty, setFormDirty] = useState(false);
+  const closeSheet = () => {
+    setSheetOpen(false);
+    setFormDirty(false);
+  };
+  const sheetClose = useUnsavedClose({
+    dirty: formDirty,
+    busy: useIsMutating({ mutationKey: categorySaveKey }) > 0,
+    onClose: closeSheet,
+  });
   const statsQuery = useCategoryStats();
   const { data: categoryStats, isLoading: statsLoading } = statsQuery;
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
@@ -476,7 +491,7 @@ export default function CategoryTab() {
       </Card>
 
       {/* 추가/수정 Sheet */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      <Sheet open={sheetOpen} onOpenChange={(open) => !open && sheetClose.requestClose()}>
         <SheetContent className="flex flex-col p-0 gap-0">
           {/* 헤더 — Key Badge 제거 (시스템 내부 식별자, 사용자에게 노출 안 함) */}
           <SheetHeader className="px-6 pt-6 pb-4 border-b">
@@ -489,7 +504,9 @@ export default function CategoryTab() {
             editing={editing}
             initial={initial}
             sortOrder={categories.length + 1}
-            onClose={() => setSheetOpen(false)}
+            close={sheetClose}
+            onDirtyChange={setFormDirty}
+            onClose={closeSheet}
           />
         </SheetContent>
       </Sheet>
@@ -510,7 +527,7 @@ export default function CategoryTab() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        targets={deleteTarget ? [deleteTarget] : []}
+        target={deleteTarget}
         busy={deleteVolume.isPending}
         onConfirm={handleDeleteConfirm}
       />

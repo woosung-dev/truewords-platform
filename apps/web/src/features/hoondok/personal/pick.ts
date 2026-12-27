@@ -130,13 +130,6 @@ export function buildReason(scored: Pick<CardScore, "interests" | "moods"> | nul
   return `${quotedList(names)} 고르셔서 ${tail}`;
 }
 
-/** 홈 책갈피 카드 아래 한 줄. 이름은 두 개까지만 인용한다(주제 먼저). */
-export function homeReason(scored: Pick<CardScore, "interests" | "moods"> | null): string {
-  if (!scored) return FALLBACK_REASON;
-  const names = [...scored.interests, ...scored.moods].map((o) => o.label).slice(0, 2);
-  return names.length > 0 ? `${quotedList(names)} 고르셔서 꽂아 둔 장이에요` : FALLBACK_REASON;
-}
-
 /** 첫 말씀 제목. 계정 이름이 있으면 부르고, 없으면 대체 호칭 없이 "오늘의 첫 말씀". */
 export function firstWordTitle(displayName: string | null | undefined): string {
   const name = displayName?.trim();

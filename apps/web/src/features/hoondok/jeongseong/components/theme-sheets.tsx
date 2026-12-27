@@ -21,6 +21,7 @@ import { type JeongseongPeriodResponse, jeongseongAPI } from "../../jeongseong-a
 import { goBackInApp } from "../../nav-history";
 import { MoreButton } from "../../personal/components/more-button";
 import { JEONGSEONG_KEY, SUMMARY_KEY } from "../../query-keys";
+import { addDaysIso } from "../../today";
 import { createErrorMessage, UNAUTHORIZED, useCreateJeongseong } from "../../use-jeongseong";
 import { useKstDate } from "../../use-kst-date";
 import { readLastSeen, shouldOfferReturnDay, writeLastSeen } from "../return-day";
@@ -35,7 +36,6 @@ import {
   toggleTheme,
 } from "../theme";
 import {
-  addDaysIso,
   DEFAULT_DURATION,
   DURATION_OPTIONS,
   dayOfText,
@@ -125,6 +125,7 @@ function ThemeGroup({
 }
 
 function StartForm({
+  create,
   onClose,
   onStarted,
   step,
@@ -132,6 +133,7 @@ function StartForm({
   vow,
   onVow,
 }: {
+  create: ReturnType<typeof useCreateJeongseong>;
   onClose: () => void;
   onStarted: () => void;
   step: 1 | 2;
@@ -140,7 +142,6 @@ function StartForm({
   onVow: (vow: string) => void;
 }) {
   const router = useRouter();
-  const create = useCreateJeongseong();
   const today = useKstDate();
   const fieldId = useId();
   const [themes, setThemes] = useState<string[]>([]);
@@ -427,8 +428,12 @@ function StartSheet({ onClose, onStarted }: { onClose: () => void; onStarted: ()
   // 단계는 시트가 가진다 — 설명(lede)은 1단계에만 둔다(2단계는 한 화면에 들어가게)
   const [step, setStep] = useState<1 | 2>(1);
   const [vow, setVow] = useState("");
+  const create = useCreateJeongseong();
   const guard = useLeaveGuard({
     isDirty: vow.trim() !== "",
+    // 시작한 뒤에도 홈으로 옮겨 갈 때까지 묻지 않는다
+    isBusy: create.isPending || create.isSuccess,
+    title: "쓰던 한 줄을 지우고 나갈까요?",
     body: "아직 저장하지 않은 한 줄이 사라져요. 되돌릴 수 없어요.",
     onBack: onClose,
   });
@@ -443,6 +448,7 @@ function StartSheet({ onClose, onStarted }: { onClose: () => void; onStarted: ()
       >
         {isLoading || user ? (
           <StartForm
+            create={create}
             onClose={close}
             onStarted={() => guard.leave(onStarted)}
             step={step}

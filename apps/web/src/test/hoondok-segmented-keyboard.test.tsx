@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { WeekStrip } from "@/components/hoondok/week-strip";
 import { handleSegmentKeyDown } from "@/features/hoondok/segmented-keyboard";
 
 function Segments() {
@@ -41,10 +40,5 @@ describe("훈독 비시각 조작", () => {
     expect(last).toHaveFocus();
     fireEvent.keyDown(last, { key: "ArrowRight" });
     expect(first).toHaveFocus();
-  });
-  it("주간 완료를 요일과 함께 접근성 이름으로 알린다", () => {
-    render(<WeekStrip todayWeekday={2} doneByDay={[true, false]} />);
-    expect(screen.getByLabelText("일요일 · 훈독 완료")).toHaveAttribute("data-done");
-    expect(screen.getByLabelText("화요일")).toHaveAttribute("aria-current", "date");
   });
 });

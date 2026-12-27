@@ -97,11 +97,6 @@ export class AskError extends Error {
   }
 }
 
-/** 던져진 값을 화면 문구로. AbortError 는 사용자가 떠난 것이므로 호출자가 먼저 걸러낸다. */
-export function askErrorMessage(error: unknown): string {
-  return error instanceof AskError ? error.message : ASK_ERROR_MESSAGE.failed;
-}
-
 async function errorKind(res: Response): Promise<AskErrorKind> {
   if (res.status === 401) return "auth";
   if (res.status === 429) return (await errorCode(res)) === "ASK_DAILY_LIMIT" ? "daily-limit" : "rate-limit";

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { matchScore, searchByLabel } from "@/components/nav/menu-match";
-import { DASHBOARD_ITEM, findActiveNavItem, NAV_GROUPS, NAV_ITEMS, navItemByHref } from "@/components/nav/nav-items";
+import {
+  DASHBOARD_ITEM,
+  findActiveNavItem,
+  NAV_GROUPS,
+  NAV_ITEMS,
+  NAV_SUBGROUPS,
+  navItemByHref,
+} from "@/components/nav/nav-items";
 
 describe("findActiveNavItem", () => {
   it("하위 경로에서는 가장 긴 메뉴가 활성이다", () => {
@@ -66,16 +73,16 @@ it("오늘 운영은 독립 메뉴이고 모든 목적지가 한 번씩 등록�
       "훈독 운영",
       [
         "AI 훈독 제작·편성",
-        "공식 정성",
-        "사용자 문의",
-        "홈 배경",
         "오늘의 말씀 카드",
-        "공지사항",
+        "홈 배경",
         "훈독 배경음",
-        "훈독 나눔",
+        "공지사항",
+        "공식 정성",
         "추천 질문 검수",
-        "말씀 AI 요약",
+        "훈독 나눔",
+        "사용자 문의",
         "서고 분류",
+        "말씀 AI 요약",
         "훈독 권리",
       ],
     ],
@@ -83,4 +90,20 @@ it("오늘 운영은 독립 메뉴이고 모든 목적지가 한 번씩 등록�
     ["챗봇·자료 관리", ["챗봇", "데이터 소스"]],
     ["시스템 관리", ["관리자 계정", "감사 로그"]],
   ]);
+});
+
+it("훈독 운영의 모든 메뉴는 하위 묶음 하나에 들고, 다른 그룹은 묶음이 없다", () => {
+  expect(
+    NAV_SUBGROUPS.map((sub) => [
+      sub.label,
+      NAV_ITEMS.filter((item) => item.subgroup === sub.id).map((item) => item.label),
+    ]),
+  ).toEqual([
+    ["훈독 편성", ["AI 훈독 제작·편성", "오늘의 말씀 카드", "홈 배경", "훈독 배경음"]],
+    ["소식·정성", ["공지사항", "공식 정성"]],
+    ["사용자 글", ["추천 질문 검수", "훈독 나눔", "사용자 문의"]],
+    ["책·서고", ["서고 분류", "말씀 AI 요약", "훈독 권리"]],
+  ]);
+  // 묶음 없이 등록하면 메뉴에서 사라지므로 빠진 항목이 없어야 한다
+  expect(NAV_ITEMS.filter((item) => Boolean(item.subgroup) !== (item.group === "hoondok"))).toEqual([]);
 });

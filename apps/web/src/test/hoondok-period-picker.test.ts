@@ -30,6 +30,7 @@ const week: WeeklyBookmarkWeek = {
   card,
   week_start: "2026-12-20",
   basis: "general",
+  opened: true,
   pinned: false,
   pinned_on: null,
   star_dates: ["2026-12-20"],

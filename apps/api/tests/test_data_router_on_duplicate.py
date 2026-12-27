@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 
+import pytest
+
 from app.modules.admin.ingest_service import _compute_content_hash, _predict_outcome
 
 
@@ -301,6 +303,19 @@ def test_strategy_running_replace_no_reset():
     )
     assert s["needs_reset"] is False
     assert s["payload_sources"] is None
+
+
+@pytest.mark.parametrize("status", ["failed", "partial", "running", "pending"])
+@pytest.mark.parametrize(("existing_hash", "needs_reset"), [("h_old", True), ("h_new", False), (None, False)])
+def test_strategy_unfinished_resumes_only_same_content(status, existing_hash, needs_reset):
+    """끝나지 않은 적재는 내용이 같을 때만 잇는다. 해시가 없는 옛 행은 비교할 수 없어 그대로 잇는다."""
+    s = _strategy(
+        existing_status=status,
+        existing_content_hash=existing_hash,
+        existing_chunk_count=100,
+        new_hash="h_new",
+    )
+    assert s["needs_reset"] is needs_reset
 
 
 # --- DB row 없고 Qdrant chunks만 (legacy 운영 데이터) ---

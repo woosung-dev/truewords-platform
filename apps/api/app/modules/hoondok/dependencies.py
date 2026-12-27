@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from datetime import date
 
-from fastapi import Depends
+from fastapi import Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.clock import today_kst
@@ -67,11 +67,19 @@ from app.modules.hoondok.stats.stats_repository import HoondokStatsRepository
 from app.modules.hoondok.stats.stats_service import HoondokStatsService
 from app.modules.hoondok.user_prefs.user_prefs_repository import UserPrefsRepository
 from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
+from app.modules.hoondok.voice_skip.corpus import CorpusCache
+from app.modules.hoondok.voice_skip.voice_skip_repository import VoiceSkipRepository
+from app.modules.hoondok.voice_skip.voice_skip_service import VoiceSkipService
 from app.modules.hoondok.weekly.weekly_repository import WeeklyBookmarkRepository
 from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
 from app.modules.identity.repository import lock_against_deletion
 from app.modules.pipeline.facade import IngestionJobRepository
 from app.modules.qdrant import get_raw_client  # raw httpx — SDK HTTP/2 hang 회피 (docs/dev-log/47)
+
+
+async def no_store(response: Response) -> None:
+    """본인 기록 라우터에 붙인다 — 본인 기록이라 브라우저·중간 캐시에 남기지 않는다."""
+    response.headers["Cache-Control"] = "private, no-store"
 
 
 async def get_hoondok_repository(
@@ -171,15 +179,30 @@ async def get_library_category_admin_service(
     return LibraryCategoryAdminService(repo)
 
 
+# 관리자가 정규식을 고치는 동안 공개한 책의 글을 한 번만 받아 둔다.
+_voice_skip_corpus = CorpusCache()
+
+
+async def get_voice_skip_repository(session: AsyncSession = Depends(get_async_session)) -> VoiceSkipRepository:
+    return VoiceSkipRepository(session)
+
+
+async def get_voice_skip_service(
+    repo: VoiceSkipRepository = Depends(get_voice_skip_repository),
+) -> VoiceSkipService:
+    return VoiceSkipService(repo, get_raw_client(), _voice_skip_corpus)
+
+
 async def get_journey_service(
     repo: JourneyRepository = Depends(get_journey_repository),
     periods: JeongseongRepository = Depends(get_jeongseong_repository),
     library: LibraryRepository = Depends(get_library_repository),
     categories: LibraryCategoryRepository = Depends(get_library_category_repository),
+    skips: VoiceSkipRepository = Depends(get_voice_skip_repository),
 ) -> JourneyService:
     # 장 목차(ENT-HD-010)는 서고 리포가 읽는다 — API-HD-016 의 section 동봉에 필요하다.
     # 서고 분류(ENT-HD-041·042)는 API-HD-014 의 categories·works[].category 에 쓴다.
-    return JourneyService(repo, get_raw_client(), periods, library=library, categories=categories)
+    return JourneyService(repo, get_raw_client(), periods, library=library, categories=categories, skips=skips)
 
 
 async def get_tts_repository(session: AsyncSession = Depends(get_async_session)) -> TtsRepository:
@@ -190,11 +213,12 @@ async def get_tts_service(
     repo: TtsRepository = Depends(get_tts_repository),
     journey: JourneyRepository = Depends(get_journey_repository),
     library: LibraryRepository = Depends(get_library_repository),
+    skips: VoiceSkipRepository = Depends(get_voice_skip_repository),
 ) -> TtsService:
     key = settings.google_tts_api_key
     return TtsService(
         repo,
-        ReaderContent(journey, get_raw_client(), library),
+        ReaderContent(journey, get_raw_client(), library, skips),
         api_key=key.get_secret_value() if key else None,
         monthly_limit=settings.hoondok_tts_monthly_char_limit,
         user_daily_limit=settings.hoondok_tts_user_daily_char_limit,

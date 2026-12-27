@@ -164,7 +164,7 @@ async def test_stream_events_and_storage(
     assert sources["message_id"] == str(env.saved[-1].id)
     assert sources["featured_malssum"] == FEATURED
     assert sources["answer_mode"] == ("pastoral" if query == CRISIS else "standard")
-    assert len(sources["sources"][0]["text"]) == 200  # SSE 만 200자로 자른다
+    assert sources["sources"][0]["text"] == env.results[0].text  # 근거 카드에 문단 전체를 보낸다
     assert events[-1][1] == {"disclaimer": DISCLAIMER}
 
 
@@ -264,7 +264,9 @@ async def test_db_connection_is_released_before_embedding_and_cache(env: SimpleN
     order.attach_mock(env.service.chat_repo.release, "release")
     order.attach_mock(env.cache.check_cache, "cache")
     await _sync(env, NORMAL, "답")
-    assert [call[0] for call in order.mock_calls][:3] == ["config", "release", "cache"]
+    calls = [call[0] for call in order.mock_calls]
+    assert calls[:3] == ["config", "release", "cache"]
+    assert calls.count("config") == 1  # 캐시 키와 답이 같은 설정을 쓴다
 
 
 async def test_crisis_question_never_reads_cache(env: SimpleNamespace) -> None:

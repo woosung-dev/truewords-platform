@@ -6,6 +6,7 @@
 // 모든 보내기는 한 줄로 세운다(serial). 범위·권 이름은 로그·오류 수집에 싣지 않는다.
 import { readDeviceOwner } from "@/features/identity/device-owner";
 import { safeLocalStorage } from "@/lib/safe-storage";
+import { serverDate } from "@/lib/server-date";
 import { isRetryable } from "../api-errors";
 import { createSerial } from "../serial";
 import { libraryAPI } from "./api";
@@ -107,11 +108,6 @@ export function pendingRanges(raw: string | null, volume: string): readonly Read
   return parseStore(raw).ranges[volume] ?? [];
 }
 
-/** 서버 시각 문자열 → epoch ms. 시간대가 없으면 UTC 로 읽는다 */
-function serverTime(value: string): number {
-  return Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(value) ? value : `${value}Z`);
-}
-
 async function uploadDeviceRanges(): Promise<number> {
   const raw = readDeviceRangesRaw();
   if (!raw) return 0;
@@ -142,7 +138,8 @@ async function uploadDeviceLast(): Promise<number> {
   try {
     const latest = (await libraryAPI.readingPositions(1)).items[0];
     // 계정이 비었으면 올린다. 계정 기록이 있으면 기기 값이 더 최근일 때만 — 시각이 없는 예전 기기 값은 올리지 않는다
-    const isNewer = latest === undefined || (device.at !== undefined && device.at > serverTime(latest.updated_at));
+    const isNewer =
+      latest === undefined || (device.at !== undefined && device.at > serverDate(latest.updated_at).getTime());
     if (isNewer) {
       await libraryAPI.saveReadingPosition(device.volume, device.chunkIndex);
       uploaded = true;

@@ -94,6 +94,7 @@ class PersistStage:
             and ctx.intent not in CARE_INTENTS
             and ctx.results
             and ctx.answer
+            and not ctx.answer_fell_back
             and "찾지 못했습니다" not in ctx.answer
         ):
             sources_for_cache = [

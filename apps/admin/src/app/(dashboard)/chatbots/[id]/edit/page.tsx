@@ -11,7 +11,7 @@ import { QueryErrorNotice } from "@/components/query-error-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { chatbotAPI } from "@/features/chatbot/api";
-import { ChatbotForm, type ChatbotFormValues, SEARCH_TIERS_DEFAULTS } from "@/features/chatbot/components/chatbot-form";
+import { ChatbotForm, type ChatbotFormValues } from "@/features/chatbot/components/chatbot-form";
 
 export default function EditChatbotPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -40,8 +40,10 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
         is_active: values.is_active,
         streaming_enabled: values.streaming_enabled,
       }),
-    onSuccess: () => {
+    onSuccess: (saved) => {
       toast.success("저장되었습니다");
+      // 다시 받기 전에도 저장된 값이 처음 값이어야 떠날 때 묻지 않는다
+      queryClient.setQueryData(["chatbot", id], saved);
       queryClient.invalidateQueries({ queryKey: ["chatbot", id] });
       queryClient.invalidateQueries({ queryKey: ["chatbots"] });
     },
@@ -113,21 +115,8 @@ export default function EditChatbotPage({ params }: { params: Promise<{ id: stri
           system_prompt: config.system_prompt ?? "",
           is_active: config.is_active,
           streaming_enabled: config.streaming_enabled,
-          // 서버가 실제로 쓰는 값을 그대로 보여 준다. 비어 있으면 서버 기본값과 같은 값으로 채운다.
-          search_tiers: {
-            search_mode: config.search_tiers?.search_mode ?? SEARCH_TIERS_DEFAULTS.search_mode,
-            tiers: config.search_tiers?.tiers ?? [],
-            weighted_sources: config.search_tiers?.weighted_sources ?? [],
-            rerank_enabled: config.search_tiers?.rerank_enabled ?? SEARCH_TIERS_DEFAULTS.rerank_enabled,
-            dictionary_enabled: config.search_tiers?.dictionary_enabled ?? SEARCH_TIERS_DEFAULTS.dictionary_enabled,
-            query_rewrite_enabled:
-              config.search_tiers?.query_rewrite_enabled ?? SEARCH_TIERS_DEFAULTS.query_rewrite_enabled,
-            multiturn_enabled: config.search_tiers?.multiturn_enabled ?? SEARCH_TIERS_DEFAULTS.multiturn_enabled,
-            doctrine_slot_enabled:
-              config.search_tiers?.doctrine_slot_enabled ?? SEARCH_TIERS_DEFAULTS.doctrine_slot_enabled,
-            equal_slots_enabled: config.search_tiers?.equal_slots_enabled ?? SEARCH_TIERS_DEFAULTS.equal_slots_enabled,
-            raw_rag_only: config.search_tiers?.raw_rag_only ?? SEARCH_TIERS_DEFAULTS.raw_rag_only,
-          },
+          // 비어 있는 값은 폼이 서버 기본값으로 채운다.
+          search_tiers: config.search_tiers,
         }}
         isSubmitting={mutation.isPending}
         submitLabel="저장"

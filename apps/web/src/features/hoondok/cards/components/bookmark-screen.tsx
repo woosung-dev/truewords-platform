@@ -1,8 +1,8 @@
 "use client";
 
 // SCR-PWA-023 /bookmark — 받는 순간 → 읽기 (PLAN-HD-012).
-// 오늘 처음이면 봉투가 열리고 카드가 빠져나와 앞으로 온다(약 1.6초, 1회, 봉투 ②). 이미 받은 날·동작 줄이기는 모션 없이 바로 읽기.
-// 받기 기록: 비로그인은 이 기기(localStorage KST 날짜 키), 로그인은 receive(049) — use-cards.ts.
+// 이번 주에 처음이면 봉투가 열리고 카드가 빠져나와 앞으로 온다(약 1.6초, 1회, 봉투 ②). 이미 받은 주·동작 줄이기는 모션 없이 바로 읽기.
+// 받기 기록: 비로그인은 이 기기(localStorage), 로그인은 계정(049·156)에도 — use-cards.ts.
 // 버튼: 보내기(사진 카드 시트) · 모음에 담기(로그인) 한 줄, 그 아래 엮인 줄(below), 맨 아래 봉투에 다시 넣기(역방향 모션 뒤 서고 원문).
 // 펼친 말씀은 사진 카드(시안 p4)다. 바탕은 카드마다 정해진 사진이고 보내기에서 바꿀 수 있다.
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react/dist/ssr/PaperPlaneTilt";

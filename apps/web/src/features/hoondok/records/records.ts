@@ -4,6 +4,7 @@
 import type { BookmarkItem, HighlightItem, SectionItem } from "@truewords/api-client-ts/types";
 import { verseNumber } from "../library/api";
 import { HIGHLIGHT_COLORS, type HighlightColor, toHighlightColor } from "../library/highlight-range";
+import { sectionAt } from "../library/resume";
 import { formatKstMonthDay } from "../today";
 
 export const RECORDS_PATH = "/records";
@@ -169,17 +170,6 @@ export function volumeGroups(items: readonly RecordEntry[]): VolumeGroup[] {
   return [...groups.values()];
 }
 
-/** 청크를 품는 장. 편(level 1)과 장(level 2)이 겹치면 더 좁은 장 — 원문 뷰의 현재 장(API-HD-016)과 같은 규칙이다. */
-function sectionOf(sections: readonly SectionItem[], chunkIndex: number): SectionItem | null {
-  let best: SectionItem | null = null;
-  for (const section of sections) {
-    if (section.start_chunk_index > chunkIndex || section.end_chunk_index < chunkIndex) continue;
-    if (!best || section.level > best.level || (section.level === best.level && section.position > best.position))
-      best = section;
-  }
-  return best;
-}
-
 export type SectionGroup = { section: SectionItem | null; items: RecordEntry[] };
 
 /** 한 권을 원문 순서(단락, 글자 위치)로 놓고 장 머리 아래에 묶는다. 목차가 없거나 장 밖 단락은 머리 없는 묶음이다. */
@@ -187,7 +177,7 @@ export function sectionGroups(items: readonly RecordEntry[], sections: readonly 
   const ordered = items.toSorted((a, b) => a.chunk_index - b.chunk_index || a.offset - b.offset);
   const groups: SectionGroup[] = [];
   for (const mark of ordered) {
-    const section = sectionOf(sections, mark.chunk_index);
+    const section = sectionAt(sections, mark.chunk_index);
     const last = groups.at(-1);
     if (last && last.section?.position === section?.position) last.items.push(mark);
     else groups.push({ section, items: [mark] });

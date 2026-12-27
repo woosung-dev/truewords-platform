@@ -33,9 +33,6 @@ class ChatbotService:
     async def list_active(self) -> list[ChatbotConfig]:
         return await self.repo.list_active()
 
-    async def list_all(self) -> list[ChatbotConfig]:
-        return await self.repo.list_all()
-
     async def list_paginated(
         self, limit: int = 20, offset: int = 0, active_only: bool = False
     ) -> tuple[list[ChatbotConfig], int]:

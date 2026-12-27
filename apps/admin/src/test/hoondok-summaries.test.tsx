@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { type SummaryAdminResponse, summariesAPI } from "@/features/hoondok/summaries/api";
 import { SummaryList } from "@/features/hoondok/summaries/summary-list";
@@ -9,7 +11,8 @@ import { ApiError } from "@/lib/api";
 import { pickOption } from "./select-helpers";
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+const router = { replace };
+vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
 vi.mock("@/features/hoondok/rights-api", () => ({
   rightsAPI: { list: vi.fn() },
 }));
@@ -662,4 +665,108 @@ it("공개하지 않은 요약은 확인 뒤 삭제하고 목록으로 돌아간
 it("공개 중인 요약은 삭제 단추가 잠겨 있다", () => {
   show();
   expect(screen.getByRole("button", { name: "요약 삭제" })).toBeDisabled();
+});
+
+describe("저장하지 않고 떠날 때", () => {
+  const LIST = "/hoondok/summaries";
+  beforeEach(() => {
+    window.history.pushState(null, "", LIST);
+    window.history.pushState(null, "", `${LIST}/${draft.id}/edit`);
+  });
+  const showGuarded = (page: ReactElement) =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <LeaveGuardProvider>{page}</LeaveGuardProvider>
+      </QueryClientProvider>,
+    );
+  async function goBackAndDiscard() {
+    window.history.back();
+    fireEvent.click(await screen.findByRole("button", { name: "저장하지 않기" }));
+    await waitFor(() => expect(window.location.pathname).toBe(LIST));
+  }
+
+  it("[저장하지 않기]를 고르면 탭에 맡긴 임시 내용도 지워 다시 열면 저장된 글이다", async () => {
+    const first = showGuarded(<SummaryForm initial={draft} />);
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "버릴 제목" } });
+    await goBackAndDiscard();
+    first.unmount();
+    show();
+    expect(screen.getByLabelText("제목")).toHaveValue(draft.title);
+    expect(screen.queryByText(/복구했습니다/)).not.toBeInTheDocument();
+  });
+
+  it("저장 응답을 기다리다 버려도 고치기 전 글을 새 개정의 임시 내용으로 남기지 않는다", async () => {
+    const response = Promise.withResolvers<SummaryAdminResponse>();
+    vi.mocked(summariesAPI.update).mockReturnValueOnce(response.promise);
+    const updated = { ...draft, title: "저장한 제목", version: 4 };
+    const first = showGuarded(<SummaryForm initial={draft} />);
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: updated.title } });
+    fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+    await goBackAndDiscard();
+    await act(async () => response.resolve(updated));
+    first.unmount();
+    show(updated);
+    expect(screen.getByLabelText("제목")).toHaveValue(updated.title);
+    expect(screen.queryByText(/복구했습니다/)).not.toBeInTheDocument();
+  });
+
+  it("저장 응답을 기다리다 버린 글은 저장이 실패해도 임시 내용으로 남지 않는다", async () => {
+    const response = Promise.withResolvers<SummaryAdminResponse>();
+    vi.mocked(summariesAPI.update).mockReturnValueOnce(response.promise);
+    const first = showGuarded(<SummaryForm initial={draft} />);
+    fireEvent.change(screen.getByLabelText("제목"), { target: { value: "버릴 제목" } });
+    fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+    await goBackAndDiscard();
+    await act(async () => response.reject(new ApiError(409, "다른 관리자가 수정했습니다.")));
+    first.unmount();
+    show();
+    expect(screen.getByLabelText("제목")).toHaveValue(draft.title);
+    expect(screen.queryByText(/복구했습니다/)).not.toBeInTheDocument();
+  });
+
+  // 떠나는 화면이 늦게 바뀌면 폼이 남은 채 응답이 오고, 빨리 바뀌면 폼이 사라진 뒤에 온다
+  it.each(["남아 있을", "사라졌을"])(
+    "새 요약의 첫 저장 중에 버리면 폼이 %s 때 응답이 와도 끌려가지 않고 임시 내용도 없다",
+    async (form) => {
+      const response = Promise.withResolvers<SummaryAdminResponse>();
+      vi.mocked(summariesAPI.create).mockReturnValueOnce(response.promise);
+      const first = showGuarded(<SummaryForm />);
+      fireEvent.click(screen.getByRole("button", { name: "말씀 선택·변경" }));
+      fireEvent.change(screen.getByLabelText("제목"), { target: { value: draft.title } });
+      fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+      fireEvent.change(screen.getByLabelText("핵심 한 줄"), { target: { value: "저장 중에 쓰고 버린 글" } });
+      await goBackAndDiscard();
+      if (form === "사라졌을") first.unmount();
+      await act(async () => response.resolve(draft));
+      first.unmount();
+      expect(replace).not.toHaveBeenCalled();
+      expect(window.sessionStorage).toHaveLength(0);
+    },
+  );
+
+  it("저장 응답을 기다리며 쓴 글을 버리면 새 개정의 임시 내용으로 남기지 않는다", async () => {
+    const response = Promise.withResolvers<SummaryAdminResponse>();
+    vi.mocked(summariesAPI.update).mockReturnValueOnce(response.promise);
+    const first = showGuarded(<SummaryForm initial={draft} />);
+    fireEvent.click(screen.getByRole("button", { name: "초안 저장" }));
+    fireEvent.change(screen.getByLabelText("핵심 한 줄"), { target: { value: "저장 중에 쓰고 버린 글" } });
+    await goBackAndDiscard();
+    await act(async () => response.resolve({ ...draft, version: 4 }));
+    first.unmount();
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
+  it("내 AI로 만들기는 붙여넣은 글만 묻고, 파일로 연 글은 묻지 않는다", async () => {
+    vi.mocked(summariesAPI.toc).mockResolvedValue([]);
+    showGuarded(<SummaryList />);
+    const asks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    const raw = screen.getByLabelText("AI 결과(JSON 객체 또는 배열)");
+    fireEvent.change(screen.getByLabelText("결과 JSON 파일"), {
+      target: { files: [new File(["{}"], "결과.json", { type: "application/json" })] },
+    });
+    await waitFor(() => expect(raw).toHaveValue("{}"));
+    expect(asks()).toBe(false);
+    fireEvent.change(raw, { target: { value: "[]" } });
+    expect(asks()).toBe(true);
+  });
 });

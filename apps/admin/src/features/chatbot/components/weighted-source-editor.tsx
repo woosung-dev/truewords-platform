@@ -4,11 +4,9 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { NumberInput } from "@/components/ui/number-input";
 import type { WeightedSource } from "@/features/chatbot/types";
 import { useSearchableCategories } from "@/features/data-source/hooks";
-
-// API weighted.py 의 WEIGHT_EXPONENT 와 같은 값이어야 한다.
-const WEIGHT_EXPONENT = 0.04;
 
 interface WeightedSourceEditorProps {
   sources: WeightedSource[];
@@ -58,7 +56,7 @@ export default function WeightedSourceEditor({ sources, equalSlots = false, onCh
               <span>비중</span>
               {equalSlots ? <span className="text-center">배율</span> : <span>점수 임계값</span>}
               <span></span>
-              <span className="text-right">비율</span>
+              <span className="text-right">{!equalSlots && "비율"}</span>
             </div>
 
             {sources.map((s, i) => {
@@ -88,24 +86,19 @@ export default function WeightedSourceEditor({ sources, equalSlots = false, onCh
                       )}
                   </NativeSelect>
 
-                  <Input
+                  <NumberInput
                     aria-label={`${catName} 비중`}
-                    type="number"
                     min={0.1}
                     max={100}
                     step="any"
+                    required
                     value={s.weight}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (!Number.isNaN(val) && val >= 0.1) updateSource(i, { weight: val });
-                    }}
+                    onCommit={(n) => updateSource(i, { weight: n })}
                     className="h-8 text-sm text-center"
                   />
 
                   {equalSlots ? (
-                    <span className="text-center text-sm tabular-nums">
-                      ×{((s.weight ?? 1) ** WEIGHT_EXPONENT).toFixed(2)}
-                    </span>
+                    <span className="text-center text-sm tabular-nums">×{s.weight ?? 1}</span>
                   ) : (
                     <Input
                       aria-label={`${catName} 점수 임계값`}
@@ -137,15 +130,19 @@ export default function WeightedSourceEditor({ sources, equalSlots = false, onCh
                     <X className="w-3.5 h-3.5" />
                   </Button>
 
-                  <span className="text-sm text-right tabular-nums text-muted-foreground">{pct}%</span>
+                  <span className="text-sm text-right tabular-nums text-muted-foreground">
+                    {!equalSlots && `${pct}%`}
+                  </span>
                 </div>
               );
             })}
 
-            <div className="flex justify-between items-center pt-2 border-t text-sm">
-              <span className="text-muted-foreground">합계: {totalWeight}</span>
-              <span className="tabular-nums font-medium">{totalWeight > 0 ? "100.0%" : "0%"}</span>
-            </div>
+            {!equalSlots && (
+              <div className="flex justify-between items-center pt-2 border-t text-sm">
+                <span className="text-muted-foreground">합계: {totalWeight}</span>
+                <span className="tabular-nums font-medium">{totalWeight > 0 ? "100.0%" : "0%"}</span>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -156,10 +153,9 @@ export default function WeightedSourceEditor({ sources, equalSlots = false, onCh
       </Button>
 
       <p className="text-xs text-muted-foreground">
-        비중은 비율로 자동 계산됩니다. 예: 5:3:2 → 50%, 30%, 20%.{" "}
         {equalSlots
-          ? "배율은 비중으로 자동 계산되며, 문단 점수에 곱해집니다."
-          : "점수 임계값은 RRF fusion 기준 0.05~0.3 범위를 권장합니다."}
+          ? "비중은 문단 점수에 그대로 곱해집니다. 0.9와 0.7의 차이도 크니 조금씩 바꾸세요."
+          : "비중은 비율로 자동 계산됩니다. 예: 5:3:2 → 50%, 30%, 20%. 점수 임계값은 RRF fusion 기준 0.05~0.3 범위를 권장합니다."}
       </p>
     </div>
   );

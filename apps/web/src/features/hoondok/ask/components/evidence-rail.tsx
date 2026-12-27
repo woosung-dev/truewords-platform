@@ -8,7 +8,7 @@
 // 문장마다 근거 번호를 다는 것은 API 가 문장별 인용을 주지 않아 하지 않는다 — 지어낸 연결은 근거 신뢰를 깬다.
 import { BookOpen, ChevronLeft, ChevronRight, Info, Lock, Star } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
 
 export type RailItem = {
@@ -158,11 +158,20 @@ export function EvidenceSheet({
   onMove: (index: number) => void;
   onClose: () => void;
 }): ReactNode {
+  const bodyRef = useRef<HTMLDivElement>(null);
   const item = items[index];
   if (!item) return null;
+  // 문단이 길어 끝까지 내려 읽고 넘기므로, 새 근거는 첫 줄부터 보이게 시트를 맨 위로 올린다.
+  // 누른 아래 버튼은 화면 밖으로 나가므로 포커스도 위쪽 그 근거 번호로 옮긴다(화면 낭독기가 새 근거 이름을 읽는다).
+  function move(next: number) {
+    const panel = bodyRef.current?.closest(".sheet__panel");
+    if (panel) panel.scrollTop = 0;
+    bodyRef.current?.querySelectorAll<HTMLElement>(".ask-evs__go")[next]?.focus({ preventScroll: true });
+    onMove(next);
+  }
   return (
     <ReaderSheet title={`근거 ${index + 1} · ${item.label}`} onClose={onClose}>
-      <div className="ask-evs">
+      <div className="ask-evs" ref={bodyRef}>
         {items.length > 1 && (
           // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
           <div className="ask-evs__pos" role="group" aria-label="근거 고르기">
@@ -171,7 +180,7 @@ export function EvidenceSheet({
                 type="button"
                 key={other.key}
                 className="ask-evs__go"
-                onClick={() => onMove(i)}
+                onClick={() => move(i)}
                 aria-current={i === index ? "true" : undefined}
                 aria-label={`근거 ${i + 1} ${other.label}`}
               >
@@ -199,11 +208,11 @@ export function EvidenceSheet({
         )}
         {items.length > 1 && (
           <nav className="ask-evs__nav" aria-label="근거 넘기기">
-            <button type="button" onClick={() => onMove(index - 1)} disabled={index === 0}>
+            <button type="button" onClick={() => move(index - 1)} disabled={index === 0}>
               <ChevronLeft size={18} aria-hidden="true" />
               이전 근거
             </button>
-            <button type="button" onClick={() => onMove(index + 1)} disabled={index === items.length - 1}>
+            <button type="button" onClick={() => move(index + 1)} disabled={index === items.length - 1}>
               다음 근거
               <ChevronRight size={18} aria-hidden="true" />
             </button>

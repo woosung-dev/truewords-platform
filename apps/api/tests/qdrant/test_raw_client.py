@@ -330,23 +330,6 @@ async def test_upsert_without_wait_omits_query_param():
     assert "wait=true" not in captured["url"]
 
 
-# ─── collection_exists ────────────────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_collection_exists_returns_true_when_present():
-    def handler(request: httpx.Request) -> httpx.Response:
-        assert request.method == "GET"
-        return httpx.Response(
-            200,
-            json={"result": {"collections": [{"name": "malssum_poc"}, {"name": "other"}]}},
-        )
-
-    client = _make_client(handler)
-    assert await client.collection_exists("malssum_poc") is True
-    assert await client.collection_exists("missing") is False
-
-
 # ─── scroll (admin 페이징) ────────────────────────────────────────────────────
 
 

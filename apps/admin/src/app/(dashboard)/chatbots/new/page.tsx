@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { chatbotAPI } from "@/features/chatbot/api";
 import { ChatbotForm, type ChatbotFormValues } from "@/features/chatbot/components/chatbot-form";
 import { ApiError } from "@/lib/api";
@@ -13,6 +14,7 @@ import { ApiError } from "@/lib/api";
 export default function NewChatbotPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { leave } = useLeaveGuard();
 
   const mutation = useMutation({
     mutationFn: (values: ChatbotFormValues) => chatbotAPI.create(values),
@@ -20,7 +22,7 @@ export default function NewChatbotPage() {
       toast.success("챗봇이 생성되었습니다");
       // 목록·대시보드 캐시에 새 챗봇이 빠지지 않도록 접두 ["chatbots"] 전체를 무효화한다.
       queryClient.invalidateQueries({ queryKey: ["chatbots"] });
-      router.push(`/chatbots/${data.id}/edit`);
+      leave(() => router.push(`/chatbots/${data.id}/edit`));
     },
     onError: (err: Error) => {
       // 오류 메시지 문자열에는 HTTP 상태가 들어 있지 않으므로 status 로 분기한다.

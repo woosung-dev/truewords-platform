@@ -27,10 +27,6 @@ class ChatbotRepository:
         result = await self.session.execute(select(ChatbotConfig).where(ChatbotConfig.is_active == True))
         return list(result.scalars().all())
 
-    async def list_all(self) -> list[ChatbotConfig]:
-        result = await self.session.execute(select(ChatbotConfig))
-        return list(result.scalars().all())
-
     async def list_paginated(self, limit: int = 20, offset: int = 0, active_only: bool = False) -> list[ChatbotConfig]:
         """페이지네이션 목록 조회 (created_at DESC). 필터는 자르기 전에 건다."""
         query = select(ChatbotConfig)

@@ -129,6 +129,7 @@
 | `API-HD-135` | PUT | `/hoondok/me/weekly-bookmark` | `hoondok_token` + `X-Requested-With` | 이번 주 카드 넣기(없을 때만, 멱등) |
 | `API-HD-136` | POST | `/hoondok/me/weekly-bookmark/pin` | `hoondok_token` + `X-Requested-With` | 지난주 책갈피를 정원에 꽂아 두기(멱등) |
 | `API-HD-137` | GET | `/hoondok/me/weekly-bookmarks` | `hoondok_token` | 꽂아 둔 지난 주들(정원), 최근 주부터 |
+| `API-HD-156` | POST | `/hoondok/me/weekly-bookmark/open` | `hoondok_token` + `X-Requested-With` | 이번 주 봉투를 열었다고 남기기(멱등) |
 | `API-HD-138` | DELETE | `/hoondok/me/official-jeongseong` | `hoondok_token` + `X-Requested-With` | 공식 정성 그만하기 — 확정 · 구현(미머지) |
 | `API-HD-139` | PUT | `/admin/hoondok/ai-daily/schedule/topic` | `admin_token` + `X-Requested-With` | AI 훈독 편성 날들의 주제 정하기·비우기(QD) — 확정 · 구현(미머지), `DEC-PWA-035` |
 | `API-HD-140` | GET | `/hoondok/hero/today` | 공개 | KST 05시 기준 하루의 서울 일출·일몰과 새벽·낮·저녁·밤 편성 |
@@ -143,6 +144,14 @@
 | `API-HD-149` | POST | `/admin/hoondok/library-categories` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 서고 분류 만들기 |
 | `API-HD-150` | PATCH | `/admin/hoondok/library-categories/{id}` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 서고 분류 이름·보이기·순서·시리즈 바꾸기 |
 | `API-HD-151` | DELETE | `/admin/hoondok/library-categories/{id}` | `admin_token` + 게이트(`admin` 이상) + `X-Requested-With` | 서고 분류 지우기(시리즈는 분류 없음으로) |
+| `API-HD-157` | GET | `/admin/hoondok/voice-skip` | `admin_token` + 게이트 | 낭독 제외 항목 전부와 원문을 공개한 책의 설정 |
+| `API-HD-158` | GET | `/admin/hoondok/voice-skip/counts` | `admin_token` + 게이트 | 항목마다 공개한 책 전체에서 찾은 곳 |
+| `API-HD-159` | GET | `/admin/hoondok/voice-skip/book?volume=` | `admin_token` + 게이트 | 책 한 권에서 항목마다 찾은 곳과 예문 |
+| `API-HD-160` | PUT | `/admin/hoondok/voice-skip/book` | `admin_token` + 게이트 + `X-Requested-With` | 책이 읽지 않는 항목을 통째로 바꾸기 |
+| `API-HD-161` | POST | `/admin/hoondok/voice-skip/items` | `admin_token` + 게이트 + `X-Requested-With` | 항목 추가 |
+| `API-HD-162` | PUT | `/admin/hoondok/voice-skip/items/{id}` | `admin_token` + 게이트 + `X-Requested-With` | 항목 이름·정규식 바꾸기(모든 책에 반영) |
+| `API-HD-163` | DELETE | `/admin/hoondok/voice-skip/items/{id}` | `admin_token` + 게이트 + `X-Requested-With` | 추가한 항목 지우기 |
+| `API-HD-164` | POST | `/admin/hoondok/voice-skip/preview` | `admin_token` + 게이트 + `X-Requested-With` | 저장하기 전에 달라지는 곳 세기 |
 
 공통 규칙:
 
@@ -490,6 +499,7 @@ AI 질문 화면은 로그인 필수다. 답은 훈독 전용 SSE `POST /hoondok
 | 2026-12-18 | 초대 코드 가입 게이트 제거: API-HD-002·066 요청의 `invite_code`, 403 `INVITE_REQUIRED`, 콜백 `error=invite_required`, env `HOONDOK_INVITE_CODE` 삭제(운영에서 꺼져 있었음) | 확정(사용자 요청) |
 | 2026-12-20 | API-HD-146·147 묵상 답 신설(ENT-HD-033 `kind = 'meditate'`). AI 요약 묵상 질문에 적은 답을 계정에 둔다 — (요약, 질문 번호)마다 한 건을 덮어쓰고 빈 글이면 지운다 `[가정]`. 날짜는 서버가 정한다(마지막으로 저장한 서비스 하루). 질문·권·장 위치는 클라이언트가 보낸 화면 값을 스냅숏으로 둔다. 삭제는 API-HD-117. daily·pray 응답(`Note`)은 바뀌지 않는다(계약은 추가만). 본인만 보고 관리자 API 없음 | 확정 · 구현(미머지) |
 | 2026-12-20 | 서고 분류 API-HD-148~151 신설(ENT-HD-041·042). API-HD-014 응답에 `categories[]`(보이는 분류만)와 `works[].category` 추가(기본값이 있어 하위 호환). 분류는 비어서 시작한다(시드 없음) | 확정 · 구현(미머지) |
+| 2026-12-26 | 낭독 제외 항목 API-HD-157~164 신설(ENT-HD-043·044). API-HD-016 `chunks[].skip_ranges` 추가(기본 빈 목록, 하위 호환). API-HD-045·072 는 그 글자를 빼고 합성한다. 모든 책이 "읽기"로 시작해 배포만으로 소리가 바뀌지 않는다 | 확정 · 구현(미머지) |
 
 ---
 
@@ -630,6 +640,10 @@ Next catch-all rewrite의 실패 로그에 검색어가 포함된 upstream URL�
   (제목 + 쪽 번호 줄이 셋 이상 잇닿거나 차례 표지가 붙은 묶음), 쪽 이동 찌꺼기("back"), 구분선("-----")이다.
   원리강론 본문 제목처럼 쪽 번호가 붙은 제목이 한두 줄 이어지는 것은 감추지 않는다. 듣기·구간 분량도 감춘 문단을 뺀다.
   구간 전체가 차례뿐이면(편 첫머리) 빈 화면이 되지 않게 차례 줄은 그대로 두고 찌꺼기·표지만 감춘다.
+- `skip_ranges`(`{start, end}` 목록, `display_text` 글자 위치, 끝 배타, 겹치지 않는 앞에서부터의 순서, 없으면 빈 목록):
+  이 책이 소리로 읽지 않는 글자다(낭독 제외 항목, API-HD-157~164). 화면은 글자를 그대로 두고 흐리게만 하며,
+  기기 음성은 웹이, AI 목소리는 서버(API-HD-045·072)가 같은 범위를 빼고 읽는다. 뺀 자리 앞이 문장 부호로 끝나면
+  한 칸을 띄운다. 읽을 말이 남지 않은 단락은 듣기에서 건너뛴다.
 
 ### API-HD-016 확장 `GET /hoondok/words/{volume}?section=`
 
@@ -766,7 +780,7 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 
 ### API-HD-045 `GET /hoondok/tts/chunks/{chunk_id}?voice=`
 
-200 `audio/mpeg` 단락 mp3, `Cache-Control: private, max-age=2592000`, `ETag`, `X-Tts-Cache: hit|miss`. 합성 원문은 원문 뷰(`API-HD-016`)가 그 단락에 보이는 `display_text`(페이지 첫 청크는 앞 청크 겹침을 자르지 않는 같은 규칙) — `scope_full_text` 허용 저작물만. **옛 앱 호환용** — 웹은 API-HD-072 를 쓴다. 설치된 옛 앱이 새 버전으로 바뀐 뒤 제거한다(ID 재사용 금지).
+200 `audio/mpeg` 단락 mp3, `Cache-Control: private, max-age=2592000`, `ETag`, `X-Tts-Cache: hit|miss`. 합성 원문은 원문 뷰(`API-HD-016`)가 그 단락에 보이는 `display_text`(페이지 첫 청크는 앞 청크 겹침을 자르지 않는 같은 규칙)에서 `skip_ranges` 를 뺀 글 — `scope_full_text` 허용 저작물만. **옛 앱 호환용** — 웹은 API-HD-072 를 쓴다. 설치된 옛 앱이 새 버전으로 바뀐 뒤 제거한다(ID 재사용 금지).
 
 ### API-HD-072 `GET /hoondok/tts/chunks/{chunk_id}/sentences/{index}?voice=`
 
@@ -815,6 +829,18 @@ API-HD-045·072 규칙:
 - `API-HD-150` `PATCH /{id}` `{name?, is_visible?, sort_order?(0~10000), series_keys?}` — 보낸 필드만, `series_keys` 는 통째로 바꾼다. 필수 값을 `null` 로 보내거나 모르는 필드를 보내면 422.
 - `API-HD-151` `DELETE /{id}` → 204. 넣어 둔 시리즈는 분류 없음("기타")으로 돌아간다.
 - 같은 이름 409, 동시 편집으로 같은 시리즈가 두 분류에 겹치면 409(다시 시도), 없는 분류 404, 코드에 없는 시리즈 키·같은 키 두 번은 422. 목록은 `viewer` 이상, 쓰기는 `admin` 이상(403)과 CSRF. 변경마다 `log_audit`(`library_category.create`·`update`·`delete`).
+
+## 낭독 제외 항목 (API-HD-157~164)
+
+책 본문의 출처 괄호·쪽 번호처럼 소리로 읽지 않을 글자를 항목(이름 + 정규식)으로 두고, 읽을지 말지는 책마다 정한다. 권한은 `/hoondok/rights` 의 다른 API 와 같다(로그인한 관리자 + 게이트). 다루는 책은 `allowed` + `scope_full_text` 뿐이고, 그 밖의 `volume` 은 404. 변경 4개는 감사 로그를 남긴다(항목 수정은 앞뒤 정규식 포함).
+
+- `API-HD-157` `{items[{id, name, patterns[], is_builtin}], books[{volume, title, series, skip_item_ids[]}]}`. 정규식을 돌리지 않는다.
+- `API-HD-158` `{items[{item_id, count}]}` · `API-HD-159` `{items[{item_id, count, example{before, skipped, after}|null}]}`. 본문은 서버 메모리에 10분 둔다.
+- `API-HD-160` `{volume, skip_item_ids[]}` — 보낸 목록이 그 책의 설정 전부다(빈 목록 = 모두 읽기). 없는 항목은 422.
+- `API-HD-161`·`162` `{name(1~20자), patterns[1~20개, 각 500자 이하]}`. 같은 이름 409, 쓸 수 없는 정규식 422. 새 항목은 모든 책에서 "읽기"로 시작하고, 고친 정규식은 그 항목을 안 읽는 책에 바로 적용된다.
+- `API-HD-163` 추가한 항목만 지운다. 처음부터 있던 8개(`is_builtin`)는 409 `[가정]`.
+- `API-HD-164` `{item_id?, patterns[]}` → `{patterns[{count, example, error: invalid|too_broad|null}], books[{volume, title, is_skipping, added, removed, added_percent, added_examples[], removed_examples[]}]}`. 저장된 정규식과 견줘 달라지는 책만 준다. 아무것도 저장하지 않는다.
+- 정규식은 문단마다 따로 돈다(`^`·`$` = 문단 처음·끝). 소괄호 묶음이 있으면 첫 묶음의 글자만 뺀다. 700자 청크 경계에서 잘린 괄호는 이웃 청크와 이어 찾는다. 문단 하나에 0.2초를 넘기면 끊고, 낭독 중이면 그 단락을 빼지 않고 전부 읽는다.
 
 ## 공지 게시판 (API-HD-078~082)
 
@@ -979,9 +1005,10 @@ API-HD-045·072 규칙:
 `DEC-PWA-035`(D6·D9~D12, QB). 책갈피는 주 1장이고 한 주는 일요일(KST 05시 서비스 하루)에 시작한다. 주는 언제나 서버 오늘로 정하고 클라이언트 날짜를 받지 않는다. 로그인 필수(없으면 401), 쓰기는 `X-Requested-With`(없으면 403). 비로그인은 서버를 부르지 않고 기기(localStorage)에 주 단위로 둔다.
 
 - 카드는 기기가 고른다(진행 중 정성 주제 → 지난주 엮은 날들의 편성 주제 → 관심·마음·일반). 서버는 그 주에 처음 넣은 카드만 지키고 고른 이유는 종류(`basis`: `jeongseong`·`woven`·`general`, 이관분은 `legacy`)만 저장한다. 관심 주제·요즘 마음 값은 저장하지 않는다.
-- 응답(API-HD-134~136 공통): `today` · `this_week` · `last_week` · `last_week_topics`(지난주 엮은 날마다 그날 AI 훈독 편성 주제(API-HD-139), 없으면 그날 진행 중이던 정성 주제가 책갈피 주제 태그일 때 그 값. 중복 없이 날짜순) · `has_pinned_week`(꽂아 둔 주가 하나라도 있음). 주는 `week_start` · `card`(넣지 않았거나 지금 공개되지 않은 카드면 null) · `basis`(null = 아직 넣지 않음) · `pinned` · `pinned_on`(꽂힌 서비스 하루 — 누른 날, 누르지 않았으면 다음 주 월요일, 꽂히지 않았으면 null) · `lines`(엮인 줄 `{open_date, text, work_title}`, 날짜순) · `star_dates`(별이 켜진 날). `has_pinned_week` 는 API-HD-137 목록과 같은 기준(지금 공개된 카드)으로 센다.
+- 응답(API-HD-134~136·156 공통): `today` · `this_week` · `last_week` · `last_week_topics`(지난주 엮은 날마다 그날 AI 훈독 편성 주제(API-HD-139), 없으면 그날 진행 중이던 정성 주제가 책갈피 주제 태그일 때 그 값. 중복 없이 날짜순) · `has_pinned_week`(꽂아 둔 주가 하나라도 있음). 주는 `week_start` · `card`(넣지 않았거나 지금 공개되지 않은 카드면 null) · `basis`(null = 아직 넣지 않음) · `opened`(그 주 봉투를 열었음) · `pinned` · `pinned_on`(꽂힌 서비스 하루 — 누른 날, 누르지 않았으면 다음 주 월요일, 꽂히지 않았으면 null) · `lines`(엮인 줄 `{open_date, text, work_title}`, 날짜순) · `star_dates`(별이 켜진 날). `has_pinned_week` 는 API-HD-137 목록과 같은 기준(지금 공개된 카드)으로 센다.
 - API-HD-135 `PUT` 본문 `{card_id, basis}`. 그 주에 이미 넣었으면 바꾸지 않고 그대로 돌려준다(동시 요청도 한 행). 처음 넣을 때 받은 기록(ENT-HD-020)도 남긴다. 공개 카드가 아니면 404, `basis` 가 목록 밖(`legacy` 포함)이면 422.
 - API-HD-136 `POST …/pin` 은 지난주 행의 `pinned_at` 을 처음 누른 시각으로 남긴다(다시 눌러도 유지, 이미 자동으로 꽂힌 주는 바꾸지 않는다). 지난주 책갈피가 없으면 404. 누르지 않아도 다음 주 월요일 05시부터는 꽂힌 것으로 본다 — 조회할 때 날짜로 계산하고 따로 도는 작업은 없다(QB).
+- API-HD-156 `POST …/open` 은 이번 주 행의 `opened_at` 을 처음 연 시각으로 남긴다(다시 열어도 유지). 이번 주 책갈피가 없으면 404. 봉투는 한 번 열면 그 주 내내 어느 기기에서나 열려 있다 — 받은 기록(ENT-HD-020)은 카드를 넣기만 해도 생기고 처음 받은 날을 지키므로 이 판정에 쓰지 않는다.
 - 엮인 줄은 저장하지 않고 그 주 네 단계 훈독 기록(ENT-HD-029)에서 계산한다. 날마다 마친 기록 1건의 남긴 카드 문장, 없으면 첫 밑줄이다. 원문 권리가 없거나 밑줄이 없는 날은 줄이 없고 별만 켜진다. 별은 연속일·하늘과 같은 기준이다.
 - API-HD-137 `GET ?before=&limit=`(기본 10, 1~30): 꽂아 둔 주(누른 주 + 자동으로 꽂힌 주)만 최근 주부터. `before` 는 그 `week_start` 미만이고, 더 있으면 `next_before` 로 이어 읽는다.
 - 주 경계 계산(API-HD-004 `practice/streak.py`·`clock.week_start`)도 일요일 시작이다.

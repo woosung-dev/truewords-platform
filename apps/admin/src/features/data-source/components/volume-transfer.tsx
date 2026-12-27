@@ -98,6 +98,7 @@ function TransferPanel({
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
+            aria-label={`${title} 검색`}
             placeholder="문서명 검색..."
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
@@ -106,6 +107,7 @@ function TransferPanel({
           {searchQuery && (
             <button
               type="button"
+              aria-label={`${title} 검색어 지우기`}
               onClick={() => onSearchChange("")}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded hover:bg-admin-muted"
             >
@@ -294,6 +296,7 @@ export default function VolumeTransfer({ allVolumes, includedVolumes, onMove, ca
         <div className="grid grid-cols-2 border rounded-lg overflow-hidden mb-3 shrink-0">
           <button
             type="button"
+            aria-pressed={mobileTab === "all"}
             onClick={() => setMobileTab("all")}
             className={cn(
               "py-2.5 text-sm font-semibold transition-colors",
@@ -304,6 +307,7 @@ export default function VolumeTransfer({ allVolumes, includedVolumes, onMove, ca
           </button>
           <button
             type="button"
+            aria-pressed={mobileTab === "included"}
             onClick={() => setMobileTab("included")}
             className={cn(
               "py-2.5 text-sm font-semibold transition-colors",

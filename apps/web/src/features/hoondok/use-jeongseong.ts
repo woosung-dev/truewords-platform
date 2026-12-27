@@ -6,7 +6,6 @@ import { useCurrentUser } from "@/features/identity/use-current-user";
 import {
   type JeongseongCreate,
   type JeongseongCurrentResponse,
-  type JeongseongPeriodResponse,
   jeongseongAPI,
   officialJeongseongAPI,
 } from "./jeongseong-api";
@@ -23,34 +22,20 @@ async function fetchJeongseongCurrent(): Promise<JeongseongCurrentResponse | nul
   }
 }
 
-function selectPeriod(data: JeongseongCurrentResponse | null): JeongseongPeriodResponse | null {
-  return data?.period ?? null;
-}
-
-/** 두 훅이 같은 키·같은 요청을 나눠 쓴다 — 홈 카드와 정원이 함께 떠도 GET 은 한 번이다. */
-function useJeongseongQuery<T>(isEnabled: boolean, select: (data: JeongseongCurrentResponse | null) => T) {
-  const { user } = useCurrentUser();
-  const date = useKstDate();
-  return useQuery({
-    queryKey: [...JEONGSEONG_KEY, user?.id ?? null, date],
-    queryFn: fetchJeongseongCurrent,
-    enabled: isEnabled,
-    select,
-  });
-}
-
-/** data = 진행 중인 기간 | null. 없음·미인증 둘 다 null 이며, 로그인 여부는 useCurrentUser 가 안다. */
-export function useJeongseong(isEnabled: boolean) {
-  return useJeongseongQuery(isEnabled, selectPeriod);
-}
-
 function selectCurrent(data: JeongseongCurrentResponse | null): JeongseongCurrentResponse {
   return { period: data?.period ?? null, last_ended: data?.last_ended ?? null, official: data?.official ?? null };
 }
 
 /** data = `{ period, last_ended, official }` — 홈 카드가 마무리 카드(last_ended)·함께하는 공식 정성까지 고를 때 쓴다. 미인증은 모두 null. */
 export function useJeongseongCurrent(isEnabled: boolean) {
-  return useJeongseongQuery(isEnabled, selectCurrent);
+  const { user } = useCurrentUser();
+  const date = useKstDate();
+  return useQuery({
+    queryKey: [...JEONGSEONG_KEY, user?.id ?? null, date],
+    queryFn: fetchJeongseongCurrent,
+    enabled: isEnabled,
+    select: selectCurrent,
+  });
 }
 
 /** 정성이 바뀌면 홈 카드(정성)와 요약을 함께 다시 읽는다. */
@@ -77,6 +62,8 @@ export function useCreateJeongseong() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: JeongseongCreate) => jeongseongAPI.create(body),
+    // 시작하는 중에는 시트가 닫히지 않는다 — 연결이 끊겼을 때 멈춰 기다리지 않고 바로 실패로 알린다
+    networkMode: "always",
     onSuccess: () => invalidateJeongseong(queryClient),
   });
 }

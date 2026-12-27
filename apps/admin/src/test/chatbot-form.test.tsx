@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import { ChatbotForm, SEARCH_TIERS_DEFAULTS } from "@/features/chatbot/components/chatbot-form";
+
+const router = { push: vi.fn() };
+vi.mock("next/navigation", () => ({ usePathname: () => window.location.pathname, useRouter: () => router }));
 
 // SearchTierEditor 가 의존하는 hook mock (기존 test 패턴)
 vi.mock("@/features/data-source/hooks", () => ({
@@ -138,16 +142,17 @@ describe("ChatbotForm", () => {
             ...SEARCH_TIERS_DEFAULTS,
             search_mode: "weighted",
             tiers: [],
-            weighted_sources: [{ source: "A", weight: 2, score_threshold: 0.1 }],
+            weighted_sources: [{ source: "A", weight: 0.9, score_threshold: 0.1 }],
           },
         }}
       />,
     );
 
-    expect(screen.queryByText("×1.03")).not.toBeInTheDocument();
+    expect(screen.queryByText("×0.9")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox", { name: "소스마다 20개씩 고르게 찾기" }));
-    expect(screen.getByText("×1.03")).toBeInTheDocument();
+    expect(screen.getByText("×0.9")).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton", { name: /점수 임계값/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
 
     fireEvent.submit(container.querySelector("form")!);
     expect(onSubmit).toHaveBeenCalledWith(
@@ -164,10 +169,11 @@ describe("ChatbotForm", () => {
     }
   });
 
-  it("isSubmitting=true 이면 submit 버튼이 비활성화되고 pending 라벨이 노출된다", () => {
+  it("isSubmitting=true 이면 submit·취소 버튼이 비활성화되고 pending 라벨이 노출된다", () => {
     render(<ChatbotForm mode="create" {...baseProps} isSubmitting={true} />);
     const submitBtn = screen.getByRole("button", { name: "생성 중..." });
     expect(submitBtn).toBeDisabled();
+    expect(screen.getByRole("button", { name: "취소" })).toBeDisabled();
   });
 
   it("취소 버튼 클릭 시 onCancel 이 호출된다", () => {
@@ -175,5 +181,36 @@ describe("ChatbotForm", () => {
     render(<ChatbotForm mode="create" {...baseProps} onCancel={onCancel} />);
     fireEvent.click(screen.getByRole("button", { name: "취소" }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("바꾸고 취소하면 묻고, 저장하지 않기를 골라야 나간다. 저장된 값과 같아지면 묻지 않는다", async () => {
+    window.history.pushState(null, "", "/chatbots/cfg-1/edit");
+    const onCancel = vi.fn();
+    const form = (display_name: string) => (
+      <LeaveGuardProvider>
+        <ChatbotForm mode="edit" initialValues={{ display_name }} {...baseProps} onCancel={onCancel} />
+      </LeaveGuardProvider>
+    );
+    const { rerender } = render(form("기존챗봇"));
+    const name = screen.getByLabelText(/표시 이름/);
+    const cancel = screen.getByRole("button", { name: "취소" });
+
+    fireEvent.change(name, { target: { value: "새 이름" } });
+    fireEvent.click(cancel);
+    fireEvent.click(await screen.findByRole("button", { name: "계속 고치기" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(name).toHaveValue("새 이름");
+
+    // 저장 뒤 다시 받은 값이 화면 값과 같으면 바로 나간다
+    rerender(form("새 이름"));
+    fireEvent.click(cancel);
+    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByText("검색 세부 옵션"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Rerank/ }));
+    fireEvent.click(cancel);
+    fireEvent.click(await screen.findByRole("button", { name: "저장하지 않기" }));
+    await waitFor(() => expect(onCancel).toHaveBeenCalledTimes(2));
   });
 });

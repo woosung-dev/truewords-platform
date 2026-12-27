@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, GripVertical, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import { Slider } from "@/components/ui/slider";
 import type { SearchTier } from "@/features/chatbot/types";
 import { useSearchableCategories } from "@/features/data-source/hooks";
@@ -89,6 +90,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                 onClick={() => moveTier(index, -1)}
                 disabled={index === 0}
                 title="위로 이동"
+                aria-label={`티어 ${index + 1} 위로 이동`}
               >
                 <ChevronUp className="w-3.5 h-3.5" />
               </Button>
@@ -99,6 +101,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                 onClick={() => moveTier(index, 1)}
                 disabled={index === tiers.length - 1}
                 title="아래로 이동"
+                aria-label={`티어 ${index + 1} 아래로 이동`}
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </Button>
@@ -108,6 +111,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                 className="h-7 w-7 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
                 onClick={() => removeTier(index)}
                 title="삭제"
+                aria-label={`티어 ${index + 1} 삭제`}
               >
                 <X className="w-3.5 h-3.5" />
               </Button>
@@ -125,6 +129,7 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                     <button
                       key={cat.key}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => toggleSource(index, cat.key)}
                       className={`px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors ${
                         isSelected
@@ -153,17 +158,13 @@ export default function SearchTierEditor({ tiers, onChange }: SearchTierEditorPr
                   (이 티어에서 최소 몇 개가 나와야 통과)
                 </span>
               </Label>
-              <Input
+              <NumberInput
                 id={`min-results-${index}`}
-                type="number"
                 min={1}
                 max={20}
+                required
                 value={tier.min_results}
-                onChange={(e) =>
-                  updateTier(index, {
-                    min_results: Math.max(1, Math.min(20, Number(e.target.value) || 1)),
-                  })
-                }
+                onCommit={(n) => updateTier(index, { min_results: n })}
                 className="w-24 h-8 text-sm"
               />
             </div>

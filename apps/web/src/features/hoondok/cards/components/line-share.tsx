@@ -67,6 +67,7 @@ export function LineShare({
   async function copy() {
     try {
       await navigator.clipboard.writeText(copyText ?? `${card.text}\n— ${card.source_label} · 훈독`);
+      if (card.recordId) mark.mutate(card.recordId);
       onCopied?.();
       setNotice("말씀과 출처를 복사했어요");
     } catch {

@@ -435,6 +435,8 @@ def test_split_sentences_attaches_list_numbers_to_the_next_sentence():
         "3. 끝 문장이다.",
         "4.",
     ]
+    # 쪽 번호를 뺀 단락 끝에 기호만 남아도 읽을 말이 없는 문장을 따로 만들지 않는다.
+    assert split_sentences("말씀입니다. ●") == ["말씀입니다. ●"]
 
 
 SENTENCES = ["하나님은 사랑과 진리와 생명의 본체이십니다.", "참부모님께서는 실체로 오셨습니다."]
@@ -652,6 +654,27 @@ async def test_usage_is_committed_and_connection_released_before_google(db, tmp_
     service, _, _ = _make(db, tmp_path, synth=AsyncMock(side_effect=synth))
     await service.chunk_audio(CHUNK_ID, "sulafat", USER)
     assert seen == {"in_transaction": False, "reserved": [len(normalize_for_speech(CHUNK_TEXT))]}
+
+
+@pytest.mark.asyncio
+async def test_connection_released_while_waiting_for_qdrant(db, tmp_path):
+    """단락·앞 단락을 Qdrant 에서 기다리는 동안 DB 커넥션을 쥐지 않는다 — 문장마다 요청이 와서 풀을 비울 수 있었다."""
+    await _allow(db, scope_full_text=True)
+    service, qdrant, _ = _make(db, tmp_path)
+    seen: list[bool] = []
+
+    async def retrieve(*_args, **_kwargs):
+        seen.append(db.in_transaction())
+        return [_point(1)]
+
+    async def scroll(*_args, **_kwargs):
+        seen.append(db.in_transaction())
+        return [_point(0, "앞 단락입니다.", pid=2)], None
+
+    qdrant.retrieve.side_effect, qdrant.scroll.side_effect = retrieve, scroll
+    await db.execute(select(User))  # 라우터의 로그인 확인이 같은 세션으로 먼저 조회한다
+    await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
+    assert seen == [False, False]
 
 
 @pytest.mark.asyncio

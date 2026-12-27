@@ -5,7 +5,7 @@ from datetime import date
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.modules.hoondok.models import (
     ClientErrorEvent,
@@ -25,6 +25,13 @@ class JourneyRepository:
             select(ContentRight).order_by(ContentRight.volume).execution_options(populate_existing=True)
         )
         return list(result.scalars().all())
+
+    async def right_for(self, volume: str) -> ContentRight | None:
+        """한 권의 권리. 기다리는 동안 철회된 권리를 보도록 세션에 남은 행도 다시 읽는다."""
+        result = await self.session.execute(
+            select(ContentRight).where(col(ContentRight.volume) == volume).execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
 
     async def get_right(self, right_id: uuid.UUID) -> ContentRight | None:
         return await self.session.get(ContentRight, right_id)

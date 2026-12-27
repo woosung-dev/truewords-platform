@@ -8,13 +8,6 @@ import { addDaysIso } from "../today";
 import { dropDailyOutbox, flushNotes } from "./note-sync";
 import { type Note, type NoteKind, type NoteList, notesAPI } from "./notes-api";
 
-/** 다음 날짜(YYYY-MM-DD) — 그날 한 줄만 읽으려고 before 로 쓴다 */
-export function nextDate(date: string): string {
-  const day = new Date(`${date}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() + 1);
-  return day.toISOString().slice(0, 10);
-}
-
 /** 남은 outbox·탭 임시본·예전 기기 값을 보내고, 올라간 것이 있으면 한 줄을 다시 읽는다 */
 export function useNoteSync(userId: string | null) {
   const queryClient = useQueryClient();
@@ -36,7 +29,8 @@ export function useDailyNote(userId: string | null, date: string) {
   return useQuery({
     queryKey: dailyNoteKey(userId, date),
     queryFn: async (): Promise<string> => {
-      const { items } = await notesAPI.list("daily", nextDate(date), 1);
+      // 그날 한 줄만 읽으려고 다음 날짜를 before 로 쓴다
+      const { items } = await notesAPI.list("daily", addDaysIso(date, 1), 1);
       return items.find((note) => note.note_date === date)?.text ?? "";
     },
     enabled: Boolean(userId),

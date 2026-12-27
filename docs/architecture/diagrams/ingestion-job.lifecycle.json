@@ -33,7 +33,7 @@
           "pending",
           "running"
         ],
-        "note": "hash가 같으면 skip하고, 완료본은 reset하며, 중단본은 저장된 Qdrant point 수부터 재개한다."
+        "note": "hash가 같으면 skip하고, 완료본과 내용이 바뀐 파일은 reset하며, 내용이 같은 중단본은 저장된 Qdrant point 수부터 재개한다."
       },
       {
         "id": "failure-recovery",
@@ -242,7 +242,7 @@
       "title": "ADR-30 재업로드",
       "items": [
         "skip + COMPLETED + hash 일치 → 임베딩 0회 · 기존 count 복원",
-        "COMPLETED는 0부터 reset, PARTIAL/RUNNING은 Qdrant point 수부터 재개"
+        "COMPLETED·hash 불일치는 0부터 reset, 그 밖은 Qdrant point 수부터 재개"
       ]
     },
     {

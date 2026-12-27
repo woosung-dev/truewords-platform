@@ -316,51 +316,7 @@
     }
   }
 
-  /* ---------- 월 달력 범례 (DES §2.6) : 골격은 hoondok.css 공용이고 범례는 정원만 쓴다 ---------- */
-  /* 완료하지 않은 칸 : 원을 그리지 않고 원 자리(26px)만 비워 한 줄의 날짜 숫자 높이를 맞춘다 (DEC-PWA-023) */
-  .gd-cal__blank {
-    width: 26px;
-    min-height: 26px;
-  }
-  /* 범례용 축소판 */
-  .gd-cal__dot--tiny {
-    width: 20px;
-    min-height: 20px;
-  }
-  .gd-cal__legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px 16px;
-    margin: 14px 0 0;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-  }
-  .gd-cal__legend > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  /* ---------- 진행 중인 정성 · 상태 카드 ---------- */
-  .gd-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .gd-row__t {
-    font-size: var(--fs-md);
-    font-weight: 600;
-  }
-  /* "시작 전 · 10월 1일부터" 처럼 긴 배지도 제목에 밀려 줄바꿈되지 않게 둔다 */
-  .gd-row .badge {
-    flex: none;
-  }
-  /* 진행 바 본체는 hoondok.css §7. 제목 줄과의 간격만 정원 값(12px)으로 둔다 */
-  .gd-row + .progress {
-    margin-top: 12px;
-  }
+  /* ---------- 상태 카드 ---------- */
   .gd-empty {
     padding: 24px 16px;
   }
@@ -389,42 +345,11 @@
     gap: 24px;
     margin-top: 24px;
   }
-  .gd-skeleton--stats {
-    height: 96px;
-  }
   .gd-skeleton--cal {
     height: 300px;
   }
   .gd-skeleton--row {
     height: 120px;
-  }
-
-  /* ---------- 말씀과 함께한 시간 : 누적일 + 월 달력 한 카드 ---------- */
-  .gd-time {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .gd-time .gd-cal {
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
-  .gd-cal__title {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .gd-cal__title h3 {
-    margin: 0;
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .gd-cal__title span {
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
   }
 
   /* ---------- 지난 훈독 : /garden/past · /garden/past/[date]. 날짜순 목록과 그날 남긴 것만, 수는 세지 않는다 ---------- */

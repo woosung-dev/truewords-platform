@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import type { AiDailyImportCheck } from "@truewords/api-client-ts/types";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -46,7 +47,18 @@ function blankField(form: AiDailyDraft): string | null {
  * 관리자 구독 AI(ChatGPT·Claude·Gemini 앱 등)로 만들기.
  * 프롬프트 복사 → 결과 붙여넣기·JSON 파일 → 결과 검사(검증만) → 폼에서 검토·수정 → 등록.
  */
-export function AiDailyExternal({ slug, from, to }: { slug: string; from: number; to: number }) {
+export function AiDailyExternal({
+  slug,
+  from,
+  to,
+  creating = false,
+}: {
+  slug: string;
+  from: number;
+  to: number;
+  /** 묻고 Gemini로 만드는 중. 실패해 이 글이 남으면 다시 지키도록 그동안만 바꾼 것으로 세지 않는다 */
+  creating?: boolean;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("paste");
   const [raw, setRaw] = useState("");
@@ -56,6 +68,10 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
   const [copied, setCopied] = useState<"done" | "failed" | null>(null);
   const [review, setReview] = useState<AiDailyImportPreview | null>(null);
   const [form, setForm] = useState<AiDailyDraft | null>(null);
+  const edited = form !== null && JSON.stringify(form) !== JSON.stringify(review?.draft);
+  const { requestLeave, leave } = useLeaveGuard({ dirty: edited && !creating });
+  // 고친 글을 버리고 [다른 결과 검사]로 돌아가도 붙여넣은 글은 남는다. 그때 다시 지키도록 따로 센다
+  useLeaveGuard({ dirty: raw.trim() !== "" && !edited && !creating });
 
   const prompt = useQuery({
     queryKey: ["ai-daily", "prompt", slug, from, to],
@@ -73,7 +89,7 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
   });
   const register = useMutation({
     mutationFn: (draft: AiDailyDraft) => aiDailyAPI.importExternal({ slug, from, to, draft, source_label: source }),
-    onSuccess: (item) => router.push(`/hoondok/ai-daily/${item.id}`),
+    onSuccess: (item) => leave(() => router.push(`/hoondok/ai-daily/${item.id}`)),
   });
 
   useEffect(() => {
@@ -119,7 +135,12 @@ export function AiDailyExternal({ slug, from, to }: { slug: string; from: number
       <section aria-label="검사한 결과 검토" className="space-y-4 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold">검사한 결과 검토</h2>
-          <Button variant="outline" size="sm" disabled={register.isPending} onClick={startOver}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={register.isPending}
+            onClick={() => (edited ? requestLeave(startOver) : startOver())}
+          >
             다른 결과 검사
           </Button>
         </div>

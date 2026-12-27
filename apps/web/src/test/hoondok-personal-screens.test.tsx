@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { CardPublic } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 // 맞춤 말씀 앱 안 화면 — 홈 이번 주 말씀 카드 한 줄 · 받기 화면 카드 · 관심사와 마음 바꾸기 · 마음 한 장.
 const cards = vi.hoisted(() => ({ list: vi.fn(), today: vi.fn(), mine: vi.fn(), receive: vi.fn(), shared: vi.fn() }));
@@ -37,7 +37,6 @@ import { ThemeBookmarkHome } from "@/features/hoondok/jeongseong/components/them
 import { InterestsScreen } from "@/features/hoondok/personal/components/interests-screen";
 import { PersonalBookmarkScreen } from "@/features/hoondok/personal/components/personal-bookmark-screen";
 import { PrayScreen } from "@/features/hoondok/personal/components/pray-screen";
-import { FALLBACK_REASON, homeReason, scoreCard } from "@/features/hoondok/personal/pick";
 import { ANSWERS_KEY, NOTE_KEY } from "@/features/hoondok/personal/storage";
 
 const FAMILY_CARD: CardPublic = {
@@ -101,15 +100,6 @@ describe("홈 이번 주 말씀 카드 한 줄", () => {
   beforeEach(() => {
     session.user = { id: "u1", email: "a@b.c", display_name: "효진" };
     cards.mine.mockResolvedValue({ items: [], shelves: [] });
-  });
-
-  it("homeReason: 겹친 이름을 두 개까지 인용하고, 관심 주제 이름이 요즘 마음보다 먼저다", () => {
-    const both = scoreCard(FAMILY_CARD, { interests: ["family", "blessing", "prayer"], moods: [] });
-    expect(homeReason(both)).toBe("‘가정과 부부’와 ‘축복과 결혼 준비’를 고르셔서 꽂아 둔 장이에요");
-    const mixed = scoreCard(COMFORT_CARD, { interests: ["endure"], moods: ["tired"] });
-    expect(homeReason(mixed)).toBe("‘고난을 넘는 힘’과 ‘지쳤어요’를 고르셔서 꽂아 둔 장이에요");
-    expect(homeReason(null)).toBe(FALLBACK_REASON);
-    for (const text of [homeReason(both), homeReason(mixed)]) expect(text).not.toMatch(/[—–!]/);
   });
 
   it("답이 없으면 오늘의 카드가 이번 주 장으로 한 줄에 놓이고 /bookmark 에 이어진다", async () => {
@@ -313,5 +303,32 @@ describe("마음 한 장", () => {
       expect.objectContaining({ card_id: COMFORT_CARD.id, text: "먼저 듣기" }),
     );
     expect(localStorage.getItem(NOTE_KEY)).toBeNull();
+  });
+
+  it("보내기 시트에서 글로 복사하면 결과를 시트 안에 알리고 잠시 뒤 지운다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    onTestFinished(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, "clipboard");
+    });
+    wrap(<PrayScreen />);
+    fireEvent.click(screen.getByRole("radio", { name: "지쳤어요" }));
+    fireEvent.click(screen.getByRole("button", { name: "말씀 받기" }));
+    await screen.findByText(COMFORT_CARD.source_label);
+    await waitFor(() => expect(screen.getByRole("button", { name: "한 줄 적기" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "한 줄 적기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "적지 않고 넘어가기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "보내기" }));
+    // 시트는 모달이라 바깥 본문의 글은 가려지고 읽히지 않는다 — 시트 안에서만 찾는다
+    const sheet = screen.getByRole("dialog", { name: "사진 카드로 보내기" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    fireEvent.click(within(sheet).getByRole("button", { name: "글로 복사" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+    expect(await within(sheet).findByText("말씀과 출처·링크를 글로 복사했어요")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(2400));
+    expect(within(sheet).queryByText("말씀과 출처·링크를 글로 복사했어요")).not.toBeInTheDocument();
   });
 });

@@ -24,7 +24,7 @@ import { WeekStars } from "./week-stars";
 
 export const WEEK_BOOKMARK_PATH = "/bookmark";
 
-/** 홈 한 줄. 줄 전체가 /bookmark 링크다. 오늘 받았는지는 상세와 같은 기준으로 판정한다 */
+/** 홈 한 줄. 줄 전체가 /bookmark 링크다. 이번 주에 받았는지는 상세와 같은 기준으로 판정한다 */
 export function WeekBookmarkLine({ card, note }: { card: CardPublic; note: string | null }) {
   const { isResolved, isReceived } = useCardReceipt(card.id);
   if (!isResolved) return <WeekLineSkeleton />;

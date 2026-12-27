@@ -80,9 +80,9 @@ def generation_context_slice_for(intent: Intent | None) -> int:
     return INTENT_GEN_CONTEXT_SLICE[intent]
 
 
-# LLM 호출 타임아웃 — 검색 지연 최소화. query_rewriter (1.5s) 와 비슷한 수준.
-# 0.8s 로는 Gemini Flash 한국어 분류 호출이 자주 timeout 발생 → 2.0s 로 상향.
-INTENT_TIMEOUT_SECONDS = 2.0
+# LLM 호출 타임아웃 — 넘기면 DEFAULT_INTENT 로 진행한다.
+# 0.8s 와 2.0s 모두 무료 키에서 timeout 이 잦아 3.0s 로 상향.
+INTENT_TIMEOUT_SECONDS = 3.0
 
 INTENT_CLASSIFIER_SYSTEM_PROMPT = """당신은 가정연합 말씀 RAG 검색 시스템의 질문 분류기입니다.
 사용자 질문을 아래 6가지 의도(intent) 중 정확히 하나로 분류하세요.

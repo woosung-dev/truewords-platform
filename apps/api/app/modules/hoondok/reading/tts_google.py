@@ -108,7 +108,12 @@ def split_sentences(text: str, sentence_limit: int = MAX_CHARS_PER_SENTENCE) -> 
             sentence, carry = f"{carry} {sentence}", ""
         result.extend([sentence] if len(sentence) <= sentence_limit else _split_long(sentence, sentence_limit))
     if carry:
-        result.append(carry)
+        # 끝에 기호("●", "*")만 남으면 앞 문장에 붙인다 — 읽을 말이 없는 소리를 따로 만들지 않게.
+        joined = f"{result[-1]} {carry}" if result else carry
+        if result and len(joined) <= sentence_limit and not any(ch.isalnum() for ch in carry):
+            result[-1] = joined
+        else:
+            result.append(carry)
     return result
 
 

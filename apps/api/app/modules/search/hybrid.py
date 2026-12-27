@@ -71,7 +71,6 @@ async def hybrid_search(
     sparse_embedding: tuple[list[int], list[float]] | None = None,
     collection_name: str | None = None,
     volume_filter: list[str] | None = None,
-    score_by_similarity: bool = False,
 ) -> list[SearchResult]:
     """Dense + Sparse RRF 하이브리드 검색.
 
@@ -88,8 +87,6 @@ async def hybrid_search(
             None은 제한 없음, 빈 목록은 호출 없이 0건.
         dense_embedding: 사전 계산된 dense 벡터 (None이면 내부 계산).
         sparse_embedding: 사전 계산된 (indices, values) 튜플 (None이면 내부 계산).
-        score_by_similarity: True 면 RRF 로 고른 top_k 건의 점수를 질문과의 cosine 으로 바꾼다.
-            RRF 는 순위 점수라 필터가 다른 검색끼리 비교할 수 없지만 cosine 은 비교할 수 있다.
 
     Returns:
         RRF 점수 기준 정렬된 SearchResult 리스트 (최대 top_k건).
@@ -108,15 +105,10 @@ async def hybrid_search(
         if t is not None:
             t.add_span("sparse_embed", "embedding", started)
 
-    must_conditions: list[dict] = []
-    if volume_filter is not None:
-        must_conditions.append(field_match_any("volume", volume_filter))
-    if source_filter:
-        must_conditions.append(field_match_any("source", source_filter))
-    query_filter = build_filter(must=must_conditions) if must_conditions else None
+    query_filter = _search_filter(source_filter, volume_filter)
 
     prefetch_limit = max(50, top_k) if volume_filter is not None else 50
-    prefetch_filter = query_filter if volume_filter is not None or score_by_similarity else None
+    prefetch_filter = query_filter if volume_filter is not None else None
     candidates = [
         build_prefetch(dense, using="dense", limit=prefetch_limit, filter_=prefetch_filter),
         build_prefetch(
@@ -126,19 +118,12 @@ async def hybrid_search(
             filter_=prefetch_filter,
         ),
     ]
-    final_query: list[float] | dict = fusion_rrf()
-    using = None
-    if score_by_similarity:
-        # RRF 앞 top_k 건을 먼저 고르고, 바깥 dense 질의가 그 안에서만 cosine 점수를 매긴다.
-        candidates = [{"prefetch": candidates, "query": final_query, "limit": top_k}]
-        final_query, using = dense, "dense"
 
     started = perf_counter() if t is not None else 0.0
     try:
         points = await client.query_points(
             collection_name=collection_name or settings.collection_name,
-            query=final_query,
-            using=using,
+            query=fusion_rrf(),
             prefetch=candidates,
             query_filter=query_filter,
             limit=top_k,
@@ -170,6 +155,71 @@ async def hybrid_search(
             started,
         )
     return results
+
+
+async def search_branches(
+    client: RawQdrantClient,
+    *,
+    source_filter: list[str],
+    dense_embedding: list[float],
+    sparse_embedding: tuple[list[int], list[float]],
+    collection_name: str | None = None,
+    volume_filter: list[str] | None = None,
+) -> tuple[list[SearchResult], list[SearchResult]]:
+    """뜻(dense)·낱말(sparse) 검색을 합치지 않고 갈래별 점수 그대로 50건씩 돌려준다.
+
+    RRF 는 순위 점수라 필터가 다른 검색끼리 비교할 수 없다. 갈래별 점수는 소스가 달라도 비교할 수 있다.
+    """
+    if volume_filter == []:
+        return [], []
+
+    query_filter = _search_filter(source_filter, volume_filter)
+    collection = collection_name or settings.collection_name
+    common = {"limit": 50, "with_payload": True, "filter": query_filter}
+    searches = [
+        {"query": dense_embedding, "using": "dense", **common},
+        {"query": sparse_vector(*sparse_embedding), "using": "sparse", **common},
+    ]
+    t = current_trace.get()
+    started = perf_counter() if t is not None else 0.0
+    try:
+        dense_points, sparse_points = await client.query_batch_points(collection, searches)
+    except BaseException as exc:
+        if t is not None:
+            t.record_failed_call(
+                "qdrant.hybrid_query",
+                "retrieval",
+                started,
+                exc,
+                input={"source_filter": source_filter, "query_filter": query_filter},
+            )
+        raise
+
+    dense_results = [point_to_search_result(point) for point in dense_points]
+    sparse_results = [point_to_search_result(point) for point in sparse_points]
+    if t is not None:
+        t.record_hybrid(
+            HybridCall(
+                collection=collection,
+                source_filter=list(source_filter),
+                query_filter=query_filter,
+                prefetch_limit=50,
+                dense=dense_embedding,
+                sparse=sparse_embedding,
+                results=dense_results + sparse_results,
+            ),
+            started,
+        )
+    return dense_results, sparse_results
+
+
+def _search_filter(source_filter: list[str] | None, volume_filter: list[str] | None) -> dict | None:
+    must_conditions: list[dict] = []
+    if volume_filter is not None:
+        must_conditions.append(field_match_any("volume", volume_filter))
+    if source_filter:
+        must_conditions.append(field_match_any("source", source_filter))
+    return build_filter(must=must_conditions)
 
 
 def _normalize_source(raw: object) -> str:

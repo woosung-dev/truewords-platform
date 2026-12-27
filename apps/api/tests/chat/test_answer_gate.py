@@ -257,3 +257,26 @@ async def test_personal_struggle_is_never_withheld(env: SimpleNamespace, stream:
     answer, _ = await _ask(env, stream, query)
     assert env.generated == [query] and "생성한 답" in answer
     assert env.contexts == [["1", "1"]]
+
+
+@PATHS
+async def test_fallback_answer_is_shown_but_not_cached(
+    env: SimpleNamespace, stream: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """유료 모델 대신 기본 모델이 쓴 답은 보여 주되, 유료 모델 답 자리에 저장하지 않는다."""
+    _scores(env, 0.9)
+
+    async def generate(*_args: Any, on_fallback: Any, **_kwargs: Any) -> str:
+        on_fallback()
+        return "대신 쓴 답"
+
+    async def generate_stream(*_args: Any, on_fallback: Any, **_kwargs: Any):
+        on_fallback()
+        yield "대신 쓴 답"
+
+    monkeypatch.setattr("app.modules.chat.pipeline.stages.generation.generate_answer", generate)
+    monkeypatch.setattr("app.modules.chat.service.generate_answer_stream", generate_stream)
+    answer, sources = await _ask(env, stream)
+    assert "대신 쓴 답" in answer and len(sources) == 2
+    env.cache.store_cache.assert_not_awaited()
+    env.repo.commit.assert_awaited_once()

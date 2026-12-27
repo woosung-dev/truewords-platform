@@ -15,7 +15,7 @@
         --out scripts/featured_malssum.candidates.json
 
 카테고리 키: L 원리강론 / M 3대경전 / N 자서전 / O 말씀선집 / B 어머니말씀 /
-            P 참부모론 / Q 통일사상요강 (app/modules/pipeline/metadata.py 기준)
+            P 참부모론 / Q 통일사상요강 (data_source_categories 키 기준)
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.core.config import settings
 from app.modules.malssum.service import MALSSUM_THEMES
 
-# source 키 → 읽기 쉬운 출처 이름 (metadata.py 카테고리 매핑 기준)
+# source 키 → 읽기 쉬운 출처 이름 (data_source_categories 키 기준)
 _SOURCE_LABELS = {
     "B": "어머님 말씀",
     "M": "3대 경전",

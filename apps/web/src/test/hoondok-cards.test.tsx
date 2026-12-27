@@ -42,13 +42,7 @@ import {
   shareCard,
   shareImageFile,
 } from "@/features/hoondok/cards/share";
-import {
-  isReceivedToday,
-  readCardLook,
-  readLocalReceipt,
-  writeCardLook,
-  writeLocalReceipt,
-} from "@/features/hoondok/cards/storage";
+import { readCardLook, readLocalReceipt, writeCardLook, writeLocalReceipt } from "@/features/hoondok/cards/storage";
 import { formatKstDate } from "@/features/hoondok/today";
 
 // 오늘의 책갈피 (PLAN-HD-012) — 매칭 정규화 · 공유 폴백 3단계 · 동작 줄이기 분기 · 오늘 받음 판정 · 화면 흐름.
@@ -321,36 +315,8 @@ describe("동작 줄이기 분기 (transform·opacity 만, 줄이면 페이드�
   });
 });
 
-describe("오늘 받음 판정", () => {
-  const item = (received_on: string, id = CARD.id): CardReceiptItem => ({
-    card: { ...CARD, id },
-    received_on,
-    shared_at: null,
-  });
-
-  it("비로그인: 이 기기의 오늘 기록이 같은 카드일 때만", () => {
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: { date: TODAY, cardId: CARD.id } })).toBe(
-      true,
-    );
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: { date: TODAY, cardId: "other" } })).toBe(
-      false,
-    );
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null })).toBe(false);
-  });
-
-  it("로그인: 서버 receipt 가 오늘 날짜일 때 — 회전으로 예전에 받은 카드가 다시 온 날은 아직 안 받음", () => {
-    expect(isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null, serverItems: [item(TODAY)] })).toBe(
-      true,
-    );
-    expect(
-      isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null, serverItems: [item("2026-01-01")] }),
-    ).toBe(false);
-    expect(
-      isReceivedToday({ today: TODAY, cardId: CARD.id, localReceipt: null, serverItems: [item(TODAY, "x")] }),
-    ).toBe(false);
-  });
-
-  it("기기 기록은 KST 날짜 키 — 지난 날짜는 읽을 때 지운다", () => {
+describe("이번 주 받은 기록", () => {
+  it("지난 주 기록은 읽을 때 지우고, 계정 키는 따로 둔다", () => {
     writeLocalReceipt({ date: "2026-01-01", cardId: CARD.id });
     expect(readLocalReceipt(TODAY)).toBeNull();
     expect(window.localStorage.getItem("hoondok:card:received")).toBeNull();
@@ -388,7 +354,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("오늘 처음이면 받은 기록을 남기고 읽기로 넘어간다 → 봉투에 다시 넣기는 원문(밑줄)으로", async () => {
+  it("이번 주에 처음이면 받은 기록을 남기고 읽기로 넘어간다 → 봉투에 다시 넣기는 원문(밑줄)으로", async () => {
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
     const { container } = render(wrap(<BookmarkScreen card={CARD} />));
     const reinsert = await screen.findByRole("button", { name: /봉투에 다시 넣기/ });
@@ -442,7 +408,7 @@ describe("받기·읽기 화면 (SCR-PWA-023)", () => {
     expect(readLocalReceipt(TODAY)).toEqual({ date: TODAY, cardId: CARD.id });
   });
 
-  it("오늘 이미 받았으면 받는 순간 무대를 그리지 않는다", async () => {
+  it("이번 주에 이미 받았으면 받는 순간 무대를 그리지 않는다", async () => {
     writeLocalReceipt({ date: TODAY, cardId: CARD.id });
     const { BookmarkScreen } = await import("@/features/hoondok/cards/components/bookmark-screen");
     const { container } = render(wrap(<BookmarkScreen card={CARD} />));
@@ -868,6 +834,23 @@ describe("나의 말씀 카드 책장·부채꼴·갤러리·콜라주 (SCR-PWA-
     expect(within(sheet).getByText(/먼저 웃어 주기/)).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: /보내기/ })).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: /모음에 담기/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["복사하면", () => vi.fn().mockResolvedValue(undefined), "문장을 복사했어요"],
+    ["복사가 막히면", () => vi.fn().mockRejectedValue(new Error("denied")), "복사하지 못했어요. 다시 눌러 주세요"],
+  ])("훈독 카드 시트: 공유 창 없이 %s 결과를 시트 안에서 알린다", async (_name, makeWriteText, message) => {
+    const writeText = makeWriteText();
+    expect(navigator.share).toBeUndefined();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
+    render(wrap(<BookmarksScreen initialFilter="shared" />));
+    fireEvent.click(await screen.findByRole("button", { name: /훈독 카드, 아직 보내지 않음/ }));
+    const sheet = screen.getByRole("dialog", { name: "훈독 카드" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "보내기" }));
+    // 모달 밖 토스트는 배경막 뒤에 가려진다 — 시트 안에 있어야 한다
+    expect(sheet).toContainElement(await screen.findByText(message));
+    expect(writeText).toHaveBeenCalledOnce();
   });
 
   it("사진과 목록을 오가도 검색 결과와 고른 카드가 유지된다", async () => {

@@ -14,7 +14,6 @@ vi.mock("@/features/identity/api", () => ({
 vi.mock("@/features/hoondok/missions-api", () => ({
   missionsAPI: { complete: vi.fn(), summary: vi.fn() },
 }));
-vi.mock("@/features/hoondok/history-api", () => ({ historyAPI: { month: vi.fn() } }));
 vi.mock("@/features/hoondok/note/notes-api", () => ({ notesAPI: { list: vi.fn() } }));
 vi.mock("@/features/hoondok/weekly/api", () => ({
   weeklyAPI: { get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() },
@@ -34,7 +33,6 @@ vi.mock("@/features/hoondok/jeongseong-api", () => ({
 }));
 
 import { GardenScreen } from "@/features/hoondok/garden/components/garden-screen";
-import { historyAPI } from "@/features/hoondok/history-api";
 import type { JeongseongPeriodResponse } from "@/features/hoondok/jeongseong-api";
 import { jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { missionsAPI } from "@/features/hoondok/missions-api";
@@ -58,6 +56,7 @@ const PAST_WEEK: WeeklyBookmarkWeek = {
     can_read_full_text: false,
   },
   basis: "general",
+  opened: true,
   pinned: true,
   pinned_on: "2026-09-06",
   lines: [{ open_date: "2026-09-01", text: "먼저 사랑하라", work_title: "천성경" }],
@@ -114,7 +113,6 @@ describe("GardenScreen 비로그인", () => {
       "/onboarding?returnTo=%2Fgarden",
     );
     expect(missionsAPI.summary).not.toHaveBeenCalled();
-    expect(historyAPI.month).not.toHaveBeenCalled();
     expect(weeklyAPI.list).not.toHaveBeenCalled();
     expect(jeongseongAPI.current).not.toHaveBeenCalled();
   });
@@ -152,7 +150,6 @@ describe("GardenScreen 로그인", () => {
     expect(screen.queryByText(/연속/)).toBeNull();
     expect(container.querySelectorAll(".gd-cal__day")).toHaveLength(0);
     expect(missionsAPI.summary).not.toHaveBeenCalled();
-    expect(historyAPI.month).not.toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "더 보기" })).toBeNull();
   });
 

@@ -248,8 +248,10 @@ class ChatService:
             ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
         if self.cache_service is not None:
-            config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
-            ctx.prompt_version = prompt_version(config)
+            ctx.runtime_config = (
+                await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
+            )
+            ctx.prompt_version = prompt_version(ctx.runtime_config)
         await self.chat_repo.release()
         ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)
@@ -419,6 +421,7 @@ class ChatService:
                 ctx.context_results,
                 generation_config=gen_cfg_for_call,
                 history=select_history_window(ctx.history) or None,
+                on_fallback=ctx.mark_answer_fallback,
             )
             # ctx.answer 는 원문으로 쌓이고, 내보내는 조각만 치환한다(낱말이 조각 경계에 걸리면 붙잡아 둔다).
             term_sub = TermSubstituter(ctx.term_rules)
@@ -438,7 +441,7 @@ class ChatService:
             sources_data = [
                 {
                     "volume": r.volume,
-                    "text": r.text[:200],
+                    "text": r.text,
                     "score": r.score,
                     "source": r.source,
                     "chunk_id": r.chunk_id,

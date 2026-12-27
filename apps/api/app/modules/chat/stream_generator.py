@@ -1,9 +1,11 @@
 """스트리밍 답변 생성기. Gemini 스트리밍 API를 래핑."""
 
-from collections.abc import AsyncGenerator
+import asyncio
+from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 
-from app.core.common.gemini import generate_text_stream
+from app.core.common.gemini import MODEL_GENERATE, answer_model, generate_text_stream
+from app.modules.chat.generator import HELIUM_WAIT_SECONDS, log_answer_fallback
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.generation import ensure_counsel_in_answer
 from app.modules.chat.pipeline.state import PipelineState
@@ -19,10 +21,34 @@ async def generate_answer_stream(
     *,
     generation_config: GenerationConfig,
     history: list[tuple[str, str]] | None = None,
+    on_fallback: Callable[[], None] | None = None,
 ) -> AsyncGenerator[str]:
-    """검색 결과 기반 스트리밍 답변 생성. R2 — GenerationConfig 단일 인자."""
+    """검색 결과 기반 스트리밍 답변 생성. R2 — GenerationConfig 단일 인자.
+
+    유료 모델이 첫 글자를 내기 전에 실패하면 기본 모델로 답하고 ``on_fallback`` 을 부른다.
+    글자가 나간 뒤의 실패는 두 답이 이어 붙지 않게 그대로 올린다.
+    """
     prompt = build_context_prompt(query, results, history=history)
-    async for chunk in generate_text_stream(prompt, system_instruction=generation_config.system_prompt):
+    model = answer_model()
+    if model != MODEL_GENERATE:
+        paid = generate_text_stream(prompt, system_instruction=generation_config.system_prompt, model=model)
+        async with aclosing(paid):
+            try:
+                async with asyncio.timeout(HELIUM_WAIT_SECONDS):
+                    first = await anext(paid, None)
+            except Exception as exc:
+                log_answer_fallback(exc)
+                if on_fallback:
+                    on_fallback()
+            else:
+                if first is not None:
+                    yield first
+                async for chunk in paid:
+                    yield chunk
+                return
+    async for chunk in generate_text_stream(
+        prompt, system_instruction=generation_config.system_prompt, model=MODEL_GENERATE
+    ):
         yield chunk
 
 

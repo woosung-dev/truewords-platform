@@ -18,31 +18,6 @@ class DataSourceCategoryRepository:
         result = await self.session.execute(select(DataSourceCategory).order_by(DataSourceCategory.sort_order))
         return list(result.scalars().all())
 
-    async def list_active_ordered(self) -> list[DataSourceCategory]:
-        """활성 카테고리만 (sort_order ASC).
-
-        audit 2차 P-4 (2026-05-15): SQLAlchemy 2.0 권장 — ``col == True`` 대신
-        ``col.is_(True)``. mypy/lint warning 회피 + DB dialect 호환.
-        """
-        result = await self.session.execute(
-            select(DataSourceCategory)
-            .where(DataSourceCategory.is_active.is_(True))
-            .order_by(DataSourceCategory.sort_order)
-        )
-        return list(result.scalars().all())
-
-    async def list_searchable(self) -> list[DataSourceCategory]:
-        """검색 가능 카테고리만 (is_active=True AND is_searchable=True)."""
-        result = await self.session.execute(
-            select(DataSourceCategory)
-            .where(
-                DataSourceCategory.is_active.is_(True),
-                DataSourceCategory.is_searchable.is_(True),
-            )
-            .order_by(DataSourceCategory.sort_order)
-        )
-        return list(result.scalars().all())
-
     async def get_by_id(self, category_id: uuid.UUID) -> DataSourceCategory | None:
         result = await self.session.execute(select(DataSourceCategory).where(DataSourceCategory.id == category_id))
         return result.scalar_one_or_none()

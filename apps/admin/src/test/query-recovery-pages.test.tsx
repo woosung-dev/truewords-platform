@@ -5,7 +5,6 @@ import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  summary: vi.fn(),
   stats: vi.fn(),
   trend: vi.fn(),
   modes: vi.fn(),
@@ -17,7 +16,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/features/analytics/api", () => ({
   analyticsAPI: {
-    getDashboardSummary: mocks.summary,
     getSearchStats: mocks.stats,
     getDailyTrend: mocks.trend,
     getDailyModes: mocks.modes,
@@ -53,7 +51,6 @@ import AuditLogsPage from "@/app/(dashboard)/audit-logs/page";
 import FeedbackPage from "@/app/(dashboard)/feedback/page";
 import SettingsPage from "@/app/(dashboard)/settings/page";
 
-const SUMMARY = { today_questions: 17, week_questions: 37, feedback_helpful: 4, feedback_negative: 2 };
 const STATS = {
   total_searches: 37,
   rewrite_rate: 0.2,
@@ -84,7 +81,6 @@ function renderPage(Page: ComponentType, client = new QueryClient({ defaultOptio
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.summary.mockResolvedValue(SUMMARY);
   mocks.stats.mockResolvedValue(STATS);
   mocks.trend.mockResolvedValue([]);
   mocks.modes.mockResolvedValue([]);

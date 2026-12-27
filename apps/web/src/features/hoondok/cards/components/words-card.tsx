@@ -148,10 +148,13 @@ export function CardPulloutBar({
   card,
   isToday,
   ribbonRef,
+  requestLeave,
 }: {
   card: CardPublic;
   isToday: boolean;
   ribbonRef: RefObject<HTMLSpanElement | null>;
+  /** 원문 화면을 떠나는 길 — 적던 묵상이 있으면 먼저 묻는다 */
+  requestLeave: (action: () => void) => void;
 }) {
   const router = useRouter();
   const href = isToday ? "/bookmark?from=words" : cardPath(card.id);
@@ -163,7 +166,7 @@ export function CardPulloutBar({
   }
   return (
     <div className="wd-card-act">
-      <button className="btn btn-line" type="button" onClick={() => void handleClick()}>
+      <button className="btn btn-line" type="button" onClick={() => requestLeave(() => void handleClick())}>
         <ArrowUp size={20} aria-hidden="true" />
         {isToday ? "말씀 카드 다시 꺼내기" : "말씀 카드로 돌아가기"}
       </button>

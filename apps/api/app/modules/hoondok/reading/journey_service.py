@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Awaitable, Callable
-from datetime import date, timedelta
+from datetime import date
 from typing import Literal
 
 from sqlalchemy.exc import IntegrityError
@@ -10,9 +10,10 @@ from sqlalchemy.exc import IntegrityError
 from app.core.common.clock import utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.admin.service import AdminService
-from app.modules.hoondok.content_admin.candidates import filter_results
+from app.modules.hoondok.content_admin.candidates import filter_results, suggest_title
 from app.modules.hoondok.library_categories.library_categories_repository import LibraryCategoryRepository
 from app.modules.hoondok.models import ContentRight, JeongseongReading, SeriesCover
+from app.modules.hoondok.practice.jeongseong import period_end
 from app.modules.hoondok.practice.repository import JeongseongRepository
 from app.modules.hoondok.practice.schemas import DailyReadingPublic
 from app.modules.hoondok.practice.service import today_kst
@@ -32,6 +33,7 @@ from app.modules.hoondok.reading.library_schemas import LibraryCategoryPublic, L
 from app.modules.hoondok.reading.library_series import series_title
 from app.modules.hoondok.reading.library_service import cover_url, majority_grade
 from app.modules.hoondok.reading.reading_content import ReaderContent
+from app.modules.hoondok.voice_skip.voice_skip_repository import VoiceSkipRepository
 from app.modules.qdrant import RawQdrantClient
 from app.modules.search.exceptions import SearchFailedError
 from app.modules.search.hybrid import (
@@ -50,6 +52,7 @@ class JourneyService:
         search_fn: Callable[..., Awaitable[list[SearchResult]]] = hybrid_search,
         library: LibraryRepository | None = None,
         categories: LibraryCategoryRepository | None = None,
+        skips: VoiceSkipRepository | None = None,
     ) -> None:
         self.repo, self.client, self.periods = repo, client, periods
         self.today_fn, self.search_fn = today_fn, search_fn
@@ -57,6 +60,8 @@ class JourneyService:
         self.sections = library
         # 서고 분류(ENT-HD-041·042). 없으면 분류 없이 내려 화면은 분류 줄을 숨긴다.
         self.categories = categories
+        # 낭독 제외 설정(ENT-HD-043·044). 없으면 API-HD-016 의 skip_ranges 는 늘 비어 있다.
+        self.skips = skips
 
     async def allowed(
         self, scope: Literal["scope_search", "scope_full_text", "scope_jeongseong"]
@@ -163,12 +168,13 @@ class JourneyService:
         section: int | None = None,
         at: int | None = None,
     ) -> WordsResponse:
-        return await ReaderContent(self.repo, self.client, self.sections).words(volume, page, chunk_id, section, at)
+        reader = ReaderContent(self.repo, self.client, self.sections, self.skips)
+        return await reader.words(volume, page, chunk_id, section, at)
 
     async def today(self, user_id: uuid.UUID) -> JeongseongTodayResponse:
         today = self.today_fn()
         period = await self.periods.get_active(user_id)
-        if period is None or today >= period.started_on + timedelta(days=period.duration_days):
+        if period is None or today > period_end(period.started_on, period.duration_days):
             return JeongseongTodayResponse(date=today, status="none", reason="no_period")
         period_id = period.id
         if today < period.started_on:
@@ -204,8 +210,7 @@ class JourneyService:
                         reason="no_candidates",
                         period_id=period_id,
                     )
-                candidate = candidates[0]
-                result = next(r for r in eligible if r.chunk_id == candidate["chunk_id"])
+                result = candidates[0]
                 # 카테고리 이름을 화자로 추정하지 않는다. 원문에 확인된 메타가 없으면 미확인.
                 current_period = await self.periods.get_active(user_id)
                 if current_period is None or current_period.id != period_id:
@@ -218,7 +223,7 @@ class JourneyService:
                         volume=result.volume,
                         chunk_id=result.chunk_id,
                         body=result.text,
-                        title=candidate["suggested_title"],
+                        title=suggest_title(result.text),
                         work_title=rights[result.volume].work_title,
                         authority_grade=rights[result.volume].authority_grade,
                     )

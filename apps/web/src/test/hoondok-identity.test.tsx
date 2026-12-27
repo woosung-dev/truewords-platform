@@ -20,6 +20,7 @@ vi.mock("@/features/identity/api", () => ({
 }));
 
 import OnboardingPage from "@/app/(hoondok)/onboarding/page";
+import { externalNavigation, kakaoOpenExternalUrl } from "@/features/hoondok/install/platform";
 import { identityAPI } from "@/features/identity/api";
 import { onboardingHref, safeReturnTo } from "@/features/identity/gate";
 import { isInAppBrowser } from "@/features/identity/oauth";
@@ -194,19 +195,39 @@ describe("온보딩 (구글 로그인)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("구글 로그인을 마치지 못했어요");
   });
 
-  it("인앱 브라우저는 구글 버튼 대신 안내와 주소 복사를 보인다", async () => {
+  it("카카오톡 인앱은 구글 버튼 대신 '기본 브라우저로 열기'와 주소 복사를 보인다", async () => {
     Object.defineProperty(navigator, "userAgent", {
       value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128 Mobile Safari/537.36 KAKAOTALK 10.4.0",
       configurable: true,
     });
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    // 넘어간 브라우저에서도 로그인 뒤 돌아갈 곳이 남아야 한다
+    window.location.href = "https://t.example/onboarding?returnTo=%2Fmeditate";
+    const go = vi.spyOn(externalNavigation, "go").mockImplementation(() => {});
+    render(wrap(<OnboardingPage />));
+    expect(await screen.findByText("기본 브라우저에서 로그인할 수 있어요")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Google로 계속하기" })).toBeNull();
+    // 카드 안에서 바로 넘긴다 — 위쪽 띠의 버튼은 화면을 내리면 보이지 않는다
+    fireEvent.click(screen.getByRole("button", { name: "기본 브라우저로 열기" }));
+    expect(go).toHaveBeenCalledWith(kakaoOpenExternalUrl("https://t.example/onboarding?returnTo=%2Fmeditate"));
+    fireEvent.click(screen.getByRole("button", { name: "주소 복사" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://t.example/onboarding?returnTo=%2Fmeditate"));
+    expect(await screen.findByText("주소를 복사했어요. 브라우저 주소창에 붙여 넣어 주세요")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeNull();
+    go.mockRestore();
+  });
+
+  it("넘길 스킴이 없는 다른 인앱 브라우저는 안내와 주소 복사만 보인다", async () => {
+    Object.defineProperty(navigator, "userAgent", {
+      value:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram 330.0",
+      configurable: true,
+    });
     render(wrap(<OnboardingPage />));
     expect(await screen.findByText("다른 브라우저(Chrome·Safari)로 열어 주세요")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Google로 계속하기" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "주소 복사" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith("https://t.example/onboarding"));
-    expect(screen.queryByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "기본 브라우저로 열기" })).toBeNull();
+    expect(screen.getByRole("button", { name: "주소 복사" })).toBeInTheDocument();
   });
 
   it("isInAppBrowser 는 인앱·웹뷰 UA 만 가린다", () => {

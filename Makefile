@@ -77,7 +77,7 @@ e2e: ## 두 앱 + API 통합 E2E — ci-e2e.yml 과 같은 격리 compose·시�
 	@# 시드 없이 돌리면 로그인 의존 테스트가 통째로 죽는다(2026-07-30 사전 결함 기록). 순서를 여기 고정한다.
 	@docker compose -f apps/api/docker-compose.e2e.yml up -d --wait
 	@trap 'docker compose -f apps/api/docker-compose.e2e.yml down' EXIT; \
-	export ENVIRONMENT=development GEMINI_API_KEY=e2e-fixture-no-external-llm \
+	export ENVIRONMENT=development GEMINI_API_KEY=e2e-fixture-no-external-llm GEMINI_HELIUM_API_KEY= \
 	  ADMIN_JWT_SECRET=e2e-only-not-a-production-secret COOKIE_SECURE=false \
 	  DATABASE_URL=postgresql+asyncpg://truewords:truewords@127.0.0.1:15432/truewords_e2e \
 	  QDRANT_URL=http://127.0.0.1:16333 ADMIN_FRONTEND_URL=http://localhost:3001 \

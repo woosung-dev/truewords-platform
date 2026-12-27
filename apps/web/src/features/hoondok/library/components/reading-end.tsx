@@ -50,7 +50,15 @@ function useStudyCheck() {
 }
 type StudyState = ReturnType<typeof useStudyCheck>;
 
-function StudyCheck({ study, onDone }: { study: StudyState; onDone?: () => void }) {
+function StudyCheck({
+  study,
+  onDone,
+  onLogin,
+}: {
+  study: StudyState;
+  onDone?: () => void;
+  onLogin: (go: () => void) => void;
+}) {
   const helpId = useId();
   const { user, isLoading, completion, isDone, isFirst } = study;
   const pathname = usePathname();
@@ -110,6 +118,7 @@ function StudyCheck({ study, onDone }: { study: StudyState; onDone?: () => void 
         <RecordLoginSheet
           returnTo={returnTo}
           onRecord={completion.markDone}
+          leave={onLogin}
           // 로그인하지 않고 마치면 이 기기에 남기고 묵상 카드로 이어 간다. 로그인하러 가는 길은 화면을 떠나므로 열지 않는다
           onSkip={() => {
             completion.markDone();
@@ -181,6 +190,7 @@ export function ReadingEnd({
   userId,
   canRecordStudy,
   meditate = null,
+  onLogin,
 }: {
   volume: string;
   workTitle: string;
@@ -191,6 +201,8 @@ export function ReadingEnd({
   canRecordStudy: boolean;
   /** 묵상 카드 — 요약 있는 칸의 마지막 구간에서만 준다 */
   meditate?: { summaryId: string; onOpen: () => void } | null;
+  /** 오늘 기록을 남기려고 로그인하러 떠날 때 — 적던 묵상을 맡기고 go 를 부른다 */
+  onLogin: (go: () => void) => void;
 }) {
   const study = useStudyCheck();
   const ref = useRef<HTMLElement>(null);
@@ -231,7 +243,7 @@ export function ReadingEnd({
   const entry = openMeditate && (
     <MeditateEntry questions={questions} picture={meditatePicture(meditateSummary.data)} onOpen={openMeditate} />
   );
-  const studyCheck = <StudyCheck study={study} onDone={openMeditate} />;
+  const studyCheck = <StudyCheck study={study} onDone={openMeditate} onLogin={onLogin} />;
   return (
     <section className="wd-end" aria-labelledby="wd-end-title" ref={ref}>
       <h2 className="wd-end__t" id="wd-end-title">

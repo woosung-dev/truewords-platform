@@ -164,6 +164,7 @@ async def test_volume_filter_reaches_qdrant_candidates(mode) -> None:
     """권 필터는 최종 필터뿐 아니라 후보를 뽑는 dense·sparse 검색에도 걸린다."""
     client = AsyncMock()
     client.query_points.return_value = []
+    client.query_batch_points.return_value = [[], []]
     common = {"dense_embedding": [0.1], "volume_filter": ["말씀선집   056권.pdf"]}
     if mode == "cascading":
         config = CascadingConfig(tiers=[SearchTier(sources=["A"])])
@@ -174,10 +175,14 @@ async def test_volume_filter_reaches_qdrant_candidates(mode) -> None:
         with patch("app.modules.search.weighted.embed_sparse_async", AsyncMock(return_value=([1], [0.5]))):
             await weighted_search(client, "질문", weighted, **common)
 
-    kwargs = client.query_points.await_args.kwargs
     condition = {"key": "volume", "match": {"any": ["말씀선집   056권.pdf"]}}
-    # equal_slots 는 dense·sparse 후보를 한 겹 안쪽에서 뽑는다.
-    candidates = kwargs["prefetch"][0]["prefetch"] if mode == "equal_slots" else kwargs["prefetch"]
-    assert len(candidates) == 2
-    for query_filter in [kwargs["query_filter"], *(p["filter"] for p in candidates)]:
+    if mode == "equal_slots":
+        searches = client.query_batch_points.await_args.args[1]
+        assert [s["using"] for s in searches] == ["dense", "sparse"]
+        filters = [s["filter"] for s in searches]
+    else:
+        kwargs = client.query_points.await_args.kwargs
+        assert len(kwargs["prefetch"]) == 2
+        filters = [kwargs["query_filter"], *(p["filter"] for p in kwargs["prefetch"])]
+    for query_filter in filters:
         assert condition in query_filter["must"]

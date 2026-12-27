@@ -1,10 +1,10 @@
-// 오늘 받은 책갈피 기록 (PLAN-HD-012). 비로그인은 localStorage 에 "KST 날짜|카드 id" 를 두고 로그인 뒤 당일분만 소급한다
-// (홈 완료 체크 pending.ts 와 같은 규칙). 로그인 사용자도 같은 기기의 재방문 모션을 막으려 계정 키에 같은 값을 둔다.
+// 이번 주 말씀 카드의 봉투를 연 기록. 비로그인은 localStorage 에 "KST 날짜|카드 id" 를 두고 로그인 뒤 이번 주분만 소급한다.
+// 로그인 사용자도 계정 키에 같은 값을 둔다(계정 조회·저장이 실패해도 이 기기에서는 열린 채로 둔다).
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싼다.
 
 import { safeLocalStorage as storage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { CARD_LOOK_DEVICE_PREFIX as LOOK_PREFIX, readAccountPrefs, updateAccountPrefs } from "../prefs/account-prefs";
-import type { CardReceiptItem } from "./api";
+import { weekStartOf } from "../today";
 import { type CardLook, toLook } from "./look";
 
 const PREFIX = "hoondok:card:received";
@@ -16,7 +16,7 @@ function key(userId?: string): string {
   return userId ? `${PREFIX}:${userId}` : PREFIX;
 }
 
-/** 오늘(KST) 기록만 돌려준다. 다른 날짜 기록은 하루(KST 05시)가 지난 것이라 지우고 null. */
+/** 이번 주(일요일 KST 05시 시작) 기록만 돌려준다. 지난 주 기록은 지우고 null. */
 export function readLocalReceipt(today: string, userId?: string): LocalReceipt | null {
   const store = storage();
   if (!store) return null;
@@ -24,7 +24,7 @@ export function readLocalReceipt(today: string, userId?: string): LocalReceipt |
     const raw = store.getItem(key(userId));
     if (!raw) return null;
     const [date, cardId] = raw.split("|", 2);
-    if (date === today && cardId) return { date, cardId };
+    if (cardId && weekStartOf(date) === weekStartOf(today)) return { date, cardId };
     store.removeItem(key(userId));
   } catch {
     // 읽기 실패는 "없음" 으로 본다
@@ -55,27 +55,6 @@ export function clearLocalReceipt(userId?: string): void {
 
 /** useSyncExternalStore 용 구독 — 같은 탭 write 와 다른 탭 storage 이벤트. */
 export const subscribeLocalReceipt = subscribeStorageEvent(CHANGE_EVENT);
-
-/**
- * 오늘 카드를 이미 받았는가.
- * - 로그인: 서버 receipt 에 오늘 카드가 오늘(KST) 날짜로 있으면 받음. 풀이 돌아 예전에 받은 카드가 다시 온 날은
- *   received_on 이 과거라 서버만으로는 알 수 없으므로, 이 기기에서 오늘 받은 계정 기록도 함께 본다.
- * - 비로그인: 이 기기의 오늘 기록(날짜·카드가 모두 같을 때)만 본다.
- */
-export function isReceivedToday({
-  today,
-  cardId,
-  localReceipt,
-  serverItems,
-}: {
-  today: string;
-  cardId: string;
-  localReceipt: LocalReceipt | null;
-  serverItems?: readonly CardReceiptItem[] | null;
-}): boolean {
-  if (localReceipt && localReceipt.date === today && localReceipt.cardId === cardId) return true;
-  return Boolean(serverItems?.some((item) => item.card.id === cardId && item.received_on === today));
-}
 
 // ---------- 마지막에 고른 사진 카드 모양 (내 카드 갤러리 "그대로 다시 보내기") ----------
 // 카드별로 둔다. 로그인하면 계정에(API-HD-120·121, prefs/account-prefs.ts), 비로그인이면 이 기기에. 값은 바탕·비율·출처 표시뿐이다.

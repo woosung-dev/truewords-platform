@@ -1734,6 +1734,14 @@
     margin-top: max(0px, calc(0.7em + var(--rd-pg, 0px)));
   }
   /* 지금 소리 내어 읽는 단락 — 선택(.verse--on, 강조색 선)과 구분되게 은은한 바탕 + 회색 선 */
+  /* 낭독이 읽지 않는 글자(관리자 낭독 제외 항목) — opacity 대신 색으로 흐리게 해 글자 대비를 지킨다 */
+  .verse__skip {
+    color: var(--ink-3);
+  }
+  /* 형광펜 위에서는 한 단계 진하게 — 분홍·초록 칠에서 --ink-3 은 4.5:1 에 못 미친다 */
+  mark.hl .verse__skip {
+    color: var(--ink-2);
+  }
   .verse--speaking .verse__tx {
     background: var(--surface-2);
     box-shadow: inset 3px 0 0 var(--ink-3);

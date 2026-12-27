@@ -119,8 +119,8 @@ export function JobsManager() {
   const deleteVolume = useDeleteVolume();
 
   const openDelete = (job: IngestionJobInfo) => {
-    // 미분류·실패 항목도 여기서 지울 수 있다. 분류 태그는 이 목록 응답에 없어 비워 둔다.
-    setDeleteTarget({ volume: job.volume_key, sources: [], chunkCount: job.total_chunks ?? 0 });
+    // 미분류·실패 항목도 여기서 지울 수 있다. 분류 태그는 이 목록 응답에 없어 넘기지 않는다.
+    setDeleteTarget({ volume: job.volume_key, chunkCount: job.total_chunks ?? 0 });
   };
 
   const closeDelete = () => setDeleteTarget(null);
@@ -281,7 +281,7 @@ export function JobsManager() {
         onOpenChange={(open) => {
           if (!open) closeDelete();
         }}
-        targets={deleteTarget ? [deleteTarget] : []}
+        target={deleteTarget}
         busy={deleteVolume.isPending}
         onConfirm={handleDeleteConfirm}
         onCancel={closeDelete}

@@ -4,15 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useMemo } from "react";
+import { Fragment, Suspense, useMemo, useState } from "react";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useIsViewer } from "@/features/auth/hooks";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
-import { OfficialForm } from "@/features/hoondok/official-jeongseongs/official-form";
+import { OfficialForm, type PanelLeaving } from "@/features/hoondok/official-jeongseongs/official-form";
 import {
   OFFICIALS_KEY,
   officialJeongseongsAPI,
@@ -38,6 +39,7 @@ export default function OfficialJeongseongsPage() {
 
 function OfficialJeongseongs() {
   const router = useRouter();
+  const { leave } = useLeaveGuard();
   const viewer = useIsViewer();
   const wide = !useIsMobile(PANEL_MIN_WIDTH);
   // ?id 가 없으면 첫 행, ?id= (빈 값)이면 패널을 닫은 상태. 새로 고침·뒤로 가기에도 남는다.
@@ -49,8 +51,22 @@ function OfficialJeongseongs() {
   const items = useMemo(() => sortOfficials(data?.items ?? []), [data]);
   const selected = wide ? (idParam === null ? items[0] : items.find((row) => row.id === idParam)) : undefined;
 
-  const select = (id: string) => router.replace(`${LIST_PATH}?id=${encodeURIComponent(id)}`, { scroll: false });
-  const open = (id: string) => (wide ? select(id) : router.push(`${LIST_PATH}/${id}`));
+  // 옆 패널의 고친 상태와, 묻는 동안 하려던 일. 처음 값으로 되돌리거나 저장이 시작되면 묻던 것도 걷는다.
+  const [draft, setDraft] = useState({ dirty: false, busy: false });
+  const [leaving, setLeaving] = useState<PanelLeaving | null>(null);
+  if (leaving && (!draft.dirty || draft.busy)) setLeaving(null);
+
+  /** 패널을 다른 줄로 바꾼다. 빈 id 는 패널 닫기 */
+  function select(id: string) {
+    if (draft.busy) return;
+    const go = () => leave(() => router.replace(`${LIST_PATH}?id=${encodeURIComponent(id)}`, { scroll: false }));
+    if (draft.dirty) setLeaving({ go });
+    else go();
+  }
+  function open(id: string) {
+    if (!wide) router.push(`${LIST_PATH}/${id}`);
+    else if (id !== selected?.id) select(id);
+  }
 
   return (
     <div className="space-y-5 page-wide">
@@ -128,12 +144,13 @@ function OfficialJeongseongs() {
                       >
                         <Link
                           href={`${LIST_PATH}/${item.id}`}
+                          data-leave-guard={wide ? "off" : undefined}
                           className="text-sm font-medium hover:underline"
                           onClick={(e) => {
                             e.stopPropagation();
                             if (wide) {
                               e.preventDefault();
-                              select(item.id);
+                              open(item.id);
                             }
                           }}
                         >
@@ -175,7 +192,7 @@ function OfficialJeongseongs() {
           <OfficialForm
             key={`${selected.id}:${selected.updated_at}`}
             item={selected}
-            onClose={() => router.replace(`${LIST_PATH}?id=`, { scroll: false })}
+            panel={{ onClose: () => select(""), onDirtyChange: setDraft, leaving, onLeavingChange: setLeaving }}
           />
         )}
       </div>

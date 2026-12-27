@@ -8,6 +8,7 @@ export type Toast = { key: number; message: string; action?: { label: string; ru
 
 const PLAIN_MS = 2200;
 const ACTION_MS = 5000;
+const FOCUS_RECHECK_MS = 1000;
 
 export function useReaderToast() {
   const [toast, setToast] = useState<Toast | null>(null);
@@ -19,7 +20,12 @@ export function useReaderToast() {
   const dismiss = useCallback(() => setToast(null), []);
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), toast.action ? ACTION_MS : PLAIN_MS);
+    let timer = window.setTimeout(expire, toast.action ? ACTION_MS : PLAIN_MS);
+    // 키보드로 되돌리기에 가 있는 동안에는 지우지 않고, 초점이 나갈 때까지 미룬다.
+    function expire() {
+      if (document.activeElement?.closest(".rd-toast")) timer = window.setTimeout(expire, FOCUS_RECHECK_MS);
+      else setToast(null);
+    }
     return () => window.clearTimeout(timer);
   }, [toast]);
   return { toast, show, dismiss };

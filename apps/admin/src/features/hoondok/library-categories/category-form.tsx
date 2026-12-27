@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,8 @@ import {
 } from "@/features/hoondok/library-categories-api";
 
 export const LIBRARY_CATEGORIES_KEY = ["hoondok", "library-categories"];
+/** 목록이 저장 중인지 이 키로 센다. */
+export const librarySaveKey = ["library-category-save"];
 
 type CategoryFormProps = {
   /** 없으면 새 분류를 만든다. */
@@ -39,6 +42,12 @@ export function CategoryForm({ item, options, ownerOf, onDone }: CategoryFormPro
   const [visible, setVisible] = useState(item?.is_visible ?? true);
   const [seriesKeys, setSeriesKeys] = useState<string[]>(item?.series_keys ?? []);
   const nameInput = useRef<HTMLInputElement>(null);
+  const { requestLeave } = useLeaveGuard({
+    dirty:
+      name.trim() !== (item?.name ?? "") ||
+      visible !== (item?.is_visible ?? true) ||
+      seriesKeys.join("\n") !== (item?.series_keys ?? []).join("\n"),
+  });
 
   // 폼이 열리면 이름 입력으로 포커스를 옮긴다(여는 버튼은 폼이 열리며 사라진다)
   useEffect(() => {
@@ -48,6 +57,7 @@ export function CategoryForm({ item, options, ownerOf, onDone }: CategoryFormPro
   const refresh = () => queryClient.invalidateQueries({ queryKey: LIBRARY_CATEGORIES_KEY });
 
   const save = useMutation({
+    mutationKey: librarySaveKey,
     mutationFn: async () => {
       const value = name.trim();
       if (!item) {
@@ -166,7 +176,13 @@ export function CategoryForm({ item, options, ownerOf, onDone }: CategoryFormPro
       )}
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={() => onDone()}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={save.isPending}
+          onClick={() => requestLeave(() => onDone())}
+        >
           취소
         </Button>
         <Button type="submit" size="sm" disabled={save.isPending || !name.trim()}>

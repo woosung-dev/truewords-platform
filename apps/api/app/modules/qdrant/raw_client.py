@@ -421,10 +421,3 @@ class RawQdrantClient:
         resp = await self._client().get(f"{self._base}/collections/{collection_name}", headers=self._headers)
         resp.raise_for_status()
         return resp.json().get("result", {})
-
-    async def collection_exists(self, collection_name: str) -> bool:
-        """컬렉션 존재 여부 확인 (``GET /collections``)."""
-        resp = await self._client().get(f"{self._base}/collections", headers=self._headers)
-        resp.raise_for_status()
-        existing = resp.json().get("result", {}).get("collections", [])
-        return any(c.get("name") == collection_name for c in existing)

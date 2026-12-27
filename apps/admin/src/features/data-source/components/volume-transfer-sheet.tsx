@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/ui/native-select";
+import { UnsavedFooter, useUnsavedClose } from "@/components/unsaved-footer";
 import { dataSourceCategoryAPI } from "@/features/data-source/api";
 import { getCategoryColors } from "@/features/data-source/category-colors";
 import VolumeTransfer from "@/features/data-source/components/volume-transfer";
@@ -53,8 +54,11 @@ export default function VolumeTransferSheet({
   }, [open, refetch]);
 
   useEffect(() => {
-    if (open && allVolumes.length > 0 && effectiveKey) {
-      const included = new Set(allVolumes.filter((v) => (v.sources ?? []).includes(effectiveKey)).map((v) => v.volume));
+    if (open && allVolumes.length > 0) {
+      // 분류를 고르지 않은 미분류 화면은 빈 목록이다. 앞에서 본 분류의 목록과 옮긴 것이 남지 않게 한다.
+      const included = new Set(
+        effectiveKey ? allVolumes.filter((v) => (v.sources ?? []).includes(effectiveKey)).map((v) => v.volume) : [],
+      );
       // biome-ignore lint/nursery/useReactCompiler: 전환 중 시트 열기에 따른 기존 선택 집합 초기화를 보존한다.
       setIncludedVolumes(included);
       setInitialIncluded(included);
@@ -140,13 +144,15 @@ export default function VolumeTransferSheet({
 
   const handleCancel = () => {
     setIncludedVolumes(initialIncluded);
+    setSelectedCategoryForUncategorized("");
     onOpenChange(false);
   };
+  const { asking, requestClose, keep } = useUnsavedClose({ dirty: hasChanges, busy: saving, onClose: handleCancel });
 
   const colors = categoryColor ? getCategoryColors(categoryColor) : null;
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={(next) => !next && requestClose()}>
       <DialogContent className="inset-4 mx-auto my-auto h-auto max-h-[calc(100vh-4rem)] max-w-5xl sm:inset-8 sm:max-h-[calc(100vh-6rem)]">
         {/* 헤더 */}
         <div className="flex items-center justify-between border-b px-6 py-4 shrink-0">
@@ -163,7 +169,10 @@ export default function VolumeTransferSheet({
             )}
             <span className="text-muted-foreground font-normal text-sm">· 문서 관리</span>
           </Dialog.Title>
-          <Dialog.Close className="rounded-lg p-2 text-muted-foreground hover:bg-admin-muted hover:text-foreground transition-colors">
+          <Dialog.Close
+            aria-label="닫기"
+            className="rounded-lg p-2 text-muted-foreground hover:bg-admin-muted hover:text-foreground transition-colors"
+          >
             <X className="h-5 w-5" />
           </Dialog.Close>
         </div>
@@ -206,6 +215,7 @@ export default function VolumeTransferSheet({
               변경 예정:
               {diff.added.length > 0 && <span className="font-medium"> +{diff.added.length}건 추가</span>}
               {diff.removed.length > 0 && <span className="font-medium"> -{diff.removed.length}건 제거</span>}
+              {!effectiveKey && <span> · 분류할 카테고리를 골라 주세요.</span>}
             </div>
           )}
 
@@ -217,23 +227,32 @@ export default function VolumeTransferSheet({
           )}
 
           {/* 버튼 */}
-          <div className="flex justify-end gap-3">
-            <Button variant="outline" onClick={handleCancel} disabled={saving}>
-              취소
-            </Button>
-            <Button onClick={handleSave} disabled={!hasChanges || saving || !effectiveKey}>
-              {saving ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
-                  저장 중...
-                </>
-              ) : hasChanges ? (
-                `저장 (${diff.added.length + diff.removed.length}건 변경)`
-              ) : (
-                "변경 없음"
-              )}
-            </Button>
-          </div>
+          {asking ? (
+            <UnsavedFooter
+              onKeep={keep}
+              onDiscard={handleCancel}
+              onSave={() => void handleSave()}
+              canSave={!!effectiveKey}
+            />
+          ) : (
+            <div className="flex justify-end gap-3">
+              <Button variant="outline" onClick={requestClose} disabled={saving}>
+                취소
+              </Button>
+              <Button onClick={handleSave} disabled={!hasChanges || saving || !effectiveKey}>
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                    저장 중...
+                  </>
+                ) : hasChanges ? (
+                  `저장 (${diff.added.length + diff.removed.length}건 변경)`
+                ) : (
+                  "변경 없음"
+                )}
+              </Button>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog.Root>
