@@ -24,7 +24,7 @@ apps/api/
 └── uv.lock
 ```
 
-도메인은 Router → Service → Repository 책임을 유지한다. Flutter는 아직 구현 범위가 아니다.
+도메인은 Router → Service → Repository 책임을 유지한다.
 
 ## 로컬 실행
 
