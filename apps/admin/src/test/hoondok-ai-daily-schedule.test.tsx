@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Page from "@/app/(dashboard)/hoondok/ai-daily/page";
+import { AiDailyBatch } from "@/features/hoondok/ai-daily/ai-daily-batch";
 import { AiDailyBatchExternal } from "@/features/hoondok/ai-daily/ai-daily-batch-external";
 import { AiDailyCalendar } from "@/features/hoondok/ai-daily/ai-daily-calendar";
 import { AiDailyLibrary } from "@/features/hoondok/ai-daily/ai-daily-library";
@@ -274,6 +276,36 @@ describe("보관함", () => {
 });
 
 describe("내 AI로 여러 개 만들기", () => {
+  it("한 글당 말씀 수를 고치는 도중에는 고른 범위가 남고, 값이 바뀌면 풀린다", async () => {
+    vi.mocked(aiDailyAPI.toc).mockResolvedValue([
+      {
+        slug: "s-1-1-1",
+        pyeon_no: 1,
+        pyeon_title: "하나님",
+        jang_no: 1,
+        jang_title: "첫 장",
+        jeol_no: 1,
+        jeol_title: "첫 절",
+        paragraph_count: 10,
+      },
+    ]);
+    renderWith(<AiDailyBatch />);
+    await screen.findByRole("combobox", { name: "편" });
+    await pickOption(screen.getByLabelText("편"), "1");
+    fireEvent.click(screen.getByRole("checkbox", { name: "첫 절 1–3" }));
+
+    const size = screen.getByLabelText("한 글당 말씀 수");
+    await userEvent.type(size, "{Backspace}3");
+    await userEvent.tab();
+    expect(size).toHaveValue(3);
+    expect(screen.getByRole("checkbox", { name: "첫 절 1–3" })).toBeChecked();
+
+    await userEvent.type(size, "{Backspace}5");
+    expect(size).toHaveValue(5);
+    expect(screen.getByRole("checkbox", { name: "첫 절 1–5" })).not.toBeChecked();
+    expect(screen.getByText("0건 골랐어요")).toBeInTheDocument();
+  });
+
   it("배열 검사 결과를 원소별로 보여 주고 통과한 것만 저장한다", async () => {
     const items = [
       { slug: "s-1-1-1", from: 1, to: 3 },

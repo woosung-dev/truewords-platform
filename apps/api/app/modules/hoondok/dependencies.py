@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from datetime import date
 
-from fastapi import Depends
+from fastapi import Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.clock import today_kst
@@ -75,6 +75,11 @@ from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
 from app.modules.identity.repository import lock_against_deletion
 from app.modules.pipeline.facade import IngestionJobRepository
 from app.modules.qdrant import get_raw_client  # raw httpx — SDK HTTP/2 hang 회피 (docs/dev-log/47)
+
+
+async def no_store(response: Response) -> None:
+    """본인 기록 라우터에 붙인다 — 본인 기록이라 브라우저·중간 캐시에 남기지 않는다."""
+    response.headers["Cache-Control"] = "private, no-store"
 
 
 async def get_hoondok_repository(

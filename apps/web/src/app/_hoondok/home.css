@@ -118,23 +118,12 @@
     transform: scale(1.018, 1.04);
   }
 }
-/* 촛불 */
-@keyframes hoondok-candle-flame {
-  from {
-    transform: scale(0.94, 0.92) rotate(-2deg);
-  }
-  to {
-    transform: scale(1.04, 1.08) rotate(2deg);
-  }
-}
 
 .hd-app {
   /* ---------- 시간대별 풍경 색 ----------
      하늘(.sky[data-sky])이 있는 화면은 그 시간대 색을, 없는 화면은 낮 색을 쓴다.
      --quiet 는 카드 구간의 옅은 단색 바탕이다. --snow-1 을 바꾸는 자리마다 다시 선언해야 그 값으로 계산된다. */
   --snow-1: var(--snow-1-day);
-  --snow-2: var(--snow-2-day);
-  --snow-3: var(--snow-3-day);
   --snow-sh: var(--snow-sh-day);
   --pine: var(--pine-day);
   --pine-2: var(--pine-2-day);
@@ -148,13 +137,9 @@
   --halo: var(--halo-day);
   --cloud-op: 0.86;
   --glow-op: 0;
-  --walk-1: var(--sky-day-2);
-  --walk-2: var(--sky-day-3);
   --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
   &:has(.sky[data-sky="dawn"]) {
     --snow-1: var(--snow-1-dawn);
-    --snow-2: var(--snow-2-dawn);
-    --snow-3: var(--snow-3-dawn);
     --snow-sh: var(--snow-sh-dawn);
     --pine: var(--pine-dawn);
     --pine-2: var(--pine-2-dawn);
@@ -168,14 +153,10 @@
     --halo: var(--halo-dawn);
     --cloud-op: 0.5;
     --glow-op: 0.55;
-    --walk-1: var(--sky-dawn-2);
-    --walk-2: var(--sky-dawn-3);
     --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
   }
   &:has(.sky[data-sky="dusk"]) {
     --snow-1: var(--snow-1-dusk);
-    --snow-2: var(--snow-2-dusk);
-    --snow-3: var(--snow-3-dusk);
     --snow-sh: var(--snow-sh-dusk);
     --pine: var(--pine-dusk);
     --pine-2: var(--pine-2-dusk);
@@ -189,14 +170,10 @@
     --halo: var(--halo-dusk);
     --cloud-op: 0.5;
     --glow-op: 0.6;
-    --walk-1: var(--sky-dusk-2);
-    --walk-2: var(--sky-dusk-3);
     --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
   }
   &:has(.sky[data-sky="night"]) {
     --snow-1: var(--snow-1-night);
-    --snow-2: var(--snow-2-night);
-    --snow-3: var(--snow-3-night);
     --snow-sh: var(--snow-sh-night);
     --pine: var(--pine-night);
     --pine-2: var(--pine-2-night);
@@ -210,8 +187,6 @@
     --halo: var(--halo-night);
     --cloud-op: 0.6;
     --glow-op: 0.75;
-    --walk-1: var(--sky-night-2);
-    --walk-2: var(--sky-night-3);
     --quiet: color-mix(in srgb, var(--snow-1) 24%, var(--surface));
   }
 
@@ -768,9 +743,7 @@
   }
 
   /* ---------- 지평선에 걸친 "오늘의 책갈피" 판 = 홈의 주인공 ----------
-     더블 베젤: .home-board 가 바깥 쉘(반투명 + 테두리 고리), .home-board__core 가 안쪽 흰 판이다.
-     닫힌 판은 주머니에 꽂힌 종이 한 장, 연 판은 가로형 사진 카드(cards.css .pc--wide)다. 맨 아래 52px 줄이 책장 입구다.
-     채운 주황 버튼은 홈에서 이 판 하나뿐이다. 꺼내기 모션은 home-board.tsx 가 Web Animations 로 건다. */
+     더블 베젤: .home-board 가 바깥 쉘(반투명 + 테두리 고리), .home-board__core 가 안쪽 흰 판이다. */
   .home-board {
     --home-ease: cubic-bezier(0.32, 0.72, 0, 1);
     --home-ring: 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
@@ -866,211 +839,8 @@
     line-height: 1.55;
     color: var(--ink-3);
   }
-  .home-board__skel {
-    display: inline-block;
-    width: 14em;
-    max-width: 100%;
-    height: 0.9em;
-    vertical-align: middle;
-    border-radius: var(--r-xs);
-    background: var(--surface-2);
-  }
-  .home-board__skel--short {
-    width: 9em;
-  }
-
-  /* 주머니: 책 속지 위에 꽂힌 종이 한 장. 본문은 꺼내기 전까지 그리지 않는다.
-     닫힌 판은 여기에 .bkp 를 더해 책 표지에 끈 달린 사진 책갈피가 꽂힌 모습이 된다(아래). 뼈대는 이 기본 모양만 쓴다 */
-  .home-board__pocket {
-    position: relative;
-    height: 150px;
-    margin-top: 18px;
-    overflow: hidden;
-    border-radius: 18px;
-    background: linear-gradient(180deg, var(--card-paper), var(--pages));
-  }
-  .home-board__slip {
-    position: absolute;
-    left: 26px;
-    right: 26px;
-    top: 28px;
-    height: 110px;
-    padding: 16px 18px;
-    border-radius: 12px 12px 0 0;
-    background: var(--photo-paper);
-    box-shadow:
-      inset 0 0 0 1px var(--pages-line),
-      0 10px 20px -14px var(--umber-28);
-    transition: transform 0.5s var(--home-ease);
-  }
-  .home-board__ribbon {
-    position: absolute;
-    top: -28px;
-    right: 30px;
-    width: 14px;
-    height: 54px;
-    background: linear-gradient(90deg, var(--gold), var(--gold-2) 60%, var(--gold));
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
-  }
-  .home-board__pages {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 60px;
-    border-top: 1px solid var(--plate-line);
-    background: repeating-linear-gradient(180deg, var(--pages) 0 3px, var(--pages-line) 3px 4px);
-    box-shadow: 0 -10px 18px -12px var(--umber-28);
-  }
-  .home-board__note {
-    position: absolute;
-    left: 18px;
-    right: 18px;
-    bottom: 16px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0;
-    font-size: var(--fs-sm);
-    line-height: 1.35;
-    color: var(--ink-3);
-  }
-  /* 책 이름이 길면 말줄임 대신 두 줄로 접는다(390px 에서 "…에서 고른 한 장"이 잘리지 않게) */
-  .home-board__note span:first-child {
-    min-width: 0;
-  }
-  .home-board__note span:last-child {
-    flex: none;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* 책갈피가 꽂힌 책: 뒤 벽 · 사진 책갈피(끈) · 속지 · 앞표지(금박 테두리와 해 문양) */
-  .bkp.home-board__pocket {
-    height: 196px;
-    overflow: visible;
-    background: linear-gradient(var(--shelf-wall), var(--card-paper) 70%, var(--shelf));
-    box-shadow: inset 0 0 0 1px var(--pages-line);
-  }
-  .bkp__light {
-    position: absolute;
-    inset: 0;
-    border-radius: 18px;
-    background: radial-gradient(70% 60% at 30% 0, var(--sheen-60), transparent 70%);
-    pointer-events: none;
-  }
-  .bkp .home-board__slip {
-    top: 22px;
-    left: 34px;
-    right: 34px;
-    height: 132px;
-    padding: 0;
-    rotate: -1.6deg;
-    border-radius: 10px 10px 0 0;
-    box-shadow:
-      inset 0 0 0 1px var(--pages-line),
-      0 12px 22px -12px var(--umber-28);
-  }
-  .bkp__photo {
-    position: absolute;
-    inset: 6px 6px 0;
-    width: calc(100% - 12px);
-    height: calc(100% - 6px);
-    object-fit: cover;
-    object-position: 50% 30%;
-    border-radius: 6px 6px 0 0;
-  }
-  .bkp__slipshade {
-    position: absolute;
-    inset: 6px 6px 0;
-    border-radius: 6px 6px 0 0;
-    background: linear-gradient(transparent 20%, var(--photo-shade-38));
-  }
-  .bkp .home-board__ribbon {
-    top: -12px;
-    right: 26px;
-    width: 16px;
-    height: 66px;
-    box-shadow: 0 2px 4px -1px var(--umber-28);
-  }
-  .bkp .home-board__pages {
-    left: 14px;
-    right: 14px;
-    height: 118px;
-    border-top: 0;
-    border-radius: 5px 5px 0 0;
-    background: repeating-linear-gradient(90deg, var(--pages) 0 3px, var(--pages-line) 3px 4px);
-    box-shadow: 0 -2px 6px -3px var(--umber-28);
-  }
-  .bkp__cover {
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 0;
-    height: 108px;
-    border-radius: 9px 9px 16px 16px;
-    background: linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--book-1) 86%, var(--surface)),
-      var(--book-1) 55%,
-      color-mix(in srgb, var(--book-1) 82%, var(--shade-100))
-    );
-    box-shadow:
-      0 -8px 14px -10px var(--shade-67),
-      inset 0 1px 0 var(--sheen-15);
-  }
-  .bkp__frame {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    fill: none;
-    stroke: var(--gold-2);
-    stroke-width: 1px;
-    opacity: 0.75;
-  }
-  .bkp__frame rect {
-    vector-effect: non-scaling-stroke;
-  }
-  .bkp__emblem {
-    position: absolute;
-    right: 26px;
-    top: 18px;
-    width: 58px;
-    height: 66px;
-    fill: none;
-    stroke: var(--gold-2);
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .bkp .home-board__note {
-    left: 38px;
-    right: 100px;
-    bottom: 26px;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: flex-start;
-    gap: 3px;
-    text-align: left;
-    color: var(--book-ink);
-  }
-  .bkp .home-board__note span:first-child {
-    font-size: var(--fs-md);
-    font-weight: 700;
-  }
-  .bkp .home-board__note span + span {
-    font-size: var(--fs-xs);
-    opacity: 0.92;
-  }
-  .home-board__pull {
-    position: relative;
-    z-index: 1;
-  }
 
   /* 버튼-속-버튼: 꼬리 아이콘은 자기 원(nub) 안에 둔다 */
-  .home-board__pull,
   .home-board__go {
     justify-content: space-between;
     min-height: 58px;
@@ -1084,14 +854,8 @@
       inset 0 1px 0 var(--sheen-25);
     transition: transform 0.3s var(--home-ease);
   }
-  .home-board__pull:active,
   .home-board__go:active {
     transform: scale(0.98);
-  }
-  .home-board__pull--wait {
-    display: block;
-    background: var(--surface-2);
-    box-shadow: none;
   }
   .home-board__nub {
     display: grid;
@@ -1102,9 +866,6 @@
     border-radius: 50%;
     background: color-mix(in srgb, var(--accent-ink) 18%, transparent);
     transition: transform 0.5s var(--home-ease);
-  }
-  .home-board__pull:focus-visible .home-board__nub {
-    transform: translateY(-3px) scale(1.05);
   }
   .home-board__go:focus-visible .home-board__nub {
     transform: translateX(3px) scale(1.05);
@@ -1122,211 +883,9 @@
     background: var(--accent-soft);
     color: var(--accent-strong);
   }
-  /* 로그인: 보내기·모음에 담기 나란히(D-5). PC 의 fit-content 너비를 이긴다 */
-  .home-board__duo {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .home-board__duo .home-board__go {
-    display: inline-flex;
-    gap: 6px;
-    justify-content: center;
-    width: auto;
-    min-width: 0;
-    margin-top: 0;
-    padding: 0 12px;
-    text-align: center;
-  }
-  .home-board__duo .home-board__go:disabled {
-    opacity: 0.5;
-  }
-  .home-board__duo .home-board__go[aria-pressed="true"] {
-    color: var(--accent-strong);
-  }
-  .home-board__saved {
-    margin: 6px 0 0;
-    font-size: var(--fs-sm);
-    color: var(--ink-3);
-  }
-  .home-board__change {
-    min-height: 44px;
-    padding: 0 4px;
-    color: var(--ink-2);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .home-board__change:hover {
-    color: var(--ink);
-  }
-
-  /* 닫힌 판 맨 아래 맞춤 줄(까닭 + 바꾸기/고르기) */
-  .home-board__foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 12px;
-    margin-top: 10px;
-  }
-  .home-board__why {
-    min-width: 0;
-    margin: 0;
-    font-size: var(--fs-sm);
-    line-height: 1.5;
-    color: var(--ink-3);
-  }
-  .home-board__why b {
-    font-weight: 600;
-    color: var(--ink-2);
-  }
-  .home-board__tlink {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0 4px;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--accent-strong);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  /* 연 판: 가로형 사진 카드 + 이어 읽기 · 한 사람에게 보내기 */
-  .home-board__pk {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .home-board__pk .pc-frame {
-    box-shadow: 0 18px 34px -18px var(--umber-28);
-  }
-  .home-board__pk .btn {
-    width: 100%;
-  }
-
-  /* 책장 줄: 판 아래 가장자리에 붙은 52px 줄 = 나의 책갈피 입구 */
-  .home-board__shelf {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 52px;
-    margin: 18px -22px -20px;
-    padding: 8px 12px 8px 22px;
-    border-radius: 0 0 calc(var(--r-sheet) - 6px) calc(var(--r-sheet) - 6px);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--shelf-wall) 70%, var(--surface)), var(--shelf-wall));
-    box-shadow: inset 0 1px 0 var(--umber-14);
-    color: var(--ink-2);
-    text-decoration: none;
-  }
-  .home-board__shelf:focus-visible {
-    outline-offset: -3px;
-  }
-  .home-board__shelf--wait {
-    display: block;
-  }
-  .home-board__sps {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    gap: 2px;
-    flex: none;
-    height: 26px;
-    padding: 0 2px 3px;
-  }
-  .home-board__sps::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    border-radius: 1px;
-    background: linear-gradient(180deg, var(--shelf), var(--shelf-2));
-  }
-  .home-board__sps i {
-    width: 5px;
-    border-radius: 1.5px 1.5px 0 0;
-    box-shadow: inset 0 0 0 1px var(--sheen-10);
-  }
-  .home-board__sps i:nth-child(1) {
-    height: 19px;
-    background: var(--book-1);
-  }
-  .home-board__sps i:nth-child(2) {
-    height: 22px;
-    background: var(--book-3);
-  }
-  .home-board__sps i:nth-child(3) {
-    height: 17px;
-    background: var(--book-2);
-  }
-  .home-board__sps i:nth-child(4) {
-    height: 21px;
-    background: var(--book-4);
-  }
-  .home-board__sps b {
-    width: 4px;
-    height: 23px;
-    margin-left: 2px;
-    background: linear-gradient(var(--gold-2), var(--gold));
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%);
-  }
-  .home-board__shelf-t {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--fs-sm);
-  }
-  .home-board__shelf-t b {
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .home-board__shelf-t > span {
-    color: var(--ink-3);
-  }
-  .home-board__shelf-n {
-    padding: 0 3px;
-    border-radius: 6px;
-    font-variant-numeric: tabular-nums;
-    transition:
-      background-color 0.4s var(--home-ease),
-      color 0.4s var(--home-ease);
-  }
-  .home-board__shelf-n.is-in {
-    background: var(--gold-2-34);
-    color: var(--gold-ink);
-  }
-  .home-board__shelf-nub {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--surface);
-    box-shadow: var(--home-ring);
-    color: var(--ink-2);
-    transition: transform 0.5s var(--home-ease);
-  }
   @media (hover: hover) {
-    .home-board:has(.home-board__pull:hover) .home-board__slip {
-      transform: translateY(-6px);
-    }
-    .home-board__pull:hover .home-board__nub {
-      transform: translateY(-3px) scale(1.05);
-    }
-    .home-board__go:hover .home-board__nub,
-    .home-board__shelf:hover .home-board__shelf-nub {
+    .home-board__go:hover .home-board__nub {
       transform: translateX(3px) scale(1.05);
-    }
-    .home-board__shelf:hover {
-      background: var(--shelf-wall);
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -1573,13 +1132,6 @@
     background: color-mix(in srgb, var(--surface) 78%, transparent);
     box-shadow: none;
   }
-  /* 실천 카드 아이콘 — Phosphor duotone 한 세트로 통일한다(네 단계 훈독 · 말씀 읽기 · 기도하기). 마친 카드는 공용 규칙이 초록으로 바꾼다 */
-  .mission__ic--glyph {
-    width: 56px;
-    height: 56px;
-    background: var(--card-paper);
-    color: var(--plate-ink);
-  }
   /* 오늘 별을 켠 식구 수는 훈독과 함께 둔다. */
   .home__daily {
     min-width: 0;
@@ -1605,74 +1157,6 @@
   .together-line svg {
     flex: none;
   }
-  /* 촛불 그림 — 정성 기간 카드(jeongseong-card)가 쓴다 */
-  .a-halo {
-    fill: var(--gold-2);
-    opacity: 0.28;
-  }
-  .a-flame {
-    fill: var(--gold-2);
-  }
-  .a-candle {
-    fill: var(--photo-paper);
-  }
-  .mission--hd .mission__dots {
-    margin-top: 8px;
-  }
-
-  /* 정성 기간 카드: 새벽 호수 사진 머리 + 촛불 */
-  .jsx {
-    padding: 0;
-    overflow: hidden;
-    box-shadow: 0 14px 28px -20px color-mix(in srgb, var(--book-2) 70%, transparent);
-  }
-  .jsx__photo {
-    position: relative;
-    height: 128px;
-  }
-  .jsx__photo img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 62%;
-  }
-  .jsx__shade {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(200deg, transparent 30%, var(--photo-shade-52));
-  }
-  .jsx__candle {
-    position: absolute;
-    left: 14px;
-    bottom: 8px;
-    width: 52px;
-    height: 52px;
-  }
-  .jsx__candle .a-flame {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: hoondok-candle-flame 3.4s ease-in-out infinite alternate;
-  }
-  .jsx__bd {
-    padding: 16px;
-  }
-  .jsx .js-card__title {
-    margin: 0;
-    font-size: var(--fs-lg);
-    font-weight: 700;
-  }
-  .jsx .js-card__top {
-    align-items: center;
-    gap: 10px;
-  }
-  .jsx .js-vow {
-    background: var(--photo-paper);
-  }
-  .jsx .js-card__ask {
-    margin: 0;
-    align-self: center;
-  }
 
   .home__practice {
     margin-top: 12px;
@@ -1680,18 +1164,6 @@
   /* 넓은 화면의 두 칸 묶음 — 좁은 화면에서는 상자를 만들지 않아 배치가 그대로다 */
   .home__col {
     display: contents;
-  }
-  /* 주일 접기(시안 s07): 좁은 화면에서는 지난주 접기 카드를 하늘 바로 아래, 오늘의 훈독 판 위로 올린다.
-     넓은 화면의 칸 배치(아래 1024px 블록)는 건드리지 않게 좁은 화면에만 둔다 */
-  @media (max-width: 1023.98px) {
-    .home__grid:has(.wk-fold) {
-      display: flex;
-      flex-direction: column;
-    }
-    .home__grid:has(.wk-fold) .wk-fold {
-      order: -1;
-      margin-top: 10px;
-    }
   }
   /* 꽂은 직후(시안 s08): 하늘 아래에는 열린 이번 주 말씀 카드만 둔다. "오늘 훈독으로"를 누르면 .wk-open 이 빠지며 돌아온다 */
   .home:has(.wk-open) .home__ground > :not(.home__grid),
@@ -1715,8 +1187,7 @@
   .home .sect__meta,
   .home .mission__kind,
   .home .mission__meta,
-  .home .hint,
-  .home .js-invite__body {
+  .home .hint {
     font-size: var(--fs-sm);
   }
 
@@ -1730,17 +1201,6 @@
       left: -81px;
       width: 230px;
       height: 230px;
-    }
-    .jsx {
-      display: grid;
-      grid-template-columns: minmax(220px, 34%) 1fr;
-    }
-    .jsx__photo {
-      height: auto;
-      min-height: 100%;
-    }
-    .jsx__bd {
-      padding: 20px 22px;
     }
   }
 
@@ -1882,7 +1342,7 @@
       flex-grow: 1.6;
     }
 
-    /* 두 칸 — 주일 접기 동안만 쓴다(아래 s07pc 규칙). 실천 · 정성 줄은 접기 카드 칸에 이어 쌓인다 */
+    /* 넓은 화면 묶음의 바탕값. 칸 나누기는 아래 12칸 규칙이, 새 장 열기 동안은 display: block 이 덮는다 */
     .home__grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 380px;
@@ -1909,18 +1369,6 @@
       grid-column: 2;
       grid-row: 1 / span 2;
     }
-    /* 주일 접기(시안 s07pc): 지난주 접기 카드가 왼쪽 넓은 칸, 오늘의 훈독은 오른쪽 400px */
-    .home__grid:has(.wk-fold) {
-      grid-template-columns: minmax(0, 1fr) 400px;
-    }
-    .home__grid:has(.wk-fold) > .home__col--side {
-      grid-column: 1;
-      grid-row: 1;
-    }
-    .home__grid:has(.wk-fold) > .home__col--main {
-      grid-column: 2;
-      grid-row: 1 / span 2;
-    }
     .home__grid:has(.wk-open) {
       display: block;
     }
@@ -1938,15 +1386,6 @@
       width: 116px;
       height: 116px;
     }
-    .bkp.home-board__pocket {
-      height: 212px;
-    }
-    .bkp .home-board__slip {
-      height: 146px;
-    }
-    .bkp__cover {
-      height: 116px;
-    }
     .home-board__title {
       font-size: var(--fs-2xl);
     }
@@ -1954,10 +1393,6 @@
       display: flex;
       width: fit-content;
       min-width: 260px;
-    }
-    .home-board__shelf {
-      margin: 18px -28px -24px;
-      padding-left: 28px;
     }
   }
 

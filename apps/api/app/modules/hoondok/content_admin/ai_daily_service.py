@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from time import monotonic, perf_counter
 
+from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
 from app.core.common.clock import today_kst, utcnow
@@ -871,7 +872,7 @@ class AiDailyService:
         images = await self.repo.images(row.id)
         if len(images) >= MAX_IMAGES:
             raise ConflictError(f"그림은 콘텐츠당 {MAX_IMAGES}장까지예요. 하나를 지운 뒤 올려 주세요")
-        mime, extension, width, height = read_image(blob)
+        mime, extension, width, height = await run_in_threadpool(read_image, blob)
         placement = placement or DEFAULT_PLACEMENT[kind]
         image = AiDailyImage(
             content_id=row.id,

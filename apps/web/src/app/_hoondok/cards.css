@@ -212,14 +212,6 @@
   .bmk-fold {
     margin-top: 12px;
   }
-  .bmk-row2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .bmk-row2 .btn {
-    padding: 0 12px;
-  }
   .bmk-saved {
     margin: 8px 0 0;
     font-size: var(--fs-sm);
@@ -2448,14 +2440,6 @@
   .pc-frame .pc {
     border-radius: inherit;
   }
-  .pc-frame__paper {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    background: var(--photo-paper);
-    opacity: 0;
-    pointer-events: none;
-  }
 
   /* 주 버튼 (시안 p4 `.cta`): 짙은 알약 + 오른쪽 둥근 아이콘. 금색은 홈 카드·부채꼴 */
   .pc-cta {
@@ -2498,13 +2482,6 @@
   }
   .pc-cta--gold .pc-cta__ic {
     background: var(--sheen-25);
-  }
-  .pc-cta--light {
-    background: var(--photo-paper);
-    color: var(--ink);
-  }
-  .pc-cta--light .pc-cta__ic {
-    background: var(--shade-7);
   }
   .pc-cta small {
     display: block;
@@ -2562,9 +2539,6 @@
   }
   .pcs-prep-err p {
     margin: 0;
-  }
-  .pc-cta__spin {
-    animation: hoondok-spin 1.2s linear infinite;
   }
   .pcs-ctl {
     margin-top: 18px;

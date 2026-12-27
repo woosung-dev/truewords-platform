@@ -111,6 +111,37 @@ async def test_edit_keeps_published_snapshot_and_resets_approval():
 
 
 @pytest.mark.asyncio
+async def test_detail_next_id_is_the_nearest_later_published_unit():
+    svc, repo, _, data, right = setup()
+    revisions = {}
+
+    def unit_at(number: int, position: int, published: bool = True) -> SummaryUnit:
+        payload = {**data.model_dump(mode="json"), "position": position}
+        unit = SummaryUnit(id=uuid.UUID(int=number), content_right_id=right.id, slug=f"unit-{number}", draft=payload)
+        if published:
+            revision = SummaryRevision(unit_id=unit.id, version=1, payload=payload)
+            revisions[revision.id] = revision
+            unit.published_revision_id = revision.id
+        return unit
+
+    last, tied_first, first, draft, tied_second = units = [
+        unit_at(5, 9),
+        unit_at(4, 3),  # 순서가 같으면 먼저 읽힌 쪽 — id 는 일부러 더 크다
+        unit_at(3, 1),
+        unit_at(2, 2, published=False),
+        unit_at(1, 3),
+    ]
+    repo.units.return_value = units
+    repo.get.side_effect = lambda unit_id, lock=False: next(u for u in units if u.id == unit_id)
+    repo.revision.side_effect = revisions.get
+    assert (await svc.detail(first.id)).next_id == tied_first.id
+    assert (await svc.detail(tied_first.id)).next_id == last.id
+    assert (await svc.detail(tied_second.id)).next_id == last.id
+    assert (await svc.detail(last.id)).next_id is None
+    assert draft.published_revision_id is None
+
+
+@pytest.mark.asyncio
 async def test_review_transitions_and_stale_save():
     svc, repo, unit, data, right = setup()
     with pytest.raises(HTTPException) as err:

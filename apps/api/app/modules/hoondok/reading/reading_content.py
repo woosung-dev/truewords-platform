@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.modules.datasource.chunk_merge import merge_with_dedup
-from app.modules.hoondok.models import VolumeSection
+from app.modules.hoondok.models import ContentRight, VolumeSection
 from app.modules.hoondok.reading.display_text import to_display_text
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_schemas import SkipRange, WordChunk, WordsResponse
@@ -59,8 +59,9 @@ class ReaderContent:
         # 낭독 제외 설정(ENT-HD-043·044). 없으면 아무것도 건너뛰지 않는다.
         self.skips = skips
 
-    async def allowed(self):
-        return {right.volume: right for right in await self.repo.list_rights() if right.allows_full_text}
+    async def allowed(self, volume: str) -> ContentRight | None:
+        right = await self.repo.right_for(volume)
+        return right if right is not None and right.allows_full_text else None
 
     async def words(
         self,
@@ -71,7 +72,7 @@ class ReaderContent:
         chunk_index: int | None = None,
     ) -> WordsResponse:
         """원문 한 구간. 위치 지정 우선순위는 chunk_id > section > chunk_index > page 다."""
-        if volume not in await self.allowed():
+        if await self.allowed(volume) is None:
             raise NotFoundError("원문을 찾을 수 없습니다")
         await self.repo.release()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다
         # 목차로 들어온 장은 그대로 현재 장이다 — 장 시작이 구간 경계와 어긋나도 앞 장을 보이지 않는다.
@@ -127,7 +128,7 @@ class ReaderContent:
             raise
         except Exception:
             raise SearchFailedError("훈독 원문 조회 실패") from None
-        current_right = (await self.allowed()).get(volume)
+        current_right = await self.allowed(volume)
         if current_right is None:
             raise NotFoundError("원문을 찾을 수 없습니다")
         fetched = sorted((point_to_search_result(p) for p in points), key=lambda r: r.chunk_index)
@@ -232,6 +233,7 @@ class ReaderContent:
         if point_id is None:
             return None
         try:
+            await self.repo.release()  # Qdrant 를 기다리는 동안 커넥션을 쥐지 않는다(아래 앞뒤 청크 조회도 같다)
             records = await self.client.retrieve(settings.collection_name, ids=[point_id])
             if not records:
                 return None
@@ -239,9 +241,10 @@ class ReaderContent:
             index, volume = current.chunk_index, current.volume
             if not isinstance(index, int) or index < 0:
                 return None
-            if volume not in await self.allowed():
+            if await self.allowed(volume) is None:
                 return None
             patterns = await self._skip_patterns(volume)
+            await self.repo.release()
             # 앞 청크는 겹침을 자르는 데, 뒤 청크는 두 청크에 걸친 출처를 찾는 데 쓴다.
             around = await self._chunks_at(volume, [index - 1] * (index > 0) + [index + 1] * bool(patterns))
             previous = around[index - 1].text if index - 1 in around else None

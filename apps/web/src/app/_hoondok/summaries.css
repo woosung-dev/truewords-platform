@@ -1220,19 +1220,6 @@
   color: var(--paper);
   font-weight: 600;
 }
-.hd-app .sum-art__more {
-  margin-top: 36px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.hd-app .sum-art__more h3 {
-  margin: 0 0 4px;
-  font-size: var(--fs-lg);
-  font-weight: 700;
-}
-.hd-app .sum-art__more .ai-note {
-  margin-top: 8px;
-}
 @media (prefers-reduced-motion: reduce) {
   .hd-app .sum-fn,
   .hd-app .sum-art__pick button {

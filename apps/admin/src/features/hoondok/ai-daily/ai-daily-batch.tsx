@@ -6,9 +6,9 @@ import { useState } from "react";
 import { AdminPageHeader } from "@/components/admin-page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { NumberInput } from "@/components/ui/number-input";
 import { loadErrorMessage } from "@/features/hoondok/api-errors";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { AiDailyBatchExternal } from "./ai-daily-batch-external";
@@ -124,15 +124,14 @@ export function AiDailyBatch() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="batch-size">한 글당 말씀 수</Label>
-            <Input
+            <NumberInput
               id="batch-size"
-              type="number"
               min={1}
               max={MAX_PARAGRAPHS}
               className="w-24"
               value={size}
-              onChange={(e) => {
-                setSize(Math.min(MAX_PARAGRAPHS, Math.max(1, Number(e.target.value) || 1)));
+              onCommit={(n) => {
+                setSize(n);
                 setPicked(new Map());
               }}
             />

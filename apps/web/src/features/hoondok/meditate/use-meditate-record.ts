@@ -9,6 +9,7 @@
 // - 마친 진행이 저장되면 서버가 오늘 meditate 마침도 남기므로 진행 상태 캐시(PROGRESS_KEYS)를 다시 읽는다.
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readDeviceOwner } from "@/features/identity/device-owner";
 import type { HoondokUser } from "@/features/identity/types";
 import { safeLocalStorage } from "@/lib/safe-storage";
 import { isRetryable } from "../api-errors";
@@ -102,6 +103,7 @@ export function useMeditateRecord(contentId: string, user: HoondokUser | null) {
   const isSending = useRef(false);
   const queued = useRef<{ progress: Progress; source: RecordSource } | null>(null);
   const isMounted = useRef(true);
+  const [startOwner] = useState(readDeviceOwner);
 
   const send = useCallback(
     function send(progress: Progress, source: RecordSource = "user") {
@@ -144,8 +146,11 @@ export function useMeditateRecord(contentId: string, user: HoondokUser | null) {
     timer.current = null;
     const progress = typed.current;
     typed.current = null;
-    if (progress) send(progress);
-  }, [send]);
+    // 이 화면을 연 뒤 다른 계정이 로그인했으면 쿠키는 이미 그 계정 것이라 보내지 않는다.
+    // 주인 표시가 없거나(저장소 차단 등) 열 때부터 다른 계정이었으면(앞 사람 표시가 남은 것) 보낸다
+    const owner = readDeviceOwner();
+    if (progress && (!owner || owner === userId || owner === startOwner)) send(progress);
+  }, [send, startOwner, userId]);
 
   const save = useCallback(
     (progress: Progress, mode: SaveMode = "now") => {

@@ -8,6 +8,8 @@ MP3·M4A(AAC)·OGG·WAV 만 받는다(20MB). 파일 이름은 올릴 때마다 �
 import uuid
 from pathlib import Path
 
+from fastapi.concurrency import run_in_threadpool
+
 from app.core.common.clock import utcnow
 from app.core.config import settings
 from app.core.errors import DomainError, InvalidError, NotFoundError
@@ -138,7 +140,7 @@ class BgmService:
         description = description.strip()
         if len(description) > 120:
             raise InvalidError("설명은 120자 이하로 적어 주세요")
-        image_mime, image_ext, _, _ = read_image(image)
+        image_mime, image_ext, _, _ = await run_in_threadpool(read_image, image)
         audio_mime, audio_ext = read_audio(audio)
         image_name = self._write(image, image_ext)
         audio_name = ""
@@ -207,7 +209,7 @@ class BgmService:
         """그림 또는 음원만 바꾼다. 새 파일 이름이라 주소의 v 도 바뀐다."""
         track = await self._get(track_id)
         if kind == "image":
-            mime, ext, _, _ = read_image(blob)
+            mime, ext, _, _ = await run_in_threadpool(read_image, blob)
         else:
             mime, ext = read_audio(blob)
         name = self._write(blob, ext)

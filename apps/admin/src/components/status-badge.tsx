@@ -13,46 +13,9 @@ const statusBadgeVariants = cva("border", {
       neutral: "bg-secondary text-muted-foreground border-border [a]:hover:bg-secondary",
       brass: "bg-accent text-accent-foreground border-border [a]:hover:bg-muted",
     },
-    solid: {
-      true: "",
-      false: "",
-    },
   },
-  compoundVariants: [
-    {
-      tone: "success",
-      solid: true,
-      class: "bg-success text-success-foreground border-transparent",
-    },
-    {
-      tone: "warning",
-      solid: true,
-      class: "bg-warning text-warning-foreground border-transparent",
-    },
-    {
-      tone: "danger",
-      solid: true,
-      class: "bg-destructive text-white border-transparent",
-    },
-    {
-      tone: "info",
-      solid: true,
-      class: "bg-info text-pastoral-foreground border-transparent",
-    },
-    {
-      tone: "neutral",
-      solid: true,
-      class: "bg-muted-foreground text-secondary border-transparent",
-    },
-    {
-      tone: "brass",
-      solid: true,
-      class: "bg-accent text-accent-foreground border-transparent",
-    },
-  ],
   defaultVariants: {
     tone: "neutral",
-    solid: false,
   },
 });
 
@@ -60,9 +23,8 @@ export type StatusTone = NonNullable<VariantProps<typeof statusBadgeVariants>["t
 
 interface StatusBadgeProps extends React.ComponentProps<typeof Badge> {
   tone?: StatusTone;
-  solid?: boolean;
 }
 
-export function StatusBadge({ tone = "neutral", solid = false, className, ...props }: StatusBadgeProps) {
-  return <Badge variant="secondary" className={cn(statusBadgeVariants({ tone, solid }), className)} {...props} />;
+export function StatusBadge({ tone = "neutral", className, ...props }: StatusBadgeProps) {
+  return <Badge variant="secondary" className={cn(statusBadgeVariants({ tone }), className)} {...props} />;
 }

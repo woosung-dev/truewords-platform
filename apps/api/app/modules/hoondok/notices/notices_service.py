@@ -186,8 +186,8 @@ class NoticeAdminService:
 
     # --- 글 (API-HD-081·082) --------------------------------------------------
 
-    async def _admin_item(self, notice: Notice) -> NoticeAdminItem:
-        cat = await self.repo.get_category(notice.category_id) if notice.category_id else None
+    @staticmethod
+    def _item(notice: Notice, cat: NoticeCategory | None) -> NoticeAdminItem:
         return NoticeAdminItem(
             id=notice.id,
             title=notice.title,
@@ -200,25 +200,16 @@ class NoticeAdminService:
             updated_at=notice.updated_at,
         )
 
+    async def _admin_item(self, notice: Notice) -> NoticeAdminItem:
+        cat = await self.repo.get_category(notice.category_id) if notice.category_id else None
+        return self._item(notice, cat)
+
     async def list(
         self, status: str | None, category_id: uuid.UUID | None, page: int, page_size: int
     ) -> NoticeAdminListResponse:
         rows, total = await self.repo.page_admin(status, category_id, (page - 1) * page_size, page_size)
         cats = await self.repo.categories_by_id({r.category_id for r in rows if r.category_id is not None})
-        items = [
-            NoticeAdminItem(
-                id=r.id,
-                title=r.title,
-                body=r.body,
-                category=_category(cats.get(r.category_id) if r.category_id else None),
-                status=r.status,  # pyright: ignore[reportArgumentType]
-                pinned=r.pinned,
-                published_at=r.published_at,
-                created_at=r.created_at,
-                updated_at=r.updated_at,
-            )
-            for r in rows
-        ]
+        items = [self._item(r, cats.get(r.category_id) if r.category_id else None) for r in rows]
         return NoticeAdminListResponse(items=items, total=total, page=page, page_size=page_size)
 
     async def get(self, notice_id: uuid.UUID) -> NoticeAdminItem:

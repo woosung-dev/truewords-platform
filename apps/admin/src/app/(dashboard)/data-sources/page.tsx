@@ -384,16 +384,18 @@ export default function DataSourcesPage() {
         onDecision={handleDuplicateDecision}
       />
 
-      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그 */}
-      <BulkPrecheckDialog
-        open={bulkPrecheckDialog.open}
-        onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
-        newCount={bulkPrecheckDialog.newCount}
-        duplicates={bulkPrecheckDialog.duplicates}
-        defaultPolicy={bulkSkipMode ? "skip" : "merge"}
-        onConfirm={handleBulkPrecheckConfirm}
-        onCancel={handleBulkPrecheckCancel}
-      />
+      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그. 열 때마다 새로 마운트해 기본 정책부터 고르게 한다. */}
+      {bulkPrecheckDialog.open && (
+        <BulkPrecheckDialog
+          open
+          onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
+          newCount={bulkPrecheckDialog.newCount}
+          duplicates={bulkPrecheckDialog.duplicates}
+          defaultPolicy={bulkSkipMode ? "skip" : "merge"}
+          onConfirm={handleBulkPrecheckConfirm}
+          onCancel={handleBulkPrecheckCancel}
+        />
+      )}
 
       {/* 헤더 + 적재 대상 컬렉션 indicator (PR #97) */}
       <AdminPageHeader title="데이터 소스" description="검색에 사용할 문서를 올리고 분류와 임베딩 상태를 확인합니다.">
@@ -663,6 +665,7 @@ export default function DataSourcesPage() {
                           disabled={keyBlocked}
                           onClick={() => uploadOne(pf)}
                           title={keyBlocked ? "Gemini 키를 먼저 입력하세요" : "업로드"}
+                          aria-label={`${pf.file.name} 업로드`}
                         >
                           <Upload className="w-3 h-3" />
                         </Button>
@@ -673,6 +676,7 @@ export default function DataSourcesPage() {
                           onClick={() => removePending(pf.id)}
                           className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
                           title="제거"
+                          aria-label={`${pf.file.name} 목록에서 제거`}
                         >
                           <X className="w-4 h-4" />
                         </button>

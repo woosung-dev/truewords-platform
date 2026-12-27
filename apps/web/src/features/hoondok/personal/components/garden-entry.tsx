@@ -7,17 +7,11 @@ import { Bookmark, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useIsClient } from "@/lib/use-is-client";
 import { isHoondokCardsEnabled } from "../../flag";
-import { interestLabel, moodLabel, READING_LENGTH_OPTIONS, READING_TIME_OPTIONS } from "../options";
+import { interestLabel, READING_LENGTH_OPTIONS, READING_TIME_OPTIONS } from "../options";
+import { hasAnswers } from "../storage";
 import { usePersonalAnswers } from "../use-personal";
 
 export const INTERESTS_PATH = "/garden/interests";
-
-function useAnswerNames(): string[] {
-  const { answers } = usePersonalAnswers();
-  return [...answers.interests.map(interestLabel), ...answers.moods.map(moodLabel)].filter((name): name is string =>
-    Boolean(name),
-  );
-}
 
 /** 설정 "나에게 맞추기" 묶음의 한 줄. 묶음 제목·플래그 판단은 설정 화면이 한다. */
 export function PersonalSettingsRow() {
@@ -44,9 +38,9 @@ export function PersonalSettingsRow() {
 
 /** 나의 정원 맨 아래 한 줄 — 아직 고르지 않았을 때만. 브라우저 저장소를 읽기 전(서버·hydration 첫 렌더)에는 그리지 않아 깜빡이지 않는다. */
 export function PersonalUnsetNote() {
-  const names = useAnswerNames();
+  const { answers } = usePersonalAnswers();
   const isClient = useIsClient();
-  if (!isHoondokCardsEnabled() || !isClient || names.length > 0) return null;
+  if (!isHoondokCardsEnabled() || !isClient || hasAnswers(answers)) return null;
   return (
     <Link className="card fm-entry fm-entry--note" href="/settings">
       <span className="fm-entry__bd">

@@ -20,7 +20,6 @@ export type ResumeReading = {
   label: string | null;
   /** 마지막 기록 시각(서버 naive UTC). 기기 기록은 카드에 시각을 쓰지 않는다 */
   updatedAt: string | null;
-  authorityGrade: LibraryItem["authority_grade"];
 };
 
 /**
@@ -50,7 +49,6 @@ export function pickResume({
       workTitle: latest.work_title,
       label: latest.label,
       updatedAt: latest.updated_at,
-      authorityGrade: item.authority_grade,
     };
   }
   const item = device ? readable(device.volume) : undefined;
@@ -62,7 +60,6 @@ export function pickResume({
     workTitle: item.work_title,
     label: null,
     updatedAt: null,
-    authorityGrade: item.authority_grade,
   };
 }
 

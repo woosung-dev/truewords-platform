@@ -32,12 +32,7 @@ import {
 import { HoondokInstallPromptListener } from "@/features/hoondok/install/components/install-prompt-listener";
 import { desktopInstallBrowser, isIos, isStandalone } from "@/features/hoondok/install/platform";
 import { consumeDeferredPrompt, getDeferredPrompt } from "@/features/hoondok/install/prompt-store";
-import {
-  dismissInstallCard,
-  INSTALL_DISMISS_DAYS,
-  markInstalled,
-  readInstallState,
-} from "@/features/hoondok/install/storage";
+import { dismissInstallCard, markInstalled, readInstallState } from "@/features/hoondok/install/storage";
 import { getInstallVariant } from "@/features/hoondok/install/use-install-card";
 import { HoondokNoticeSlot, INSTALL_LATER_TITLE } from "@/features/hoondok/notice/components/notice-slot";
 import { collapseNotice, useNoticeSignal } from "@/features/hoondok/notice/notice-store";
@@ -101,7 +96,7 @@ describe("install/storage (localStorage)", () => {
     const now = Date.parse("2026-09-19T00:00:00Z");
     expect(readInstallState(now)).toEqual({ isHidden: false, isInstalled: false });
 
-    dismissInstallCard(INSTALL_DISMISS_DAYS, now);
+    dismissInstallCard(30, now);
     expect(localStorage.getItem(KEY_HIDDEN_UNTIL)).toBe(new Date(now + 30 * DAY).toISOString());
     expect(readInstallState(now).isHidden).toBe(true);
     expect(readInstallState(now + 30 * DAY - 1).isHidden).toBe(true);

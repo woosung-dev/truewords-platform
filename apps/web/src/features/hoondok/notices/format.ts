@@ -18,8 +18,6 @@ export function noticeParagraphs(body: string): string[] {
 }
 
 /** 공지 목록 주소. 공지 탭이 열린 알림센터로 돌아간다. */
-export function noticesListHref(category?: string | null): string {
-  const params = new URLSearchParams({ tab: "notices" });
-  if (category) params.set("category", category);
-  return `/notifications?${params}`;
+export function noticesListHref(): string {
+  return "/notifications?tab=notices";
 }

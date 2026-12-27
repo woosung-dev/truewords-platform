@@ -97,7 +97,6 @@ const ACCOUNT: ResumeReading = {
   workTitle: "천성경",
   label: "천성경",
   updatedAt: null,
-  authorityGrade: "O1",
 };
 
 describe("이어 읽기 고르기", () => {

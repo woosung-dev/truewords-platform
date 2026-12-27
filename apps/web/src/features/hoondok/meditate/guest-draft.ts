@@ -8,7 +8,7 @@
 // 그때는 같은 화면에서 적은 그날의 "오늘의 한 줄"도 함께 남겨 넘긴다(note/note-sync.ts 가 올린다).
 // 저장소는 없거나 던질 수 있으므로(사생활 모드·차단) 모든 접근을 try/catch 로 감싸고, 실패해도 화면은 이어진다.
 
-import { safeLocalStorage, safeSessionStorage, subscribeStorageEvent } from "@/lib/safe-storage";
+import { localKeysWithPrefix, safeLocalStorage, safeSessionStorage, subscribeStorageEvent } from "@/lib/safe-storage";
 import { formatKstDate } from "../today";
 import { hasProgress, type Progress, parseProgress, readProgress } from "./progress";
 
@@ -167,15 +167,8 @@ export function readLegacyProgress(content: ContentRef): Progress | null {
 
 /** 예전 기기 진행 키(hoondok:meditate:*)를 모두 지운다 */
 export function clearLegacyProgress(): void {
-  const store = safeLocalStorage();
-  if (!store) return;
   try {
-    const names: string[] = [];
-    for (let i = 0; i < store.length; i += 1) {
-      const name = store.key(i);
-      if (name?.startsWith(LEGACY_PREFIX)) names.push(name);
-    }
-    for (const name of names) store.removeItem(name);
+    for (const key of localKeysWithPrefix(LEGACY_PREFIX)) safeLocalStorage()?.removeItem(key);
   } catch {
     // 차단 — 다음 진입 때 다시 지운다
   }

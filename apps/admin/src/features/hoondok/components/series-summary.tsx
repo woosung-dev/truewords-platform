@@ -4,7 +4,6 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SERIES_TITLE } from "../labels";
 import type { SeriesSummaryItem } from "../types";
 import SeriesSkipCell from "../voice-skip/series-skip-cell";
 import SeriesCoverCell from "./series-cover-cell";
@@ -65,14 +64,14 @@ export default function SeriesSummary({ query, onBulk }: Props) {
               className="@max-[45rem]:grid @max-[45rem]:grid-cols-3 @max-[45rem]:items-center @max-[45rem]:gap-2 @max-[45rem]:p-4 @max-[45rem]:[&>td]:p-0"
             >
               <TableCell className="min-w-32 whitespace-normal font-medium @max-[45rem]:col-span-2">
-                {item.title || SERIES_TITLE[item.series] || item.series}
+                {item.title}
               </TableCell>
               <TableCell className="@max-[45rem]:col-span-3">
-                <SeriesCoverCell item={item} title={item.title || SERIES_TITLE[item.series] || item.series} />
+                <SeriesCoverCell item={item} title={item.title} />
               </TableCell>
               <TableCell className="@max-[45rem]:col-span-3">
                 <span className="hidden text-xs text-muted-foreground @max-[45rem]:block">낭독 제외 항목</span>
-                <SeriesSkipCell series={item.series} title={item.title || SERIES_TITLE[item.series] || item.series} />
+                <SeriesSkipCell series={item.series} title={item.title} />
               </TableCell>
               {COUNTS.map(([key, label]) => (
                 <TableCell key={key} className="text-right tabular-nums @max-[45rem]:text-left">

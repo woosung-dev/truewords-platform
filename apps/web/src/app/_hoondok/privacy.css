@@ -44,18 +44,6 @@
   .pv-list li + li {
     margin-top: 4px;
   }
-  .pv-list--sub {
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-
-  .pv-list--num {
-    list-style: decimal;
-  }
-  .pv-list .pv-list--sub {
-    margin: 4px 0 0;
-    list-style: circle;
-  }
 
   /* 표 — 가는 선, 머리칸만 옅은 바탕 */
   .pv-table {
@@ -82,9 +70,6 @@
   }
   .pv-table td {
     color: var(--ink-2);
-  }
-  .pv-table--kv tbody th {
-    width: 32%;
   }
   .pv-table-wrap {
     overflow-x: auto;

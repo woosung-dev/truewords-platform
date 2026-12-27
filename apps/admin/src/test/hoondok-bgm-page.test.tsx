@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import HoondokBgmPage from "@/app/(dashboard)/hoondok/bgm/page";
 import { type BgmTrackAdmin, bgmAPI } from "@/features/hoondok/bgm-api";
@@ -81,5 +82,14 @@ describe("훈독 배경음 관리", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "숨기기" })[0]);
     await waitFor(() => expect(bgmAPI.update).toHaveBeenCalledWith("t1", { is_active: false }));
+  });
+
+  it("순서 바꾸기가 절반만 저장돼도 목록을 다시 받는다", async () => {
+    vi.mocked(bgmAPI.list).mockResolvedValue([track({}), track({ id: "t2", title: "평화의 들판", position: 1 })]);
+    vi.mocked(bgmAPI.update).mockResolvedValueOnce(track({})).mockRejectedValueOnce(new Error("503"));
+    render(wrap(<HoondokBgmPage />));
+    fireEvent.click(await screen.findByRole("button", { name: "고요한 강가 아래로" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    await waitFor(() => expect(bgmAPI.list).toHaveBeenCalledTimes(2));
   });
 });

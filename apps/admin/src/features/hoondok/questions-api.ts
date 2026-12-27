@@ -35,7 +35,6 @@ export const FEED_BLOCK: Exclude<FeedReason, "pinned">[] = [
 /** 표시 개수 선택지 — 15의 배수, 서버 한도(15~90)와 같다. */
 export const FEED_SIZE_OPTIONS = [15, 30, 45, 60, 75, 90] as const;
 export type QuestionStatus = PublicQuestionAdminItem["status"];
-export type QuestionReviewStatus = PublicQuestionReview["status"];
 export type QuestionAnswerMode = PublicQuestionAdminItem["answer_mode"];
 
 // 추천 질문 고르기 — 식구가 공개를 허용한 답(후보) 중 관리자가 고른 것만 추천 목록에 나간다.
@@ -110,7 +109,6 @@ export const questionsAPI = {
       method: "PATCH",
       body: JSON.stringify(patch),
     }),
-  review: (id: string, status: QuestionReviewStatus) => questionsAPI.update(id, { status }),
   /** 여러 질문의 상태를 한 번에 바꾼다. pending 은 방금 한 일괄 검수 되돌리기용이다. 하나라도 없으면 아무것도 안 바뀐다(404). */
   bulkReview: (ids: string[], status: QuestionStatus) =>
     fetchAPI<PublicQuestionBulkReviewResponse>(`${BASE}/bulk-review`, {

@@ -10,7 +10,6 @@ const CHANGE_EVENT = "hoondok:install-change";
 
 // "나중에" 를 누를수록 길게 숨긴다 — 첫 거절 한 번으로 한 달을 잃지 않게. 마지막 단계(30일)가 상한이다.
 export const INSTALL_DISMISS_SCHEDULE = [3, 7, 30] as const;
-export const INSTALL_DISMISS_DAYS = 30;
 
 function read(key: string): string | null {
   try {

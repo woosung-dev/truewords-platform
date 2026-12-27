@@ -143,10 +143,6 @@ class ChatRepository:
         result = await self.session.execute(stmt)
         return list(reversed(result.scalars().all()))
 
-    async def get_message(self, message_id: uuid.UUID) -> SessionMessage | None:
-        result = await self.session.execute(select(SessionMessage).where(SessionMessage.id == message_id))
-        return result.scalar_one_or_none()
-
     # --- 검색 이벤트 ---
 
     async def create_search_event(self, event: SearchEvent) -> SearchEvent:

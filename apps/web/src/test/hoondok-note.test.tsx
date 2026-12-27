@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TodayNote } from "@/features/hoondok/note/components/today-note";
 import { flushNotes, readNoteOutbox, savePrayNote } from "@/features/hoondok/note/note-sync";
-import { NOTE_MAX, readNote, subscribeNote, writeNote } from "@/features/hoondok/note/storage";
+import { NOTE_MAX, readAllNotes, subscribeNote, writeNote } from "@/features/hoondok/note/storage";
 import { NOTE_KEY as PRAY_KEY } from "@/features/hoondok/personal/storage";
 
 const api = vi.hoisted(() => ({ saveDaily: vi.fn(), list: vi.fn(), addPray: vi.fn(), remove: vi.fn() }));
@@ -51,16 +51,15 @@ describe("note/storage (예전 기기 값)", () => {
   it("KST 날짜 키에 저장하고 200자에서 자르며 빈 값은 키를 지운다", () => {
     writeNote(DATE, "오늘은 감사로 시작하기");
     expect(localStorage.getItem(KEY)).toBe("오늘은 감사로 시작하기");
-    expect(readNote(DATE)).toBe("오늘은 감사로 시작하기");
-    // 날짜가 바뀌면 다른 키라 빈 칸이다 (자정 전환)
-    expect(readNote("2026-09-21")).toBe("");
+    // 저장한 날짜 하나만 있다 — 다른 날짜는 다른 키다
+    expect(readAllNotes()).toEqual([{ date: DATE, text: "오늘은 감사로 시작하기" }]);
 
     writeNote(DATE, "가".repeat(NOTE_MAX + 10));
     expect(localStorage.getItem(KEY)).toHaveLength(NOTE_MAX);
 
     // 밖에서 길이가 깨진 값이 들어와도 읽을 때 잘라 준다
     localStorage.setItem(KEY, "나".repeat(NOTE_MAX + 10));
-    expect(readNote(DATE)).toHaveLength(NOTE_MAX);
+    expect(readAllNotes()[0]?.text).toHaveLength(NOTE_MAX);
 
     writeNote(DATE, "");
     expect(localStorage.getItem(KEY)).toBeNull();

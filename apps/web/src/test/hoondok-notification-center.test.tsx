@@ -240,6 +240,19 @@ describe("알림센터", () => {
     expect(Notification.requestPermission).toHaveBeenCalledOnce();
   });
 
+  it("알림 설정을 못 읽으면 뼈대 대신 오류와 다시 시도를 보이고, 다시 읽으면 상태 줄로 바뀐다", async () => {
+    vi.mocked(notificationsAPI.prefs).mockRejectedValueOnce(new ApiError(500, { message: "x" }));
+    render(wrap(<NotificationCenter />));
+    expect(await screen.findByRole("alert")).toHaveTextContent("알림 설정을 불러오지 못했어요");
+    expect(screen.queryByRole("status", { name: "불러오는 중" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "훈독하기 알림 켜기" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    expect(await screen.findByRole("button", { name: "훈독하기 알림 켜기" })).toBeInTheDocument();
+    expect(screen.getByText("꺼져 있어요").parentElement).toHaveTextContent("훈독하기 알림이 꺼져 있어요");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("알림을 켠 사용자는 다음 알림 시각을 보고, 가짜 목록·안 읽은 수는 없다", async () => {
     serverPrefs = { read_enabled: true, read_time: "06:30", subscription_count: 1 };
     render(wrap(<NotificationCenter />));

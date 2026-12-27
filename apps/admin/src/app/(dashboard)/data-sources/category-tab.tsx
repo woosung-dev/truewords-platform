@@ -510,7 +510,7 @@ export default function CategoryTab() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        targets={deleteTarget ? [deleteTarget] : []}
+        target={deleteTarget}
         busy={deleteVolume.isPending}
         onConfirm={handleDeleteConfirm}
       />

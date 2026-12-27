@@ -31,7 +31,6 @@ vi.mock("@/features/hoondok/note/notes-api", () => ({
   },
 }));
 vi.mock("@/features/hoondok/summaries/api", () => ({ summariesAPI: { list: vi.fn(async () => []) } }));
-vi.mock("@/features/hoondok/history-api", () => ({ historyAPI: { month: vi.fn() } }));
 vi.mock("@/features/hoondok/weekly/api", () => ({
   weeklyAPI: { get: vi.fn(), put: vi.fn(), pin: vi.fn(), list: vi.fn() },
 }));

@@ -39,6 +39,7 @@ export function DisplayNameForm({ initialName, submitLabel, formLabel, help, onD
   const [name, setName] = useState(initialName);
   const [message, setMessage] = useState("");
   const helpId = useId();
+  const errorId = useId();
 
   const save = useMutation({
     mutationFn: (displayName: string) => identityAPI.updateProfile(displayName),
@@ -77,7 +78,8 @@ export function DisplayNameForm({ initialName, submitLabel, formLabel, help, onD
           required
           maxLength={DISPLAY_NAME_MAX}
           value={name}
-          aria-describedby={help ? helpId : undefined}
+          aria-invalid={message !== "" && !name.trim()}
+          aria-describedby={[help && helpId, message && errorId].filter(Boolean).join(" ") || undefined}
           onChange={(e) => setName(e.target.value)}
         />
       </label>
@@ -88,7 +90,7 @@ export function DisplayNameForm({ initialName, submitLabel, formLabel, help, onD
       )}
       {message && (
         // 오류는 색만으로 알리지 않는다 — 아이콘 + 문장
-        <p className="hint hint--alert" role="alert">
+        <p className="hint hint--alert" id={errorId} role="alert">
           <AlertCircle size={14} aria-hidden="true" />
           {message}
         </p>

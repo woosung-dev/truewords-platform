@@ -9,10 +9,8 @@ from __future__ import annotations
 import pytest
 
 from app.modules.hoondok.content_admin.candidates import (
-    clean_volume,
     filter_results,
     is_card_worthy,
-    suggest_speaker,
     suggest_title,
 )
 from app.modules.search.hybrid import SearchResult
@@ -52,22 +50,11 @@ def test_is_card_worthy(text: str, expected: bool):
     assert is_card_worthy(text) is expected
 
 
-def test_clean_volume_strips_extension():
-    assert clean_volume("천성경.pdf") == "천성경"
-    assert clean_volume(" 참부모경.hwpx ") == "참부모경"
-    assert clean_volume("말씀선집 100권") == "말씀선집 100권"
-
-
 def test_suggest_title_truncates_at_60():
     assert suggest_title(GOOD_TEXT) == "참사랑은 직단거리를 갑니다"
     long = "가" * 80 + ". 두 번째 문장입니다."
     title = suggest_title(long)
     assert len(title) == 60 and title.endswith("…")
-
-
-def test_suggest_speaker_maps_labels():
-    assert suggest_speaker("어머님 말씀") == "참어머님"
-    assert suggest_speaker("말씀선집") == "말씀선집"  # 판별 불가면 라벨 그대로
 
 
 # --- 필터 --------------------------------------------------------------------
@@ -82,7 +69,7 @@ def test_filter_drops_out_of_range_unworthy_and_missing_chunk_id():
         _result(chunk_id="ok"),
     ]
     picked = filter_results(results, min_len=50, max_len=300, limit=10)
-    assert [c["chunk_id"] for c in picked] == ["ok"]
+    assert [c.chunk_id for c in picked] == ["ok"]
 
 
 def test_filter_dedupes_same_body_across_volumes():
@@ -107,15 +94,7 @@ def test_filter_dedupes_by_chunk_id_and_respects_limit():
     assert len(filter_results(results, min_len=50, max_len=300, limit=1)) == 1
 
 
-def test_candidate_carries_source_label_and_suggestions():
-    [c] = filter_results([_result()], min_len=50, max_len=300, limit=1)
-    assert c["source_label"] == "어머님 말씀"
-    assert c["suggested_speaker"] == "참어머님"
-    assert c["work_title"] == "천성경"  # 확장자 제거됨
-    assert c["char_count"] == len(GOOD_TEXT)
-
-
 def test_body_is_verbatim_from_corpus():
     """추출형 계약: 본문은 검색 결과 원문과 글자 하나까지 같아야 한다."""
     [c] = filter_results([_result()], min_len=50, max_len=300, limit=1)
-    assert c["text"] == GOOD_TEXT
+    assert c.text == GOOD_TEXT

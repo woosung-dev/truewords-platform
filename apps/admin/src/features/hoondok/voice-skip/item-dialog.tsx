@@ -79,8 +79,9 @@ export default function ItemDialog({ item, onClose }: Props) {
       const data = { name: trimmed, patterns };
       return item ? voiceSkipAPI.updateItem(item.id, data) : voiceSkipAPI.createItem(data);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: voiceSkipKey });
+    onSuccess: () => {
+      // 기다리면 새 목록에 든 방금 추가한 항목이 겹치는 이름으로 잡힌다.
+      void queryClient.invalidateQueries({ queryKey: voiceSkipKey });
       toast.success(
         !item
           ? `${trimmed}: 항목을 추가했습니다. 아직은 모든 책에서 읽습니다.`
@@ -93,9 +94,9 @@ export default function ItemDialog({ item, onClose }: Props) {
   });
   const remove = useMutation({
     mutationFn: () => voiceSkipAPI.removeItem(item?.id ?? ""),
-    onSuccess: async () => {
+    onSuccess: () => {
       // 지운 항목의 미리보기는 다시 부르지 않는다 — 없는 항목을 물으면 404 다.
-      await queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: voiceSkipKey,
         predicate: ({ queryKey }) => !queryKey.includes(item?.id),
       });

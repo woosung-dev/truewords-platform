@@ -124,11 +124,16 @@ describe("가입 직후 이름 확인 (/onboarding/name)", () => {
 
   it("공백만 입력하면 서버를 부르지 않고 안내한다", async () => {
     await renderNamePage({});
-    fireEvent.change(await screen.findByLabelText("이름"), { target: { value: "   " } });
+    const input = await screen.findByLabelText("이름");
+    fireEvent.change(input, { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "이 이름으로 시작" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("이름을 입력해 주세요");
     expect(identityAPI.updateProfile).not.toHaveBeenCalled();
     expect(mockReplace).not.toHaveBeenCalled();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription(expect.stringContaining("이름을 입력해 주세요"));
+    fireEvent.change(input, { target: { value: "새벽" } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
   });
 
   it("로그인돼 있지 않으면 returnTo 를 들고 온보딩으로 보낸다", async () => {

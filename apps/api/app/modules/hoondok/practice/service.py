@@ -264,7 +264,7 @@ class JeongseongService:
         period = await self.repo.get_active(user_id)
         if period is None:
             return None
-        if today > period.started_on + timedelta(days=period.duration_days - 1):
+        if today > period_end(period.started_on, period.duration_days):
             await self._transition(period, "completed")
             return None
         return period

@@ -145,6 +145,8 @@ describe("AI 훈독 콘텐츠 편집", () => {
   it("같은 생성 결과를 다시 받아도 편집 중인 글을 덮지 않는다", async () => {
     vi.mocked(aiDailyAPI.get).mockResolvedValue(item);
     const client = renderEditor();
+    const scheduleKey = ["ai-daily", "schedule", "2026-12-01", "2026-12-31"];
+    client.setQueryData(scheduleKey, []);
     const title = await screen.findByLabelText("제목");
     fireEvent.change(title, { target: { value: "고친 제목" } });
     expect(screen.getByText("AI가 만든 글 · 공식 해설·기도문 아님")).toBeInTheDocument();
@@ -157,6 +159,8 @@ describe("AI 훈독 콘텐츠 편집", () => {
     await waitFor(() =>
       expect(aiDailyAPI.update).toHaveBeenCalledWith("c1", 2, expect.objectContaining({ title: "고친 제목" })),
     );
+    // 편성 달력도 글 제목을 그린다.
+    await waitFor(() => expect(client.getQueryState(scheduleKey)?.isInvalidated).toBe(true));
   });
 
   it("서버 생성 플래그가 꺼져 있으면 다시 만들기를 숨긴다", async () => {

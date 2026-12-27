@@ -42,15 +42,6 @@ export function toReaderPrefs(value: unknown, base: ReaderPrefs = DEFAULT_READER
   };
 }
 
-export function readReaderPrefs(): ReaderPrefs {
-  try {
-    const raw = safeLocalStorage()?.getItem(READER_PREFS_KEY);
-    return toReaderPrefs(raw ? JSON.parse(raw) : null);
-  } catch {
-    return DEFAULT_READER_PREFS;
-  }
-}
-
 /** 저장에 성공하면 true. 사생활 창·저장 차단이면 false 이고 이번 화면에는 그대로 적용된 채로 남는다. */
 export function writeReaderPrefs(prefs: ReaderPrefs): boolean {
   try {

@@ -657,6 +657,27 @@ async def test_usage_is_committed_and_connection_released_before_google(db, tmp_
 
 
 @pytest.mark.asyncio
+async def test_connection_released_while_waiting_for_qdrant(db, tmp_path):
+    """단락·앞 단락을 Qdrant 에서 기다리는 동안 DB 커넥션을 쥐지 않는다 — 문장마다 요청이 와서 풀을 비울 수 있었다."""
+    await _allow(db, scope_full_text=True)
+    service, qdrant, _ = _make(db, tmp_path)
+    seen: list[bool] = []
+
+    async def retrieve(*_args, **_kwargs):
+        seen.append(db.in_transaction())
+        return [_point(1)]
+
+    async def scroll(*_args, **_kwargs):
+        seen.append(db.in_transaction())
+        return [_point(0, "앞 단락입니다.", pid=2)], None
+
+    qdrant.retrieve.side_effect, qdrant.scroll.side_effect = retrieve, scroll
+    await db.execute(select(User))  # 라우터의 로그인 확인이 같은 세션으로 먼저 조회한다
+    await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
+    assert seen == [False, False]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("billed", "expected"), [(0, []), (12, [12])])
 async def test_upstream_failure_keeps_only_billed_chars(db, tmp_path, billed, expected):
     await _allow(db, scope_full_text=True)

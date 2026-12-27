@@ -248,8 +248,10 @@ class ChatService:
             ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
         if self.cache_service is not None:
-            config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
-            ctx.prompt_version = prompt_version(config)
+            ctx.runtime_config = (
+                await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
+            )
+            ctx.prompt_version = prompt_version(ctx.runtime_config)
         await self.chat_repo.release()
         ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)

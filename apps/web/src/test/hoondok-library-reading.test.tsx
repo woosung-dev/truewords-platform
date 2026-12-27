@@ -1007,6 +1007,17 @@ describe("구절 형광펜", () => {
     await waitFor(() => expect(libraryAPI.deleteHighlight).toHaveBeenCalledWith("h1"));
     expect(libraryAPI.createHighlight).not.toHaveBeenCalled();
   });
+  it("되돌리기에 초점이 있으면 5초가 지나도 남고, 초점이 나가면 사라진다", async () => {
+    await eraseWithFakeClock();
+    const undo = screen.getByRole("button", { name: "되돌리기" });
+    act(() => undo.focus());
+    act(() => vi.advanceTimersByTime(10000));
+    expect(screen.getByRole("button", { name: "되돌리기" })).toHaveFocus();
+    act(() => undo.blur());
+    act(() => vi.advanceTimersByTime(1000));
+    expect(screen.queryByRole("button", { name: "되돌리기" })).toBeNull();
+    expect(screen.queryByText("형광펜을 지웠어요")).toBeNull();
+  });
   it("형광펜 도구에서 다른 색을 고르면 색만 바꾼다", async () => {
     loggedIn();
     serverHighlights = [highlight()];

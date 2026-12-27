@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import SearchModeSelector from "@/features/chatbot/components/search-mode-selector";
 import SearchTierEditor from "@/features/chatbot/components/search-tier-editor";
 import WeightedSourceEditor from "@/features/chatbot/components/weighted-source-editor";
-import type { SearchTier, WeightedSource } from "@/features/chatbot/types";
+import type { SearchTier, SearchTiersConfig, WeightedSource } from "@/features/chatbot/types";
 
 export type ChatbotFormMode = "create" | "edit";
 
@@ -48,10 +48,15 @@ export interface ChatbotFormValues {
   };
 }
 
+// 검색 설정은 API 응답 그대로 받는다. 빠진 키는 buildInitial 이 기본값으로 채운다.
+type ChatbotFormInitialValues = Partial<Omit<ChatbotFormValues, "search_tiers">> & {
+  search_tiers?: SearchTiersConfig;
+};
+
 export interface ChatbotFormProps {
   mode: ChatbotFormMode;
   duplicateId?: string;
-  initialValues?: Partial<ChatbotFormValues>;
+  initialValues?: ChatbotFormInitialValues;
   onSubmit: (values: ChatbotFormValues) => Promise<unknown> | undefined;
   isSubmitting: boolean;
   submitLabel: string;
@@ -76,7 +81,7 @@ export const SEARCH_TIERS_DEFAULTS = {
   raw_rag_only: false,
 } as const;
 
-function buildInitial(initial?: Partial<ChatbotFormValues>): ChatbotFormValues {
+function buildInitial(initial?: ChatbotFormInitialValues): ChatbotFormValues {
   return {
     chatbot_id: initial?.chatbot_id ?? "",
     display_name: initial?.display_name ?? "",
@@ -114,14 +119,6 @@ export function ChatbotForm({
   cancelLabel,
 }: ChatbotFormProps) {
   const [values, setValues] = useState<ChatbotFormValues>(() => buildInitial(initialValues));
-  // edit 모드에서 initialValues 가 비동기(useQuery) 로 들어오는 경우 1회 반영.
-  const [initialized, setInitialized] = useState(mode === "create" || initialValues !== undefined);
-
-  if (mode === "edit" && initialValues && !initialized) {
-    setValues(buildInitial(initialValues));
-    setInitialized(true);
-  }
-
   const idField = useRef<HTMLInputElement>(null);
   const idTaken = duplicateId !== undefined && values.chatbot_id === duplicateId;
   useEffect(() => {
