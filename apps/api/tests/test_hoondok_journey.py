@@ -217,6 +217,7 @@ async def test_jeongseong_only_is_private_stable_unverified_and_revocable(setup)
     first = await svc.today(user_id)
     second = await svc.today(user_id)
     assert first.reading.id == second.reading.id
+    assert first.reading.title == BODY.rstrip(".") and first.reading.body == BODY
     assert first.reading.review_status == "unverified" and first.reading.speaker == "확인되지 않음"
     search.assert_awaited_once()
     r.scope_jeongseong = False
@@ -246,6 +247,15 @@ async def test_future_and_expired_do_not_search(setup, offset, reason):
     p = await period(session, offset)
     assert (await svc.today(p.user_id)).reason == reason
     search.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_last_day_of_period_still_has_reading(setup):
+    session, svc, _, search = setup
+    p = await period(session, -6)  # 7일 정성의 마지막 날
+    await right(svc, scope_jeongseong=True)
+    search.return_value = [SearchResult(BODY, "v", 0, 0.4, chunk_id="1")]
+    assert (await svc.today(p.user_id)).status == "available"
 
 
 @pytest.mark.asyncio

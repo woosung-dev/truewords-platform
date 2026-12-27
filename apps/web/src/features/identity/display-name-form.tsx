@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import { AlertCircle } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { HoondokButton } from "@/components/hoondok";
 import { identityAPI } from "./api";
 import type { HoondokUser } from "./types";
@@ -32,16 +32,37 @@ type DisplayNameFormProps = {
   onDone: (user: HoondokUser | null) => void;
   /** 있으면 취소 버튼을 그린다(설정 화면) */
   onCancel?: () => void;
+  /** 적은 이름이 처음 값과 달라졌는지 — 화면이 나가기 전에 물을 때 쓴다. 폼이 사라지면 false 를 보낸다 */
+  onDirtyChange: (isDirty: boolean) => void;
+  /** 저장 중인지 — 그동안 화면이 묻거나 닫지 않게 할 때 쓴다. 폼이 사라지면 false 를 보낸다 */
+  onSavingChange: (isSaving: boolean) => void;
 };
 
-export function DisplayNameForm({ initialName, submitLabel, formLabel, help, onDone, onCancel }: DisplayNameFormProps) {
+export function DisplayNameForm({
+  initialName,
+  submitLabel,
+  formLabel,
+  help,
+  onDone,
+  onCancel,
+  onDirtyChange,
+  onSavingChange,
+}: DisplayNameFormProps) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(initialName);
   const [message, setMessage] = useState("");
   const helpId = useId();
+  const errorId = useId();
+  const isDirty = name.trim() !== "" && name.trim() !== initialName.trim();
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const save = useMutation({
     mutationFn: (displayName: string) => identityAPI.updateProfile(displayName),
+    // 저장 중에는 화면이 닫히지 않는다 — 연결이 끊겼을 때 멈춰 기다리지 않고 바로 실패로 알린다
+    networkMode: "always",
     onSuccess: ({ user }) => {
       queryClient.setQueryData(CURRENT_USER_KEY, user);
       onDone(user);
@@ -49,6 +70,10 @@ export function DisplayNameForm({ initialName, submitLabel, formLabel, help, onD
     // 실패해도 입력값은 state 에 그대로 남겨 다시 낼 수 있게 한다
     onError: (error) => setMessage(saveErrorMessage(error)),
   });
+  useEffect(() => {
+    onSavingChange(save.isPending);
+    return () => onSavingChange(false);
+  }, [save.isPending, onSavingChange]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +102,8 @@ export function DisplayNameForm({ initialName, submitLabel, formLabel, help, onD
           required
           maxLength={DISPLAY_NAME_MAX}
           value={name}
-          aria-describedby={help ? helpId : undefined}
+          aria-invalid={message !== "" && !name.trim()}
+          aria-describedby={[help && helpId, message && errorId].filter(Boolean).join(" ") || undefined}
           onChange={(e) => setName(e.target.value)}
         />
       </label>
@@ -88,7 +114,7 @@ export function DisplayNameForm({ initialName, submitLabel, formLabel, help, onD
       )}
       {message && (
         // 오류는 색만으로 알리지 않는다 — 아이콘 + 문장
-        <p className="hint hint--alert" role="alert">
+        <p className="hint hint--alert" id={errorId} role="alert">
           <AlertCircle size={14} aria-hidden="true" />
           {message}
         </p>

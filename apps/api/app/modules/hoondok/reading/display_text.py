@@ -92,10 +92,7 @@ def _is_short(line: str, width: int) -> bool:
 
 def _glue(left: str, right: str, had_space: bool) -> str:
     if not had_space and (
-        (
-            (_JOINABLE.match(left[-1]) or _CLOSER.match(left[-1]))
-            and _JOINABLE.match(right[0])
-        )
+        ((_JOINABLE.match(left[-1]) or _CLOSER.match(left[-1])) and _JOINABLE.match(right[0]))
         or _NO_SPACE_BEFORE.match(right)
     ):
         return left + right
@@ -129,12 +126,7 @@ def to_display_text(prev_text: str | None, text: str, *, docx_lines: bool = Fals
     is_per_line = docx_lines or any(len(line) > _MAX_WRAP_WIDTH for line in lines)
     # 폭은 앞 청크 줄까지 넣어 추정한다 — 짧은 청크 하나로 폭이 흔들리지 않게.
     width = _wrap_width(
-        lines
-        + [
-            _collapse(line)
-            for line in previous.split("\n")
-            if _collapse(line) and not _PAGE_NUMBER.match(line)
-        ]
+        lines + [_collapse(line) for line in previous.split("\n") if _collapse(line) and not _PAGE_NUMBER.match(line)]
     )
 
     paragraphs: list[str] = []
@@ -150,9 +142,7 @@ def to_display_text(prev_text: str | None, text: str, *, docx_lines: bool = Fals
             continue
         line, line_had_space = entry
         line, is_title = _join_spaced(line)
-        if buffer and (
-            is_per_line or should_break or is_title or _NUMBERED_ITEM.match(line)
-        ):
+        if buffer and (is_per_line or should_break or is_title or _NUMBERED_ITEM.match(line)):
             paragraphs.append(buffer)
             buffer = ""
         buffer = _glue(buffer, line, had_space) if buffer else line

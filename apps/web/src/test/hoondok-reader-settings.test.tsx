@@ -1,5 +1,5 @@
 // 원문 읽기 설정: 저장 값 검증(깨진 값은 기본값), 저장 안 됨 표시·저장, 로그아웃 정리에서 남는 키.
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ReaderSettingsActions,
@@ -10,7 +10,6 @@ import {
   DEFAULT_READER_PREFS,
   READER_PREFS_KEY,
   readerStyle,
-  readReaderPrefs,
   toReaderPrefs,
 } from "@/features/hoondok/library/reader-prefs";
 import { useReaderSettings } from "@/features/hoondok/library/use-reader-settings";
@@ -49,12 +48,12 @@ describe("toReaderPrefs", () => {
     expect(DEFAULT_READER_PREFS).toMatchObject({ font: "serif", size: 1 });
     const saved = { font: "sans", align: "left", size: 0, lh: 0, pg: 0 };
     window.localStorage.setItem(READER_PREFS_KEY, JSON.stringify(saved));
-    expect(readReaderPrefs()).toEqual(saved);
+    expect(renderHook(() => useReaderSettings()).result.current.prefs).toEqual(saved);
   });
 
   it("JSON 이 깨진 저장 값은 기본값으로 읽는다", () => {
     window.localStorage.setItem(READER_PREFS_KEY, "{not json");
-    expect(readReaderPrefs()).toEqual(DEFAULT_READER_PREFS);
+    expect(renderHook(() => useReaderSettings()).result.current.prefs).toEqual(DEFAULT_READER_PREFS);
   });
 });
 

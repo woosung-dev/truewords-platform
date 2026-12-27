@@ -6,9 +6,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-CategoryName = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)
-]
+CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 SeriesKey = Annotated[str, StringConstraints(min_length=1, max_length=200)]
 
 

@@ -7,14 +7,14 @@
 // API-HD-053 로 형광펜·메모는 사용자가 고른 구절 단위다. 본문을 눌러 단락 시트를 여는 경로는 없앴다 — 글자 선택과
 // 다툰다. 단락 시트는 번호 버튼으로만 연다.
 // 폰·태블릿에서 듣기 바(.wd-chrome)와 하단 독은 내리면 접히고 올리면 앱바 아래로 돌아온다(use-reading-chrome).
-import { useQuery } from "@tanstack/react-query";
+import { onlineManager, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { HighlightItem, WordChunk, WordsResponse } from "@truewords/api-client-ts/types";
 import { ArrowDown, BookOpenText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AuthorityBadge } from "@/components/hoondok";
+import { AuthorityBadge, useLeaveGuard } from "@/components/hoondok";
 import { CardPulloutBar, useWordsCard } from "@/features/hoondok/cards/components/words-card";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import { wordsKey } from "@/features/hoondok/query-keys";
@@ -42,7 +42,7 @@ import {
 } from "../highlight-range";
 import { writeLastReading } from "../last-reading";
 import { sectionsQueryOptions } from "../library-query";
-import { useMeditateDrafts } from "../meditate-drafts";
+import { stashMeditateDrafts, useMeditateDrafts } from "../meditate-drafts";
 import { cutPhrase, PHRASE_MAX } from "../phrase-image";
 import { ancestorsOf, chapterProgress } from "../read-ranges";
 import { readerStyle } from "../reader-prefs";
@@ -181,6 +181,16 @@ export function WordsScreen({
   const [isPhraseOpen, setIsPhraseOpen] = useState(false);
   // 묵상 답 중 아직 저장하지 않은 글 — 카드를 닫았다 열어도, 로그인하고 돌아와도 남는다(요약·질문 번호마다)
   const meditateDrafts = useMeditateDrafts();
+  const meditateGuard = useLeaveGuard({
+    isDirty: meditateDrafts.isDirty,
+    title: "쓰던 묵상을 지우고 나갈까요?",
+    body: "아직 저장하지 않은 묵상이 사라져요. 되돌릴 수 없어요.",
+    // 같은 책의 앞 구간으로 가면 이 화면이 남는다 — 글을 비워야 정말 지워지고, 다시 적을 때 다시 지킨다
+    onBack: () => {
+      meditateDrafts.clear();
+      window.history.back();
+    },
+  });
   // 첫 사용 안내를 닫았는가(이 기기). 원문은 브라우저에서만 불러오므로 서버 렌더에는 이 안내가 없다.
   const [isHintDismissed, setIsHintDismissed] = useState(readHintDismissed);
   const [showSearchMarks, setShowSearchMarks] = useState(true);
@@ -334,42 +344,48 @@ export function WordsScreen({
 
   if (query.isPending)
     return (
-      <section className="col col--read" data-reader="">
-        <div className="wd-loading" role="status" aria-busy="true">
-          {/* 문구는 스크린리더용, 화면에는 머리글·단락 자리만 보인다(PLAN-HD-008 트랙 C) */}
-          <span className="wd-sr">원문을 불러오고 있어요</span>
-          <span className="wd-skel wd-skel--head" aria-hidden="true" />
-          <span className="wd-skel wd-skel--meta" aria-hidden="true" />
-          {[0, 1, 2, 3].map((index) => (
-            <span key={index} className="wd-skel wd-skel--verse" aria-hidden="true" />
-          ))}
-        </div>
-      </section>
+      <>
+        <section className="col col--read" data-reader="">
+          <div className="wd-loading" role="status" aria-busy="true">
+            {/* 문구는 스크린리더용, 화면에는 머리글·단락 자리만 보인다(PLAN-HD-008 트랙 C) */}
+            <span className="wd-sr">원문을 불러오고 있어요</span>
+            <span className="wd-skel wd-skel--head" aria-hidden="true" />
+            <span className="wd-skel wd-skel--meta" aria-hidden="true" />
+            {[0, 1, 2, 3].map((index) => (
+              <span key={index} className="wd-skel wd-skel--verse" aria-hidden="true" />
+            ))}
+          </div>
+        </section>
+        {meditateGuard.confirm}
+      </>
     );
   if (query.isError || !doc) {
     const isMissing = query.error instanceof ApiError && query.error.status === 404;
     return (
-      <section className="col col--read" data-reader="">
-        <div className="empty" role="status">
-          <span className="empty__ic">
-            <BookOpenText size={26} />
-          </span>
-          <p className="empty__title">{isMissing ? "이 원문을 열 수 없어요" : "원문을 불러오지 못했어요"}</p>
-          <p className="empty__body">
-            {isMissing
-              ? "원문 공개가 허용되지 않았거나 해당 구간을 찾을 수 없어요."
-              : "연결을 확인하고 다시 시도해 주세요."}
-          </p>
-          {!isMissing && (
-            <button className="btn btn-line" type="button" onClick={() => void query.refetch()}>
-              다시 시도
-            </button>
-          )}
-          <Link className="btn btn-line" href="/library">
-            서고로 돌아가기
-          </Link>
-        </div>
-      </section>
+      <>
+        <section className="col col--read" data-reader="">
+          <div className="empty" role="status">
+            <span className="empty__ic">
+              <BookOpenText size={26} />
+            </span>
+            <p className="empty__title">{isMissing ? "이 원문을 열 수 없어요" : "원문을 불러오지 못했어요"}</p>
+            <p className="empty__body">
+              {isMissing
+                ? "원문 공개가 허용되지 않았거나 해당 구간을 찾을 수 없어요."
+                : "연결을 확인하고 다시 시도해 주세요."}
+            </p>
+            {!isMissing && (
+              <button className="btn btn-line" type="button" onClick={() => void query.refetch()}>
+                다시 시도
+              </button>
+            )}
+            <Link className="btn btn-line" href="/library">
+              서고로 돌아가기
+            </Link>
+          </div>
+        </section>
+        {meditateGuard.confirm}
+      </>
     );
   }
 
@@ -587,6 +603,12 @@ export function WordsScreen({
   }
   async function saveMemo(note: string): Promise<boolean> {
     if (!memoTarget) return false;
+    // 연결이 끊겨 있으면 쓰기가 연결될 때까지 멈춰 저장 중인 시트에 갇힌다 — 보내지 않고 바로 알린다.
+    // 구절 칠하기는 시트를 막지 않아 지금처럼 연결을 기다린다
+    if (!onlineManager.isOnline()) {
+      showToast(SAVE_FAILED);
+      return false;
+    }
     try {
       if ("range" in memoTarget)
         await highlightWriter.create.mutateAsync(highlightInput(volume, memoTarget.range, memoTarget.color, note));
@@ -836,7 +858,12 @@ export function WordsScreen({
                     searchQuery={searchMarksOn && chunk.chunk_id === chunkId ? searchQuery : undefined}
                   />
                   {isCardChunk && wordsCard.card && (
-                    <CardPulloutBar card={wordsCard.card} isToday={wordsCard.isToday} ribbonRef={cardRibbonRef} />
+                    <CardPulloutBar
+                      card={wordsCard.card}
+                      isToday={wordsCard.isToday}
+                      ribbonRef={cardRibbonRef}
+                      requestLeave={meditateGuard.requestLeave}
+                    />
                   )}
                 </Fragment>
               );
@@ -851,6 +878,10 @@ export function WordsScreen({
             meditate={
               meditateSummaryId ? { summaryId: meditateSummaryId, onOpen: () => setIsMeditateOpen(true) } : null
             }
+            onLogin={(go) => {
+              stashMeditateDrafts(meditateDrafts.drafts);
+              meditateGuard.leave(go);
+            }}
           />
         </div>
         <div className="reader-foot">
@@ -910,6 +941,7 @@ export function WordsScreen({
           scope={sectionMarks.scope}
           drafts={meditateDrafts.drafts}
           onDraft={meditateDrafts.onDraft}
+          leave={meditateGuard.leave}
           onClose={() => setIsMeditateOpen(false)}
           onOpenSummary={() => {
             setIsMeditateOpen(false);
@@ -917,6 +949,7 @@ export function WordsScreen({
           }}
         />
       )}
+      {meditateGuard.confirm}
       {sheet === null && toastNode}
       {sheet?.kind === "toc" && (
         <ReaderSheet title={tocLabel(tocSections)} onClose={closeSheet} toast={toastNode}>

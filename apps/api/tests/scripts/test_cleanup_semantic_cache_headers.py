@@ -3,6 +3,7 @@
 GHA 는 vdb.<zone> 을 거치는데 그 앞에 Cloudflare Access(서비스 토큰)가 있다.
 헤더가 빠지면 매일 03:00 정리가 403 으로 실패하므로 조립 규칙을 여기서 잠근다.
 """
+
 from __future__ import annotations
 
 from scripts.cleanup_semantic_cache import _headers

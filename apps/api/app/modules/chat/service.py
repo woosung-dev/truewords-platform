@@ -248,8 +248,10 @@ class ChatService:
             ctx.term_rules = await self.term_rule_service.rules_for(request.chatbot_id)
         ctx = await self.session_stage.execute(ctx)
         if self.cache_service is not None:
-            config = await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
-            ctx.prompt_version = prompt_version(config)
+            ctx.runtime_config = (
+                await self.chatbot_service.build_runtime_config(request.chatbot_id) or DEFAULT_RUNTIME_CONFIG
+            )
+            ctx.prompt_version = prompt_version(ctx.runtime_config)
         await self.chat_repo.release()
         ctx = await self.embedding_stage.execute(ctx)
         ctx = await self.cache_check_stage.execute(ctx)
@@ -339,9 +341,7 @@ class ChatService:
             featured_malssum=featured,
         )
 
-    async def process_chat_stream(
-        self, request: ChatRequest, user_id: uuid.UUID | None = None
-    ) -> AsyncGenerator[str, None]:
+    async def process_chat_stream(self, request: ChatRequest, user_id: uuid.UUID | None = None) -> AsyncGenerator[str]:
         """SSE 스트리밍 RAG 처리 — chunk/sources/done 이벤트를 순차 yield.
 
         Client disconnect 또는 task cancellation 시 force_transition_to 로

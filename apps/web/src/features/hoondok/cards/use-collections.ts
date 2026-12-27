@@ -46,13 +46,20 @@ function useInvalidate() {
 
 export function useCreateCollection() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: collectionsAPI.create, onSuccess: () => invalidate() });
+  return useMutation({
+    mutationFn: collectionsAPI.create,
+    // 저장 중에는 창이 닫히지 않는다 — 연결이 끊겼을 때 멈춰 기다리지 않고 바로 실패로 알린다
+    networkMode: "always",
+    onSuccess: () => invalidate(),
+  });
 }
 
 export function useRenameCollection() {
   const invalidate = useInvalidate();
   return useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => collectionsAPI.rename(id, name),
+    // useCreateCollection 과 같은 이유
+    networkMode: "always",
     onSuccess: () => invalidate(),
   });
 }

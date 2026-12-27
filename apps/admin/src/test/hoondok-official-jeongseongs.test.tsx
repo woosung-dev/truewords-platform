@@ -1,19 +1,24 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import OfficialJeongseongsPage from "@/app/(dashboard)/hoondok/official-jeongseongs/page";
+import { LeaveGuardProvider } from "@/components/leave-guard";
 import { OfficialEditPage, OfficialForm } from "@/features/hoondok/official-jeongseongs/official-form";
 import { type OfficialJeongseongAdminItem, officialJeongseongsAPI } from "@/features/hoondok/official-jeongseongs-api";
 import { ApiError } from "@/lib/api";
 
 const push = vi.fn();
 const replace = vi.fn();
+const router = { push, replace };
 let search = "";
 let mobile = false;
 let viewer = false;
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace }),
+  usePathname: () => window.location.pathname,
+  useRouter: () => router,
   useSearchParams: () => new URLSearchParams(search),
 }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mobile }));
@@ -195,6 +200,265 @@ describe("공식 정성 목록", () => {
   });
 });
 
+describe("옆 패널에서 저장하지 않은 글", () => {
+  const nameInput = () => screen.getByLabelText("이름");
+  const question = () => screen.queryByText("저장하지 않은 내용이 있습니다.");
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  /** 첫 줄(o1)의 이름을 고친 상태로 목록 행을 돌려준다 */
+  async function editName(value = "바뀐 이름") {
+    vi.mocked(officialJeongseongsAPI.list).mockResolvedValue({ items: [official({}), upcoming, ended] });
+    wrap(<OfficialJeongseongsPage />);
+    const rows = await listRows();
+    fireEvent.change(nameInput(), { target: { value } });
+    return rows;
+  }
+
+  it("다른 줄을 누르면 패널 아래에서 묻고, 저장하지 않기를 골라야 옮긴다", async () => {
+    const rows = await editName();
+    fireEvent.click(rows[1]);
+    expect(question()).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "계속 고치기" })).toHaveFocus();
+    press("계속 고치기");
+    expect(question()).not.toBeInTheDocument();
+    expect(nameInput()).toHaveValue("바뀐 이름");
+
+    // 줄 안의 이름을 눌러도 같은 질문이다
+    fireEvent.click(within(rows[1]).getByRole("link"));
+    expect(question()).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    press("저장하지 않기");
+    expect(replace.mock.calls).toEqual([["/hoondok/official-jeongseongs?id=o2", { scroll: false }]]);
+  });
+
+  it("X·취소·다른 줄 어디로 물었든 [계속 고치기]를 누르면 고치던 칸으로 초점이 돌아간다", async () => {
+    const user = userEvent.setup();
+    const rows = await editName();
+    await user.type(nameInput(), "!");
+    for (const exit of [
+      () => screen.getByRole("button", { name: "선택 닫기" }),
+      () => screen.getByRole("button", { name: "취소" }),
+      () => rows[1],
+      () => within(rows[1]).getByRole("link"),
+    ]) {
+      await user.click(exit());
+      await user.click(screen.getByRole("button", { name: "계속 고치기" }));
+      expect(question()).not.toBeInTheDocument();
+      expect(nameInput()).toHaveFocus();
+    }
+    await user.keyboard("?");
+    expect(nameInput()).toHaveValue("바뀐 이름!?");
+  });
+
+  it("이미 열린 줄을 다시 누르면 묻지 않고 그대로 두며, 처음 값으로 되돌리면 묻던 것도 걷는다", async () => {
+    const rows = await editName();
+    fireEvent.click(rows[0]);
+    fireEvent.click(within(rows[0]).getByRole("link"));
+    expect(question()).not.toBeInTheDocument();
+    expect(nameInput()).toHaveValue("바뀐 이름");
+
+    fireEvent.click(rows[1]);
+    expect(question()).toBeInTheDocument();
+    fireEvent.change(nameInput(), { target: { value: "협회 40일 특별정성" } });
+    expect(question()).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("취소도 묻고, 저장하지 않기를 고르면 저장된 값으로 되돌리되 패널은 닫지 않는다", async () => {
+    await editName();
+    press("취소");
+    expect(nameInput()).toHaveValue("바뀐 이름");
+    press("저장하지 않기");
+    expect(question()).not.toBeInTheDocument();
+    expect(nameInput()).toHaveValue("협회 40일 특별정성");
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("닫으려다 저장을 고르면 저장한 뒤 닫고, 실패하면 오류 문구와 함께 남는다", async () => {
+    vi.mocked(officialJeongseongsAPI.update).mockRejectedValueOnce(
+      new ApiError(409, { message: "다른 공식 정성과 기간이 겹쳐요" }),
+    );
+    await editName();
+    press("선택 닫기");
+    press("저장");
+    expect(await screen.findByRole("alert")).toHaveTextContent("다른 공식 정성과 기간이 겹쳐요");
+    expect(nameInput()).toHaveValue("바뀐 이름");
+    expect(replace).not.toHaveBeenCalled();
+
+    vi.mocked(officialJeongseongsAPI.update).mockResolvedValueOnce(official({ name: "바뀐 이름" }));
+    press("선택 닫기");
+    press("저장");
+    await waitFor(() => expect(replace.mock.calls).toEqual([["/hoondok/official-jeongseongs?id=", { scroll: false }]]));
+  });
+
+  it("저장할 수 없으면 묻는 띠의 저장도 꺼 둔다", async () => {
+    await editName("");
+    press("선택 닫기");
+    expect(question()).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
+  });
+
+  it("띠의 저장도 링크 형식을 검사해, 틀리면 요청하지 않고 패널에 남는다", async () => {
+    vi.mocked(officialJeongseongsAPI.update).mockResolvedValue(upcoming);
+    vi.mocked(officialJeongseongsAPI.list).mockResolvedValue({ items: [upcoming] });
+    wrap(<OfficialJeongseongsPage />);
+    const link = await screen.findByLabelText("협회 공지 링크 (선택)");
+    const invalid = vi.fn();
+    link.addEventListener("invalid", invalid);
+    fireEvent.change(link, { target: { value: "www.example.com" } });
+    press("선택 닫기");
+    press("저장");
+    expect(invalid).toHaveBeenCalledOnce();
+    await waitFor(() => expect(question()).not.toBeInTheDocument());
+    expect(officialJeongseongsAPI.update).not.toHaveBeenCalled();
+    expect(link).toHaveValue("www.example.com");
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("묻는 중에 Enter 로 저장하면 띠를 걷고, 저장하는 동안에는 닫히지 않는다", async () => {
+    vi.mocked(officialJeongseongsAPI.update).mockReturnValue(new Promise(() => {}));
+    await editName();
+    press("선택 닫기");
+    fireEvent.submit(nameInput());
+    await waitFor(() => expect(question()).not.toBeInTheDocument());
+    press("선택 닫기");
+    expect(question()).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("저장한 뒤에는 목록을 다시 받기 전에도 묻지 않는다", async () => {
+    vi.mocked(officialJeongseongsAPI.update).mockResolvedValue(official({ name: "바뀐 이름" }));
+    // 앞뒤 공백은 서버가 잘라 저장한다
+    const rows = await editName("바뀐 이름 ");
+    press("저장");
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    fireEvent.click(rows[1]);
+    expect(question()).not.toBeInTheDocument();
+    expect(replace).toHaveBeenCalledWith("/hoondok/official-jeongseongs?id=o2", { scroll: false });
+  });
+});
+
+describe("옆 패널을 고치다 다른 화면으로 떠날 때", () => {
+  const LIST = "/hoondok/official-jeongseongs";
+  const nameInput = () => screen.getByLabelText("이름");
+  const dialog = () => screen.queryByRole("alertdialog", { name: "저장하지 않은 내용이 있습니다." });
+  const band = () => screen.queryByRole("alert");
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+
+  /** 첫 줄(o1)의 이름을 고친 상태. 메뉴는 화면이 그대로 남는 이동을 흉내 낸다 */
+  async function editName() {
+    vi.mocked(officialJeongseongsAPI.list).mockResolvedValue({ items: [official({}), upcoming, ended] });
+    wrap(
+      <LeaveGuardProvider>
+        <a
+          href="/dashboard"
+          onClick={(e) => {
+            e.preventDefault();
+            push("메뉴");
+          }}
+        >
+          메뉴
+        </a>
+        <OfficialJeongseongsPage />
+      </LeaveGuardProvider>,
+    );
+    const rows = await listRows();
+    fireEvent.change(nameInput(), { target: { value: "바뀐 이름" } });
+    return rows;
+  }
+
+  beforeEach(() => window.history.pushState(null, "", LIST));
+
+  it("메뉴·새 공식 정성·새로고침은 가운데 창으로 묻고, 버리면 폼이 남아도 저장된 값이다", async () => {
+    await editName();
+    expect(window.dispatchEvent(new Event("beforeunload", { cancelable: true }))).toBe(false);
+    fireEvent.click(screen.getByRole("link", { name: "새 공식 정성" }));
+    expect(dialog()).toBeInTheDocument();
+    expect(band()).not.toBeInTheDocument();
+    press("계속 고치기");
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(nameInput()).toHaveValue("바뀐 이름");
+
+    fireEvent.click(screen.getByText("메뉴"));
+    expect(push).not.toHaveBeenCalled();
+    press("저장하지 않기");
+    await waitFor(() => expect(push.mock.calls).toEqual([["메뉴"]]));
+    expect(nameInput()).toHaveValue("협회 40일 특별정성");
+    expect(window.history.state).toBeNull();
+  });
+
+  it("띠가 떠 있을 때 떠나려 하면 Esc 는 가운데 창만 닫고, 버리면 띠도 걷는다", async () => {
+    await editName();
+    press("선택 닫기");
+    expect(band()).toBeInTheDocument();
+    fireEvent.click(screen.getByText("메뉴"));
+    await waitFor(() => expect(within(dialog()!).getByRole("button", { name: "계속 고치기" })).toHaveFocus());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(band()).toBeInTheDocument();
+    expect(nameInput()).toHaveValue("바뀐 이름");
+
+    fireEvent.click(screen.getByText("메뉴"));
+    fireEvent.click(within(dialog()!).getByRole("button", { name: "저장하지 않기" }));
+    await waitFor(() => expect(push.mock.calls).toEqual([["메뉴"]]));
+    expect(band()).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("줄 안의 이름은 가운데 창 없이 띠로 묻고, 옮길 때 넣어 둔 기록 칸을 먼저 되돌린다", async () => {
+    const rows = await editName();
+    fireEvent.click(within(rows[0]).getByRole("link"));
+    expect(dialog()).not.toBeInTheDocument();
+    expect(band()).not.toBeInTheDocument();
+
+    fireEvent.click(within(rows[1]).getByRole("link"));
+    expect(dialog()).not.toBeInTheDocument();
+    expect(band()).toBeInTheDocument();
+    expect(window.history.state).not.toBeNull();
+    replace.mockImplementationOnce(() => expect(window.history.state).toBeNull());
+    press("저장하지 않기");
+    await waitFor(() => expect(replace.mock.calls).toEqual([[`${LIST}?id=o2`, { scroll: false }]]));
+    expect(replace).toHaveReturned();
+  });
+});
+
+describe("전체 화면에서 저장하지 않은 글", () => {
+  const question = () => screen.queryByRole("alertdialog", { name: "저장하지 않은 내용이 있습니다." });
+  beforeEach(() => window.history.pushState(null, "", "/hoondok/official-jeongseongs/o1"));
+
+  it("이름을 바꾸고 취소를 누르면 묻는다", async () => {
+    wrap(
+      <LeaveGuardProvider>
+        <OfficialForm item={official({})} />
+      </LeaveGuardProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "바뀐 이름" } });
+    fireEvent.click(screen.getByRole("link", { name: "취소" }));
+    await waitFor(() => expect(question()).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "계속 고치기" }));
+    await waitFor(() => expect(question()).not.toBeInTheDocument());
+    expect(screen.getByLabelText("이름")).toHaveValue("바뀐 이름");
+  });
+
+  it("등록에 성공하면 묻지 않고, 넣어 둔 기록 칸을 되돌린 뒤 고치기 화면으로 옮긴다", async () => {
+    vi.mocked(officialJeongseongsAPI.create).mockResolvedValue(official({ id: "new1", state: "upcoming" }));
+    replace.mockImplementationOnce(() => expect(window.history.state).toBeNull());
+    wrap(
+      <LeaveGuardProvider>
+        <OfficialForm />
+      </LeaveGuardProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "새해 정성" } });
+    fireEvent.change(screen.getByLabelText("소개 한 줄"), { target: { value: "함께 읽어요" } });
+    fireEvent.change(screen.getByLabelText("시작일"), { target: { value: "2027-01-01" } });
+    expect(window.history.state).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "등록" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/hoondok/official-jeongseongs/new1"));
+    expect(replace).toHaveReturned();
+    expect(question()).not.toBeInTheDocument();
+  });
+});
+
 describe("공식 정성 폼", () => {
   it("새 정성을 등록하고 고치기 화면으로 옮긴다", async () => {
     vi.mocked(officialJeongseongsAPI.create).mockResolvedValue(official({ id: "new1", state: "upcoming" }));
@@ -244,18 +508,14 @@ describe("공식 정성 폼", () => {
     );
   });
 
-  it("패널의 취소는 고친 값을 되돌리고 닫지 않는다", () => {
-    const onClose = vi.fn();
-    wrap(<OfficialForm item={official({})} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("이름"), { target: { value: "바뀐 이름" } });
-    fireEvent.click(screen.getByRole("button", { name: "취소" }));
-    expect(screen.getByLabelText("이름")).toHaveValue("협회 40일 특별정성");
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it("패널에서 저장하면 고치기만 하고 주소를 바꾸지 않는다", async () => {
     vi.mocked(officialJeongseongsAPI.update).mockResolvedValue(official({}));
-    wrap(<OfficialForm item={official({})} onClose={vi.fn()} />);
+    wrap(
+      <OfficialForm
+        item={official({})}
+        panel={{ onClose: vi.fn(), onDirtyChange: vi.fn(), leaving: null, onLeavingChange: vi.fn() }}
+      />,
+    );
     expect(screen.getByRole("region", { name: "협회 40일 특별정성" })).toHaveTextContent(/^협회 40일 특별정성진행이름/);
     fireEvent.change(screen.getByLabelText("이름"), { target: { value: "협회 40일 정성" } });
     fireEvent.click(screen.getByRole("button", { name: "저장" }));

@@ -1,7 +1,7 @@
 """훈독 나눔 (API-HD-087~090, DEC-PWA-031) — 선택 공유 · 마친 사람만 열람 · 익명 · 오늘 편성분 · 숨김 · 계정 삭제."""
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -37,7 +37,7 @@ class Ctx:
         self.session = session
         self.viewer: User | None = None
 
-    def as_user(self, user: User | None) -> "Ctx":
+    def as_user(self, user: User | None) -> Ctx:
         self.viewer = user
         return self
 
@@ -46,7 +46,7 @@ class Ctx:
             email=f"{uuid.uuid4().hex}@example.com",
             password_hash="x",
             display_name=name,
-            deleted_at=datetime(2026, 12, 1, tzinfo=timezone.utc) if deleted else None,
+            deleted_at=datetime(2026, 12, 1, tzinfo=UTC) if deleted else None,
         )
         self.session.add(user)
         await self.session.commit()
@@ -190,7 +190,7 @@ async def test_unshare_and_reshare_does_not_undo_admin_hide(ctx: Ctx):
 async def test_deleted_user_hidden_and_purged(ctx: Ctx):
     a, me = await ctx.user("김식구"), await ctx.user("나")
     ctx.share(a)
-    a.deleted_at = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    a.deleted_at = datetime(2026, 12, 12, tzinfo=UTC)
     ctx.session.add(a)
     await ctx.session.commit()
     assert ctx.as_user(me).client.get("/hoondok/meditate/shares").json()["count"] == 0
@@ -210,7 +210,7 @@ async def test_pagination_with_before(ctx: Ctx):
                 content_id=CONTENT,
                 open_date=TODAY,
                 find_text=f"{i}",
-                created_at=datetime(2026, 12, 12, 0, i, tzinfo=timezone.utc),
+                created_at=datetime(2026, 12, 12, 0, i, tzinfo=UTC),
             )
         )
     await ctx.session.commit()

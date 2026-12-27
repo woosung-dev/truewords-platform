@@ -10,6 +10,7 @@ class CacheHit(BaseModel):
     Qdrant filter 가 처리하므로 (`SemanticCacheService.check_cache`) 별도 노출하지
     않는다. 응답에 필요한 사용자용 필드만 보존.
     """
+
     question: str
     answer: str
     sources: list[dict]

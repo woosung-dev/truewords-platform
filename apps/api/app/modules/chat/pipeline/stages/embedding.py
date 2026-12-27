@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from app.core.common.gemini import embed_dense_query
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.state import PipelineState, check_precondition
-from app.core.common.gemini import embed_dense_query
 from app.modules.search.exceptions import EmbeddingFailedError
 
 

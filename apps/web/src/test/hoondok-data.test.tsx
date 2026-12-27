@@ -4,7 +4,6 @@ import { ApiError } from "@truewords/api-client-ts";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { historyAPI, type MonthHistoryResponse } from "@/features/hoondok/history-api";
 import { type JeongseongPeriodResponse, jeongseongAPI } from "@/features/hoondok/jeongseong-api";
 import { JEONGSEONG_KEY, SUMMARY_KEY } from "@/features/hoondok/query-keys";
 import {
@@ -12,7 +11,6 @@ import {
   UNAUTHORIZED,
   useAbandonJeongseong,
   useCreateJeongseong,
-  useJeongseong,
   useJeongseongCurrent,
 } from "@/features/hoondok/use-jeongseong";
 import type { HoondokUser } from "@/features/identity/types";
@@ -46,13 +44,6 @@ const PERIOD: JeongseongPeriodResponse = {
   reminder_time: null,
   status: "active",
   progress: { end_on: "2026-10-09", done_days: 1, missed_days: 0, remaining_days: 20, percent: 5, state: "active" },
-};
-const HISTORY: MonthHistoryResponse = {
-  month: "2026-09",
-  days: Array.from({ length: 30 }, (_, i) => ({
-    date: `2026-09-${String(i + 1).padStart(2, "0")}`,
-    done: i === 0,
-  })),
 };
 
 function createClient() {
@@ -103,26 +94,26 @@ describe("jeongseongAPI (API-HD-009)", () => {
   });
 });
 
-describe("useJeongseong", () => {
+describe("useJeongseongCurrent", () => {
   async function renderJeongseong(response: Response) {
     const client = createClient();
     fetchMock.mockResolvedValueOnce(response);
-    const { result } = renderHook(() => useJeongseong(true), { wrapper: createWrapper(client) });
+    const { result } = renderHook(() => useJeongseongCurrent(true), { wrapper: createWrapper(client) });
     await waitFor(() => expect(result.current.isPending).toBe(false));
     return { result: result.current, client };
   }
 
-  it("401 → null (오류 아님), {period:null} → null, period 있으면 그대로", async () => {
+  it("401 → 모두 null (오류 아님), {period:null} → 모두 null, period 있으면 그대로", async () => {
     const unauthorized = await renderJeongseong(json({ message: "로그인이 필요합니다" }, 401));
     expect(unauthorized.result.isSuccess).toBe(true);
-    expect(unauthorized.result.data).toBeNull();
+    expect(unauthorized.result.data).toEqual({ period: null, last_ended: null, official: null });
     expect(unauthorized.client.getQueriesData({ queryKey: JEONGSEONG_KEY })[0]?.[1]).toBeNull();
 
     const none = await renderJeongseong(json({ period: null }));
-    expect(none.result.data).toBeNull();
+    expect(none.result.data).toEqual({ period: null, last_ended: null, official: null });
 
     const active = await renderJeongseong(json({ period: PERIOD }));
-    expect(active.result.data).toEqual(PERIOD);
+    expect(active.result.data).toEqual({ period: PERIOD, last_ended: null, official: null });
   });
 
   it("5xx·네트워크 단절은 error 로 남긴다 (오프라인 ≠ 정성 없음)", async () => {
@@ -134,17 +125,17 @@ describe("useJeongseong", () => {
 
     const client = createClient();
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
-    const { result } = renderHook(() => useJeongseong(true), { wrapper: createWrapper(client) });
+    const { result } = renderHook(() => useJeongseongCurrent(true), { wrapper: createWrapper(client) });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(TypeError);
   });
 
   it("isEnabled=false 면 요청하지 않는다", () => {
-    renderHook(() => useJeongseong(false), { wrapper: createWrapper(createClient()) });
+    renderHook(() => useJeongseongCurrent(false), { wrapper: createWrapper(createClient()) });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("useJeongseongCurrent 는 같은 요청 하나로 {period, last_ended, official} 를 준다 — 401 은 모두 null", async () => {
+  it("요청 하나로 {period, last_ended, official} 를 준다 — 401 은 모두 null", async () => {
     const ended = {
       id: "p0",
       topic: "감사",
@@ -155,12 +146,9 @@ describe("useJeongseong", () => {
     };
     const client = createClient();
     fetchMock.mockResolvedValue(json({ period: null, last_ended: ended }));
-    const { result } = renderHook(() => ({ period: useJeongseong(true), current: useJeongseongCurrent(true) }), {
-      wrapper: createWrapper(client),
-    });
-    await waitFor(() => expect(result.current.current.isSuccess).toBe(true));
-    expect(result.current.current.data).toEqual({ period: null, last_ended: ended, official: null });
-    expect(result.current.period.data).toBeNull();
+    const { result } = renderHook(() => useJeongseongCurrent(true), { wrapper: createWrapper(client) });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ period: null, last_ended: ended, official: null });
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const unauthorized = createClient();
@@ -235,18 +223,5 @@ describe("useAbandonJeongseong", () => {
     result.current.mutate();
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toMatchObject({ status: 403 });
-  });
-});
-
-describe("historyAPI (API-HD-010)", () => {
-  it("month 가 있으면 ?month= 쿼리, 없으면 서버 기본(오늘 KST 의 월). GET 엔 XHR 헤더 없음", async () => {
-    fetchMock.mockResolvedValueOnce(json(HISTORY));
-    expect(await historyAPI.month("2026-09")).toEqual(HISTORY);
-    expect(lastCall().url).toBe("/api/backend/hoondok/me/history?month=2026-09");
-    expect(lastCall().headers.get("X-Requested-With")).toBeNull();
-
-    fetchMock.mockResolvedValueOnce(json(HISTORY));
-    await historyAPI.month();
-    expect(lastCall().url).toBe("/api/backend/hoondok/me/history");
   });
 });

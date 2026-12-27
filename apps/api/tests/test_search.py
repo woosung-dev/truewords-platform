@@ -4,10 +4,12 @@ raw httpx 전환 (PR-B) 이후 ``RawQdrantClient.query_points`` 가 ``list[Qdran
 를 직접 반환하므로, mock 도 리스트를 반환하도록 단순화되었다.
 """
 
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
+
 from app.modules.qdrant.raw_client import QdrantPoint
-from app.modules.search.hybrid import hybrid_search, SearchResult
+from app.modules.search.hybrid import SearchResult, hybrid_search
 
 
 def _make_point(text: str, volume: str, score: float, source: str = "") -> QdrantPoint:
@@ -28,7 +30,9 @@ async def test_hybrid_search_returns_search_results():
 
     with (
         patch("app.modules.search.hybrid.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 768),
-        patch("app.modules.search.hybrid.embed_sparse_async", new_callable=AsyncMock, return_value=([1, 2], [0.5, 0.3])),
+        patch(
+            "app.modules.search.hybrid.embed_sparse_async", new_callable=AsyncMock, return_value=([1, 2], [0.5, 0.3])
+        ),
     ):
         results = await hybrid_search(mock_client, "하나님 사랑이란", top_k=10)
 
@@ -47,7 +51,9 @@ async def test_hybrid_search_with_source_filter():
 
     with (
         patch("app.modules.search.hybrid.embed_dense_query", new_callable=AsyncMock, return_value=[0.1] * 768),
-        patch("app.modules.search.hybrid.embed_sparse_async", new_callable=AsyncMock, return_value=([1, 2], [0.5, 0.3])),
+        patch(
+            "app.modules.search.hybrid.embed_sparse_async", new_callable=AsyncMock, return_value=([1, 2], [0.5, 0.3])
+        ),
     ):
         results = await hybrid_search(mock_client, "질문", top_k=10, source_filter=["A"])
 

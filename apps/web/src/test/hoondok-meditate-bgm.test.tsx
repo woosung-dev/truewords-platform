@@ -138,6 +138,26 @@ describe("배경음", () => {
     expect(pause).toHaveBeenCalled();
   });
 
+  it("곡 목록에서 방향키로 옮기면 그 곡을 고른다", async () => {
+    respond(TRACKS);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "고요한 강가" }));
+    fireEvent.keyDown(screen.getByRole("radio", { name: /고요한 강가/ }), { key: "ArrowDown" });
+    const next = screen.getByRole("radio", { name: /평화의 들판/ });
+    expect(next).toHaveFocus();
+    expect(next).toHaveAttribute("aria-checked", "true");
+    expect(parseBgmPrefs(localStorage.getItem("hoondok:bgm"))).toEqual({ isOn: true, trackId: "t2" });
+  });
+
+  it("배경음이 꺼져 있어도 곡 목록에 Tab 이 서는 곳은 하나다", async () => {
+    localStorage.setItem("hoondok:bgm", JSON.stringify({ isOn: false, trackId: null }));
+    respond(TRACKS);
+    render(wrap(<MeditateFlow serverSlot="day" />));
+    fireEvent.click(await screen.findByRole("button", { name: "꺼짐" }));
+    const stops = screen.getAllByRole("radio").filter((radio) => radio.getAttribute("tabindex") === "0");
+    expect(stops).toHaveLength(1);
+  });
+
   it("꺼 둔 기기에서는 시작해도 틀지 않는다", async () => {
     localStorage.setItem("hoondok:bgm", JSON.stringify({ isOn: false, trackId: null }));
     respond(TRACKS);

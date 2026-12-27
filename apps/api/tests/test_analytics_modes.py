@@ -5,14 +5,13 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 with patch("app.main.init_db", new_callable=AsyncMock):
     from app.main import app
 
 from app.modules.admin.analytics_repository import AnalyticsRepository
-from app.modules.admin.dependencies import get_analytics_repository
-from app.modules.admin.dependencies import get_current_admin
+from app.modules.admin.dependencies import get_analytics_repository, get_current_admin
 
 
 def _mock_admin():

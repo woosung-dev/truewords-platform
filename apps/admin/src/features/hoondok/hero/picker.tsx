@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { UnsavedFooter, useUnsavedClose } from "@/components/unsaved-footer";
 import { cn } from "@/lib/utils";
 import { isNotFound, mutationErrorMessage } from "../api-errors";
 import { calendarKey, heroAPI, libraryKey, previewUrl, setsKey, slotNames, uploadKey } from "./api";
@@ -68,22 +69,24 @@ export function HeroPicker({ day, periods, initial, scope, label, images, onClos
 
     setSearch("");
   }
-  function cancel() {
-    if (!busy && (!changes.length || window.confirm("저장하지 않은 편성 변경을 취소할까요?"))) onClose(0);
-  }
+  const { asking, requestClose, keep } = useUnsavedClose({
+    dirty: changes.length > 0,
+    busy,
+    onClose: () => onClose(0),
+  });
 
   return (
     <Dialog.Root
       open
       onOpenChange={(open) => {
-        if (!open) cancel();
+        if (!open) requestClose();
       }}
     >
       <DialogContent className="h-[min(94dvh,56rem)] max-w-3xl overflow-hidden max-sm:w-[calc(100%-1rem)] [@media(max-height:510px)]:block [@media(max-height:510px)]:overflow-y-auto">
         <div className="space-y-2 border-b p-3 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <Dialog.Title className="text-lg font-semibold">{label} 배경 편성</Dialog.Title>
-            <Button variant="ghost" size="icon" aria-label="닫기" disabled={busy} onClick={cancel}>
+            <Button variant="ghost" size="icon" aria-label="닫기" disabled={busy} onClick={requestClose}>
               <X />
             </Button>
           </div>
@@ -233,37 +236,46 @@ export function HeroPicker({ day, periods, initial, scope, label, images, onClos
           {save.isError && (
             <p role="alert">{mutationErrorMessage(save.error, "편성을 저장하지 못했습니다. 다시 시도해 주세요.")}</p>
           )}
-          <div className="flex flex-wrap justify-end gap-1 max-[360px]:[&_button]:px-1.5 sm:gap-2">
-            {period && changes.some((c) => c.slot === period.slot) ? (
-              <Button
-                className="mr-auto"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setDraft((old) => ({ ...old, [period.slot]: undefined }))}
-              >
-                {slotNames[period.slot]} 되돌리기
+          {asking ? (
+            <UnsavedFooter
+              onKeep={keep}
+              onDiscard={() => onClose(0)}
+              onSave={() => save.mutate({ day, scope, changes })}
+              saveLabel="편성 저장"
+            />
+          ) : (
+            <div className="flex flex-wrap justify-end gap-1 max-[360px]:[&_button]:px-1.5 sm:gap-2">
+              {period && changes.some((c) => c.slot === period.slot) ? (
+                <Button
+                  className="mr-auto"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setDraft((old) => ({ ...old, [period.slot]: undefined }))}
+                >
+                  {slotNames[period.slot]} 되돌리기
+                </Button>
+              ) : period && assignment(period, scope) ? (
+                <Button className="mr-auto" variant="ghost" disabled={busy} onClick={() => choose(null)}>
+                  지정 해제
+                </Button>
+              ) : !period && periods.some((p) => assignment(p, scope)) ? (
+                <Button
+                  className="mr-auto"
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => setDraft({ dawn: null, day: null, dusk: null, night: null })}
+                >
+                  전체 지정 해제
+                </Button>
+              ) : null}
+              <Button variant="outline" disabled={busy} onClick={requestClose}>
+                취소
               </Button>
-            ) : period && assignment(period, scope) ? (
-              <Button className="mr-auto" variant="ghost" disabled={busy} onClick={() => choose(null)}>
-                지정 해제
+              <Button disabled={busy || !changes.length} onClick={() => save.mutate({ day, scope, changes })}>
+                {save.isPending ? "저장 중…" : "편성 저장"}
               </Button>
-            ) : !period && periods.some((p) => assignment(p, scope)) ? (
-              <Button
-                className="mr-auto"
-                variant="ghost"
-                disabled={busy}
-                onClick={() => setDraft({ dawn: null, day: null, dusk: null, night: null })}
-              >
-                전체 지정 해제
-              </Button>
-            ) : null}
-            <Button variant="outline" disabled={busy} onClick={cancel}>
-              취소
-            </Button>
-            <Button disabled={busy || !changes.length} onClick={() => save.mutate({ day, scope, changes })}>
-              {save.isPending ? "저장 중…" : "편성 저장"}
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
       </DialogContent>
     </Dialog.Root>

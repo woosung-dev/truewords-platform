@@ -5,8 +5,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const push = vi.fn();
+const router = { push, back: vi.fn() };
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, back: vi.fn() }),
+  usePathname: () => window.location.pathname,
+  useRouter: () => router,
 }));
 
 const toastError = vi.fn();
@@ -19,14 +21,18 @@ vi.mock("@/features/chatbot/api", () => ({
 
 // 폼 입력 검증은 chatbot-form 테스트가 맡는다. 여기서는 제출 이후 처리만 본다.
 vi.mock("@/features/chatbot/components/chatbot-form", () => ({
-  ChatbotForm: ({ onSubmit }: { onSubmit: (values: unknown) => Promise<unknown> }) => (
-    <button type="button" onClick={() => onSubmit({ chatbot_id: "dup" }).catch(() => {})}>
-      생성
-    </button>
-  ),
+  ChatbotForm: ({ onSubmit }: { onSubmit: (values: unknown) => Promise<unknown> }) => {
+    useLeaveGuard({ dirty: true });
+    return (
+      <button type="button" onClick={() => onSubmit({ chatbot_id: "dup" }).catch(() => {})}>
+        생성
+      </button>
+    );
+  },
 }));
 
 import NewChatbotPage from "@/app/(dashboard)/chatbots/new/page";
+import { LeaveGuardProvider, useLeaveGuard } from "@/components/leave-guard";
 import { ApiError } from "@/lib/api";
 
 function renderPage() {
@@ -34,13 +40,18 @@ function renderPage() {
   const invalidate = vi.spyOn(client, "invalidateQueries");
   render(
     <QueryClientProvider client={client}>
-      <NewChatbotPage />
+      <LeaveGuardProvider>
+        <NewChatbotPage />
+      </LeaveGuardProvider>
     </QueryClientProvider>,
   );
   return { invalidate };
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.history.pushState(null, "", "/chatbots/new");
+});
 
 describe("새 챗봇 만들기", () => {
   it("409 응답이면 중복 chatbot_id 안내를 보인다", async () => {
@@ -70,5 +81,8 @@ describe("새 챗봇 만들기", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/chatbots/cfg-9/edit"));
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["chatbots"] });
+    // 적은 것이 있어도 묻지 않고, 떠나기 전 묻기가 넣어 둔 기록 칸은 되돌린 뒤 옮긴다
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(window.history.state).toBeNull();
   });
 });

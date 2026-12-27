@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/features/data-source/api", () => ({
@@ -19,6 +20,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import CategoryTab from "@/app/(dashboard)/data-sources/category-tab";
 import { dataSourceCategoryAPI } from "@/features/data-source/api";
 
+const QUESTION = "저장하지 않은 내용이 있습니다.";
 const CATEGORY = {
   id: "cat-1",
   key: "A",
@@ -115,9 +117,72 @@ describe("카테고리 추가·수정", () => {
     const first = await openSheet("말씀선집 편집");
     fireEvent.change(first.getByLabelText(/이름/), { target: { value: "버릴 이름" } });
     fireEvent.click(first.getByRole("button", { name: "취소" }));
+    fireEvent.click(first.getByRole("button", { name: "저장하지 않기" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     const second = await openSheet("말씀선집 편집");
     expect(second.getByLabelText(/이름/)).toHaveValue("말씀선집");
+    expect(second.queryByText(QUESTION)).not.toBeInTheDocument();
+    // 바꾼 것이 없으면 묻지 않고 닫는다
+    fireEvent.click(second.getByRole("button", { name: "취소" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+describe("바꾼 것이 있을 때 닫기", () => {
+  const user = userEvent.setup();
+
+  it("어느 길로 닫아도 같은 띠를 띄우고, 처음 값으로 되돌리면 걷는다", async () => {
+    show();
+    const sheet = await openSheet("말씀선집 편집");
+    const exits = [
+      () => user.keyboard("{Escape}"),
+      () => user.click(document.querySelector('[data-slot="sheet-overlay"]') as HTMLElement),
+      () => user.click(sheet.getByRole("button", { name: "Close" })),
+      () => user.click(sheet.getByRole("button", { name: "취소" })),
+    ];
+    for (const exit of exits) {
+      // 글이 아니라 색만 바꿔도 묻는다
+      await user.click(sheet.getByRole("button", { name: "로즈" }));
+      await exit();
+      expect(sheet.getByText(QUESTION)).toBeInTheDocument();
+      expect(sheet.getByRole("button", { name: "계속 고치기" })).toHaveFocus();
+      await user.click(sheet.getByRole("button", { name: "바이올렛" }));
+      expect(sheet.queryByText(QUESTION)).not.toBeInTheDocument();
+    }
+  });
+
+  it("띠에서 저장하는 동안에는 닫히지 않고, 실패하면 적은 글을 둔 채 창에 남는다", async () => {
+    let fail = (_: Error) => {};
+    vi.mocked(dataSourceCategoryAPI.update).mockReturnValue(new Promise((_, reject) => (fail = reject)) as never);
+    show();
+    const sheet = await openSheet("말씀선집 편집");
+    await user.type(sheet.getByLabelText(/이름/), " 개정");
+    await user.keyboard("{Escape}");
+    await user.click(sheet.getByRole("button", { name: "수정" }));
+    expect(await sheet.findByRole("button", { name: "저장 중..." })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    await user.click(sheet.getByRole("button", { name: "취소" }));
+    expect(sheet.queryByText(QUESTION)).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-open");
+
+    fail(new Error("서버 오류"));
+    expect(await sheet.findByRole("button", { name: "수정" })).toBeEnabled();
+    expect(sheet.queryByText(QUESTION)).not.toBeInTheDocument();
+    expect(sheet.getByLabelText(/이름/)).toHaveValue("말씀선집 개정");
+  });
+
+  it("띠의 [생성]으로 저장하면 묻지 않고 닫고, 다음 새 카테고리는 빈칸이다", async () => {
+    show();
+    const first = await openSheet("새 카테고리");
+    await user.type(first.getByLabelText(/이름/), "어머님 말씀");
+    await user.keyboard("{Escape}");
+    await user.click(first.getByRole("button", { name: "생성" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(dataSourceCategoryAPI.create).toHaveBeenCalledTimes(1);
+
+    const second = await openSheet("새 카테고리");
+    expect(second.getByLabelText(/이름/)).toHaveValue("");
+    expect(second.queryByText(QUESTION)).not.toBeInTheDocument();
   });
 });

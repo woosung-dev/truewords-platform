@@ -9,7 +9,7 @@ import asyncio
 import base64
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import httpx
@@ -60,7 +60,7 @@ CHUNK_ID = "11111111-1111-1111-1111-111111111111"
 CHUNK_TEXT = "하나님은 사랑과 진리와 생명의 본체이십니다.\n\n참부모님께서는 실체로 오셨습니다."
 MP3 = b"ID3-fake-mp3"
 USER = uuid.UUID("22222222-2222-2222-2222-222222222222")
-NOW = datetime(2026, 9, 25, 3, 0, tzinfo=timezone.utc)  # aware UTC (clock.utcnow 와 같은 형식)
+NOW = datetime(2026, 9, 25, 3, 0, tzinfo=UTC)  # aware UTC (clock.utcnow 와 같은 형식)
 
 
 @pytest.fixture
@@ -657,6 +657,27 @@ async def test_usage_is_committed_and_connection_released_before_google(db, tmp_
 
 
 @pytest.mark.asyncio
+async def test_connection_released_while_waiting_for_qdrant(db, tmp_path):
+    """단락·앞 단락을 Qdrant 에서 기다리는 동안 DB 커넥션을 쥐지 않는다 — 문장마다 요청이 와서 풀을 비울 수 있었다."""
+    await _allow(db, scope_full_text=True)
+    service, qdrant, _ = _make(db, tmp_path)
+    seen: list[bool] = []
+
+    async def retrieve(*_args, **_kwargs):
+        seen.append(db.in_transaction())
+        return [_point(1)]
+
+    async def scroll(*_args, **_kwargs):
+        seen.append(db.in_transaction())
+        return [_point(0, "앞 단락입니다.", pid=2)], None
+
+    qdrant.retrieve.side_effect, qdrant.scroll.side_effect = retrieve, scroll
+    await db.execute(select(User))  # 라우터의 로그인 확인이 같은 세션으로 먼저 조회한다
+    await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
+    assert seen == [False, False]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(("billed", "expected"), [(0, []), (12, [12])])
 async def test_upstream_failure_keeps_only_billed_chars(db, tmp_path, billed, expected):
     await _allow(db, scope_full_text=True)
@@ -730,11 +751,11 @@ async def test_unwritable_cache_dir_turns_feature_off(db, tmp_path):
 
 def test_billing_month_follows_pacific_time():
     # 2026-10-01 00:00 PDT = 07:00 UTC. 그 전의 UTC 10월은 Google 청구상 아직 9월이다.
-    assert billing_month(datetime(2026, 10, 1, 6, 59, tzinfo=timezone.utc)) == "2026-09"
-    assert billing_month(datetime(2026, 10, 1, 7, 0, tzinfo=timezone.utc)) == "2026-10"
+    assert billing_month(datetime(2026, 10, 1, 6, 59, tzinfo=UTC)) == "2026-09"
+    assert billing_month(datetime(2026, 10, 1, 7, 0, tzinfo=UTC)) == "2026-10"
     # 겨울(PST, UTC-8)
-    assert billing_month(datetime(2027, 1, 1, 7, 59, tzinfo=timezone.utc)) == "2026-12"
-    assert billing_month(datetime(2027, 1, 1, 8, 0, tzinfo=timezone.utc)) == "2027-01"
+    assert billing_month(datetime(2027, 1, 1, 7, 59, tzinfo=UTC)) == "2026-12"
+    assert billing_month(datetime(2027, 1, 1, 8, 0, tzinfo=UTC)) == "2027-01"
 
 
 def test_sentence_audio_route_returns_mp3_with_sentence_count(client):

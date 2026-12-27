@@ -14,10 +14,11 @@ import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { UnsavedFooter, useUnsavedClose } from "@/components/unsaved-footer";
 import { saveErrorMessage } from "@/features/hoondok/api";
 import BulkRightsDialog from "@/features/hoondok/components/bulk-rights-dialog";
 import SeriesSummary from "@/features/hoondok/components/series-summary";
-import { GRADE_LABEL, SERIES_TITLE, STATUS_LABEL } from "@/features/hoondok/labels";
+import { GRADE_LABEL, GRADES, SCOPES, SERIES_TITLE, STATUS_LABEL } from "@/features/hoondok/labels";
 import { rightsAPI } from "@/features/hoondok/rights-api";
 import { contentRightsKey, contentRightsSeriesKey } from "@/features/hoondok/rights-keys";
 import type { SeriesSummaryItem } from "@/features/hoondok/types";
@@ -37,18 +38,22 @@ const EMPTY: ContentRightInput = {
   scope_jeongseong: false,
   note: "",
 };
-const SCOPES = [
-  ["scope_search", "검색 스니펫"],
-  ["scope_full_text", "원문 전재"],
-  ["scope_jeongseong", "정성 말씀"],
-] as const;
 const TABS = { rights: "저작물별 현황", skip: "낭독 제외 항목" } as const;
-const GRADES = ["R", "O1", "O2", "O3", "O4", "O5"] as const;
 
 // 등급 선택지는 "코드 + 한국어 라벨"로 보인다. R 의 라벨("권리 확인 중")에는 코드가 없어 앞에 붙인다.
 function gradeOptionLabel(grade: (typeof GRADES)[number]): string {
   const label = GRADE_LABEL[grade];
   return label.startsWith(grade) ? label : `${grade} ${label}`;
+}
+
+// 쉼표로 나눈 출처 키의 빈칸을 뗀다. 칸을 지우면 [""] 가 되어 바꾼 것을 가릴 때도 쓴다.
+function trimKeys(form: ContentRightInput): ContentRightInput {
+  return { ...form, source_keys: (form.source_keys ?? []).map((value) => value.trim()).filter(Boolean) };
+}
+
+// 총서 칸을 지우면 null 이 되지만 저장된 값은 "" 일 수도 있어 같은 값으로 본다.
+function snapshot(form: ContentRightInput): string {
+  return JSON.stringify({ ...trimKeys(form), book_series: form.book_series || null });
 }
 
 export default function ContentRightsPage() {
@@ -66,7 +71,9 @@ export default function ContentRightsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const formTrigger = useRef<HTMLButtonElement>(null);
   const volumeInput = useRef<HTMLInputElement>(null);
+  const formElement = useRef<HTMLFormElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [initial, setInitial] = useState<ContentRightInput>(EMPTY);
   const [form, setForm] = useState<ContentRightInput>(EMPTY);
   const [message, setMessage] = useState("");
   const mutation = useMutation({
@@ -77,26 +84,31 @@ export default function ContentRightsPage() {
       setFormOpen(false);
     },
   });
+  const close = useUnsavedClose({
+    dirty: snapshot(form) !== snapshot(initial),
+    busy: mutation.isPending,
+    onClose: () => setFormOpen(false),
+  });
   function openForm(trigger: HTMLButtonElement, right?: ContentRightResponse) {
     formTrigger.current = trigger;
     setFormOpen(true);
     setEditingId(right?.id ?? null);
-    setForm(
-      right
-        ? {
-            volume: right.volume,
-            work_title: right.work_title,
-            source_keys: right.source_keys,
-            book_series: right.book_series,
-            authority_grade: right.authority_grade,
-            status: right.status,
-            scope_search: right.scope_search,
-            scope_full_text: right.scope_full_text,
-            scope_jeongseong: right.scope_jeongseong,
-            note: right.note,
-          }
-        : EMPTY,
-    );
+    const next = right
+      ? {
+          volume: right.volume,
+          work_title: right.work_title,
+          source_keys: right.source_keys,
+          book_series: right.book_series,
+          authority_grade: right.authority_grade,
+          status: right.status,
+          scope_search: right.scope_search,
+          scope_full_text: right.scope_full_text,
+          scope_jeongseong: right.scope_jeongseong,
+          note: right.note,
+        }
+      : EMPTY;
+    setInitial(next);
+    setForm(next);
     setMessage("");
     mutation.reset();
   }
@@ -173,12 +185,7 @@ export default function ContentRightsPage() {
           }}
         />
       ) : null}
-      <Dialog.Root
-        open={formOpen}
-        onOpenChange={(open) => {
-          if (!mutation.isPending) setFormOpen(open);
-        }}
-      >
+      <Dialog.Root open={formOpen} onOpenChange={(open) => !open && close.requestClose()}>
         <DialogContent
           className="max-h-[90dvh] max-w-2xl overflow-y-auto p-5 sm:p-6"
           initialFocus={volumeInput}
@@ -191,14 +198,12 @@ export default function ContentRightsPage() {
             </Dialog.Description>
           )}
           <form
+            ref={formElement}
             className="mt-5 space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               setMessage("");
-              mutation.mutate({
-                ...form,
-                source_keys: (form.source_keys ?? []).map((value) => value.trim()).filter(Boolean),
-              });
+              mutation.mutate(trimKeys(form));
             }}
           >
             {mutation.isError ? (
@@ -305,10 +310,20 @@ export default function ContentRightsPage() {
                 />
               </div>
               <div className="flex justify-end gap-2 border-t pt-4">
-                <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
-                  취소
-                </Button>
-                <Button type="submit">{mutation.isPending ? "저장 중…" : "저장"}</Button>
+                {close.asking ? (
+                  <UnsavedFooter
+                    onKeep={close.keep}
+                    onDiscard={() => setFormOpen(false)}
+                    onSave={() => formElement.current?.requestSubmit()}
+                  />
+                ) : (
+                  <>
+                    <Button type="button" variant="outline" onClick={close.requestClose}>
+                      취소
+                    </Button>
+                    <Button type="submit">{mutation.isPending ? "저장 중…" : "저장"}</Button>
+                  </>
+                )}
               </div>
             </fieldset>
           </form>

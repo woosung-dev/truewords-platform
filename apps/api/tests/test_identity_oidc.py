@@ -51,7 +51,9 @@ def _fresh_jwks_cache():
 
 async def _complete(google: FakeGoogle, id_token: str, nonce: str = NONCE):
     google.id_token = id_token
-    return await google.provider().complete(code="auth-code", redirect_uri=REDIRECT, code_verifier=VERIFIER, nonce=nonce)
+    return await google.provider().complete(
+        code="auth-code", redirect_uri=REDIRECT, code_verifier=VERIFIER, nonce=nonce
+    )
 
 
 # --- 정상 경로 --------------------------------------------------------------------
@@ -124,7 +126,18 @@ async def test_missing_kid_is_rejected():
         {"nonce": "different-nonce"},
         {"nonce": DROP},
     ],
-    ids=["iss", "aud", "aud-missing", "azp", "expired", "exp-missing", "sub-missing", "iss-missing", "nonce", "nonce-missing"],
+    ids=[
+        "iss",
+        "aud",
+        "aud-missing",
+        "azp",
+        "expired",
+        "exp-missing",
+        "sub-missing",
+        "iss-missing",
+        "nonce",
+        "nonce-missing",
+    ],
 )
 async def test_invalid_claims_are_rejected(overrides):
     with _rejects():
@@ -200,17 +213,23 @@ async def test_token_endpoint_unreachable_is_wrapped():
     def boom(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down", request=request)
 
-    provider = OidcProvider(google_config(CLIENT_ID, SecretStr(CLIENT_SECRET)), map_google_claims, transport=httpx.MockTransport(boom))
+    provider = OidcProvider(
+        google_config(CLIENT_ID, SecretStr(CLIENT_SECRET)), map_google_claims, transport=httpx.MockTransport(boom)
+    )
     with _rejects():
         await provider.complete(code="c", redirect_uri=REDIRECT, code_verifier=VERIFIER, nonce=NONCE)
 
 
-@pytest.mark.parametrize("payload", [{}, {"id_token": ""}, {"id_token": 123}, ["x"]], ids=["absent", "empty", "non-str", "non-dict"])
+@pytest.mark.parametrize(
+    "payload", [{}, {"id_token": ""}, {"id_token": 123}, ["x"]], ids=["absent", "empty", "non-str", "non-dict"]
+)
 async def test_token_response_without_usable_id_token_is_rejected(payload):
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=payload)
 
-    provider = OidcProvider(google_config(CLIENT_ID, SecretStr(CLIENT_SECRET)), map_google_claims, transport=httpx.MockTransport(handler))
+    provider = OidcProvider(
+        google_config(CLIENT_ID, SecretStr(CLIENT_SECRET)), map_google_claims, transport=httpx.MockTransport(handler)
+    )
     with _rejects():
         await provider.complete(code="c", redirect_uri=REDIRECT, code_verifier=VERIFIER, nonce=NONCE)
 
@@ -266,7 +285,9 @@ async def test_jwks_fetch_failure_is_wrapped():
             return httpx.Response(200, json={"id_token": sign_rs256(make_claims(NONCE))})
         return httpx.Response(503)
 
-    provider = OidcProvider(google_config(CLIENT_ID, SecretStr(CLIENT_SECRET)), map_google_claims, transport=httpx.MockTransport(handler))
+    provider = OidcProvider(
+        google_config(CLIENT_ID, SecretStr(CLIENT_SECRET)), map_google_claims, transport=httpx.MockTransport(handler)
+    )
     with _rejects():
         await provider.complete(code="c", redirect_uri=REDIRECT, code_verifier=VERIFIER, nonce=NONCE)
 
@@ -280,7 +301,11 @@ def test_authorization_url_has_pkce_s256_state_nonce_fixed_redirect_and_select_a
     import base64
 
     expected = base64.urlsafe_b64encode(challenge).rstrip(b"=").decode()
-    url = FakeGoogle().provider().authorization_url(redirect_uri=REDIRECT, state="st", nonce="nn", code_challenge=expected)
+    url = (
+        FakeGoogle()
+        .provider()
+        .authorization_url(redirect_uri=REDIRECT, state="st", nonce="nn", code_challenge=expected)
+    )
     parts = urlsplit(url)
     assert f"{parts.scheme}://{parts.netloc}{parts.path}" == "https://accounts.google.com/o/oauth2/v2/auth"
     q = {k: v[0] for k, v in parse_qs(parts.query).items()}
@@ -349,11 +374,36 @@ def test_display_name_prefers_given_name_then_name_then_none():
 
 
 def test_build_login_providers_only_when_google_configured():
-    assert build_login_providers(Settings(gemini_api_key=SecretStr("k"), hoondok_google_client_id=None, hoondok_google_client_secret=None)) == {}
-    assert build_login_providers(Settings(gemini_api_key=SecretStr("k"), hoondok_google_client_id=" ", hoondok_google_client_secret=SecretStr("s"))) == {}
-    assert build_login_providers(Settings(gemini_api_key=SecretStr("k"), hoondok_google_client_id="cid", hoondok_google_client_secret=SecretStr(" "))) == {}
+    assert (
+        build_login_providers(
+            Settings(gemini_api_key=SecretStr("k"), hoondok_google_client_id=None, hoondok_google_client_secret=None)
+        )
+        == {}
+    )
+    assert (
+        build_login_providers(
+            Settings(
+                gemini_api_key=SecretStr("k"), hoondok_google_client_id=" ", hoondok_google_client_secret=SecretStr("s")
+            )
+        )
+        == {}
+    )
+    assert (
+        build_login_providers(
+            Settings(
+                gemini_api_key=SecretStr("k"),
+                hoondok_google_client_id="cid",
+                hoondok_google_client_secret=SecretStr(" "),
+            )
+        )
+        == {}
+    )
     providers = build_login_providers(
-        Settings(gemini_api_key=SecretStr("k"), hoondok_google_client_id=" cid ", hoondok_google_client_secret=SecretStr(" sec "))
+        Settings(
+            gemini_api_key=SecretStr("k"),
+            hoondok_google_client_id=" cid ",
+            hoondok_google_client_secret=SecretStr(" sec "),
+        )
     )
     assert set(providers) == {"google"}
     assert providers["google"].config.client_id == "cid"  # type: ignore[attr-defined]

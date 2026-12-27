@@ -1,6 +1,7 @@
 import { Search, Star, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { searchByLabel } from "./menu-match";
@@ -50,6 +51,7 @@ function Highlight({ label, query }: { label: string; query: string }) {
 export function MenuSearch() {
   const router = useRouter();
   const pathname = usePathname();
+  const { requestLeave } = useLeaveGuard();
   const { favorites, recent, toggleFavorite } = useNavPrefs();
   const idPrefix = useId();
   const listId = `${idPrefix}-list`;
@@ -112,7 +114,9 @@ export function MenuSearch() {
     returnFocusRef.current = null;
     close({ restoreFocus: false });
     inputRef.current?.blur();
-    router.push(item.href);
+    // 지금 보는 주소를 다시 고르면 옮길 것도 버릴 것도 없다
+    if (item.href === window.location.pathname + window.location.search) return;
+    requestLeave(() => router.push(item.href));
   }
 
   function openSearch() {

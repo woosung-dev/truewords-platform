@@ -118,8 +118,9 @@ import signal
 import ssl
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable, NamedTuple
+from typing import Any, NamedTuple
 
 # scripts/ 에서 app/* import 가능하도록 apps/api/ 를 sys.path 에 추가. **필수다.**
 # pyproject 에 [build-system] 이 없어 uv.lock 이 이 프로젝트를
@@ -247,7 +248,7 @@ def _with_retry(call: Callable[[], Any], deadline: float) -> Any:
             raise BudgetExceeded("deadline passed")
         try:
             return call()
-        except Exception as exc:  # noqa: BLE001 — 분류는 호출자가 한다
+        except Exception as exc:  # 분류는 호출자가 한다
             if attempt == ATTEMPTS or not _retriable(exc):
                 raise
             time.sleep(RETRY_SLEEP_S)
@@ -295,7 +296,7 @@ def probe_embed(client: Any, model: str, deadline: float) -> Probe:
             # HTTP 200 이지만 챗봇은 죽는다 — Qdrant 차원 불일치.
             raise DimensionMismatch(dim)
         return Probe("embed", True, "", time.monotonic() - started, f"{dim}d")
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return Probe("embed", False, classify(exc), time.monotonic() - started, "")
 
 
@@ -329,7 +330,7 @@ def probe_generate(client: Any, model: str, deadline: float, *, name: str = "gen
             )
         )
         return Probe(name, True, "", time.monotonic() - started, note)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return Probe(name, False, classify(exc), time.monotonic() - started, "")
 
 
@@ -463,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
             f"(컨테이너 안 import 는 약 2.7s) — 예산이 너무 짧거나 컨테이너·디스크 이상",
         )
         return 1
-    except BaseException as exc:  # noqa: BLE001
+    except BaseException as exc:
         _emit(
             "FAIL",
             f"probe 가 기동하지 못했다 (import/설정 {sanitize(type(exc).__name__)}) — 컨테이너 env / 이미지 확인",
@@ -521,7 +522,7 @@ if __name__ == "__main__":
         # "내부 오류" 가 아니라 예산이라고 말해야 조치가 맞는다.
         _emit("FAIL", "전체 예산을 초과했다 — Gemini 응답 지연 또는 예산 설정 확인")
         sys.exit(1)
-    except BaseException as exc:  # noqa: BLE001
+    except BaseException as exc:
         # 이 스크립트는 **어떤 경우에도** 판정 한 줄을 남긴다.
         _emit(
             "FAIL",

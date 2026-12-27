@@ -1,9 +1,9 @@
 """텍스트 추출 모듈 테스트."""
 
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import pytest
-from unittest.mock import patch, MagicMock
 
 from app.modules.pipeline.extractor import extract_text
 

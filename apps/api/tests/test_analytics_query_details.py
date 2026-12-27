@@ -1,18 +1,17 @@
 """Analytics query-details 엔드포인트 테스트."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 with patch("app.main.init_db", new_callable=AsyncMock):
     from app.main import app
 
 from app.modules.admin.analytics_repository import AnalyticsRepository
-from app.modules.admin.dependencies import get_analytics_repository
-from app.modules.admin.dependencies import get_current_admin
+from app.modules.admin.dependencies import get_analytics_repository, get_current_admin
 
 
 def _mock_admin():
@@ -41,9 +40,7 @@ def _clear_repo_override():
 
 
 @pytest.mark.asyncio
-async def test_query_details_returns_empty_when_no_occurrences(
-    async_client, override_admin_auth
-):
+async def test_query_details_returns_empty_when_no_occurrences(async_client, override_admin_auth):
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_query_details.return_value = {
         "query_text": "존재하지 않는 질문",
@@ -70,16 +67,14 @@ async def test_query_details_returns_empty_when_no_occurrences(
 
 
 @pytest.mark.asyncio
-async def test_query_details_returns_full_occurrence_payload(
-    async_client, override_admin_auth
-):
+async def test_query_details_returns_full_occurrence_payload(async_client, override_admin_auth):
     user_msg_id = uuid.uuid4()
     assistant_msg_id = uuid.uuid4()
     session_id = uuid.uuid4()
     chatbot_id = uuid.uuid4()
     event_id = uuid.uuid4()
-    asked_at = datetime(2026, 4, 21, 10, 0, 0, tzinfo=timezone.utc)
-    feedback_at = datetime(2026, 4, 21, 10, 1, 30, tzinfo=timezone.utc)
+    asked_at = datetime(2026, 4, 21, 10, 0, 0, tzinfo=UTC)
+    feedback_at = datetime(2026, 4, 21, 10, 1, 30, tzinfo=UTC)
 
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_query_details.return_value = {
@@ -145,9 +140,7 @@ async def test_query_details_returns_full_occurrence_payload(
 
 
 @pytest.mark.asyncio
-async def test_query_details_handles_missing_answer_and_deleted_bot(
-    async_client, override_admin_auth
-):
+async def test_query_details_handles_missing_answer_and_deleted_bot(async_client, override_admin_auth):
     repo = AsyncMock(spec=AnalyticsRepository)
     repo.get_query_details.return_value = {
         "query_text": "안녕",
@@ -162,7 +155,7 @@ async def test_query_details_handles_missing_answer_and_deleted_bot(
                 "session_id": uuid.uuid4(),
                 "chatbot_id": None,
                 "chatbot_name": None,
-                "asked_at": datetime(2026, 4, 20, 9, 0, 0, tzinfo=timezone.utc),
+                "asked_at": datetime(2026, 4, 20, 9, 0, 0, tzinfo=UTC),
                 "rewritten_query": None,
                 "search_tier": 0,
                 "total_results": 0,

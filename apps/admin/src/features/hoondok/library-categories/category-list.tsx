@@ -1,15 +1,20 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsViewer } from "@/features/auth/hooks";
 import { isNotFound, loadErrorMessage } from "@/features/hoondok/api-errors";
-import { CategoryForm, LIBRARY_CATEGORIES_KEY } from "@/features/hoondok/library-categories/category-form";
+import {
+  CategoryForm,
+  LIBRARY_CATEGORIES_KEY,
+  librarySaveKey,
+} from "@/features/hoondok/library-categories/category-form";
 import {
   type LibraryCategoryAdminItem,
   libraryCategoriesAPI,
@@ -21,6 +26,7 @@ import {
 export function CategoryList() {
   const queryClient = useQueryClient();
   const viewer = useIsViewer();
+  const { requestLeave } = useLeaveGuard();
   // "new" = 새 분류 폼, 분류 id = 그 행을 고치는 중
   const [editing, setEditing] = useState<string | null>(null);
   // 폼을 닫은 뒤 포커스를 돌려줄 곳: "new" = '새 분류' 버튼, 분류 id = 그 행의 '고치기', "heading" = 목록 제목
@@ -64,6 +70,9 @@ export function CategoryList() {
       }
     },
   });
+
+  // 저장하는 동안에는 다른 분류로 넘어가지 않는다
+  const saving = useIsMutating({ mutationKey: librarySaveKey }) > 0;
 
   /** 폼을 닫고, 다시 그려진 뒤 연 버튼으로 포커스를 돌린다. 분류가 이미 지워졌으면 목록 제목으로. */
   function closeForm(gone?: boolean) {
@@ -110,7 +119,7 @@ export function CategoryList() {
           )}
         </h2>
         {!viewer && data && editing !== "new" && (
-          <Button ref={newButton} size="sm" onClick={() => setEditing("new")}>
+          <Button ref={newButton} size="sm" disabled={saving} onClick={() => requestLeave(() => setEditing("new"))}>
             <Plus aria-hidden />새 분류
           </Button>
         )}
@@ -189,8 +198,8 @@ export function CategoryList() {
                       }}
                       size="sm"
                       variant="ghost"
-                      disabled={busy}
-                      onClick={() => setEditing(cat.id)}
+                      disabled={busy || saving}
+                      onClick={() => requestLeave(() => setEditing(cat.id))}
                     >
                       고치기
                     </Button>

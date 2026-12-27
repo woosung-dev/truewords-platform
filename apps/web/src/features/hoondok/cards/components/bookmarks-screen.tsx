@@ -529,7 +529,6 @@ function GalleryPanel({ userId }: { userId: string }) {
         <MeditationCardSheet
           card={openCard}
           onClose={() => setOpenCard(null)}
-          onToast={share.setToast}
           onCollect={() => {
             setOpenCard(null);
             setCollect({ kind: "meditation", id: openCard.record_id, currentIds: openCard.collection_ids });

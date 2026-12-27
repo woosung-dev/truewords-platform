@@ -2,11 +2,11 @@
 
 - **작성일**: 2026-09-06
 - **상태**: **결정 확정 (2026-09-06 사용자 승인).** P3 ①·② 는 브랜치 `chore/biome-format-baseline` 에서 실행 완료, ④(ESLint 제거 · CI 전환)는 2026-12-02 `chore/biome-only-lint` 에서 실행(아래 실행 기록). ③(위반 수동 정리)은 남아 있다
-- **관련**: [툴체인 최신화 ADR](2026-09-06-toolchain-latest-decisions.md) · [모노레포 설계 ARCH-MONO-001](../architecture/2026-09-05-pwa-flutter-monorepo.md) · [웹 규칙](../../apps/web/AGENTS.md) · [관리자 규칙](../../apps/admin/AGENTS.md)
+- **관련**: [툴체인 최신화 ADR](2026-09-06-toolchain-latest-decisions.md) · [모노레포 설계 ARCH-MONO-001](../architecture/2026-09-05-pwa-monorepo.md) · [웹 규칙](../../apps/web/AGENTS.md) · [관리자 규칙](../../apps/admin/AGENTS.md)
 
 ## 배경
 
-사용자가 ESLint · Prettier 를 Biome 으로 전환할 계획을 밝혔다. 실측하니 이 레포에는 **Prettier 가 없고** ESLint 도 `eslint-config-next`(core-web-vitals + typescript) 만 쓴다. 따라서 전환의 실체는 "ESLint 교체" 가 아니라 **"ESLint 교체 + 포맷터 첫 도입"** 이다. `packages/eslint-config` 는 [ARCH-MONO-001](../architecture/2026-09-05-pwa-flutter-monorepo.md) 이 유지하기로 한 공유 패키지 3개 중 하나라 대체에는 결정이 필요하다.
+사용자가 ESLint · Prettier 를 Biome 으로 전환할 계획을 밝혔다. 실측하니 이 레포에는 **Prettier 가 없고** ESLint 도 `eslint-config-next`(core-web-vitals + typescript) 만 쓴다. 따라서 전환의 실체는 "ESLint 교체" 가 아니라 **"ESLint 교체 + 포맷터 첫 도입"** 이다. `packages/eslint-config` 는 [ARCH-MONO-001](../architecture/2026-09-05-pwa-monorepo.md) 이 유지하기로 한 공유 패키지 3개 중 하나라 대체에는 결정이 필요하다.
 
 ## 실측 (Biome 2.5.12, main `a633400` + 툴체인 스파이크, 2026-09-06)
 

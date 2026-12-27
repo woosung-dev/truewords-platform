@@ -214,63 +214,6 @@
   }
 
   /* ---------- 주일 접기 ---------- */
-  .wk-fold {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px 12px;
-    background: var(--card-paper);
-  }
-  /* 지난주 사진 카드(세로 썸네일 108px, 출처 줄 없음) 오른쪽에 지난주 별자리 — 별자리는 카드 높이만큼 선다 */
-  .wk-fold__row {
-    display: grid;
-    grid-template-columns: 108px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .wk-fold__card .pc__text {
-    font-size: 8.4cqw;
-  }
-  /* 긴 말씀은 cards.css 의 단계 비율(7 : 6.3 : 5.6 : 4.9)을 그대로 키워 카드가 늘어나지 않게 한다 */
-  .wk-fold__card.pc--q-m .pc__text {
-    font-size: 7.56cqw;
-  }
-  .wk-fold__card.pc--q-s .pc__text {
-    font-size: 6.72cqw;
-  }
-  .wk-fold__card.pc--q-xs .pc__text {
-    font-size: 5.88cqw;
-  }
-  .wk-fold__card .pc__foot {
-    display: none;
-  }
-  .wk-fold__h {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .wk-fold__k {
-    margin: 0;
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .wk-fold__d {
-    font-size: var(--fs-xs);
-    color: var(--ink-3);
-  }
-  .wk-fold__q {
-    margin: 0;
-    font-family: var(--font-word);
-    font-size: var(--fs-md);
-    font-weight: 600;
-    line-height: 1.6;
-  }
-  .wk-fold__s {
-    margin: 0;
-    font-size: var(--fs-xs);
-    color: var(--ink-3);
-  }
   .wk-fold__err {
     margin: 0;
     font-size: var(--fs-xs);
@@ -860,37 +803,6 @@
     }
     .gd-quote {
       -webkit-line-clamp: 4;
-    }
-  }
-
-  /* 넓은 화면 주일 접기(시안 s07pc): 머리줄 아래 왼쪽 300px 에 지난주 사진 카드·별자리, 오른쪽에 엮은 줄·꽂아 두기·보내기.
-     카드 안 요소가 날마다 있고 없어서(말씀·엮은 줄·첫 안내) 칸 줄을 맞물리지 않게 왼쪽을 띄워 쌓는다 */
-  @media (min-width: 1024px) {
-    .wk-fold {
-      display: flow-root;
-      padding: 18px 20px 16px;
-    }
-    .wk-fold > * {
-      margin: 10px 0 0 322px;
-    }
-    .wk-fold > .wk-fold__h {
-      margin: 0;
-    }
-    .wk-fold > .wk-fold__row {
-      float: left;
-      clear: left;
-      width: 300px;
-      grid-template-columns: 140px minmax(0, 1fr);
-      margin: 10px 0 0;
-    }
-    /* greeting.css 의 margin: 0 보다 앞서게 자식 선택자로 쓴다 */
-    .wk-fold > .wk-fold__send {
-      margin: 10px 0 0 322px;
-    }
-    .wk-fold > .wk-fold__keep {
-      display: flex;
-      width: fit-content;
-      padding: 0 28px;
     }
   }
 

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,6 +63,8 @@ export function SummaryExternal({ selected, onClear }: { selected: SummaryTocIte
     setChecked(null);
     setSaved(null);
   }
+  // 파일로 연 글(strict)은 다시 열면 되므로 세지 않는다
+  useLeaveGuard({ dirty: raw.trim() !== "" && !strict && saved === null, onDiscard: () => reset("", false) });
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);

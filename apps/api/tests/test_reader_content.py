@@ -5,8 +5,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlmodel import SQLModel
 
 from app.modules.hoondok.models import ContentRight
+from app.modules.hoondok.reading.journey_repository import JourneyRepository
+from app.modules.hoondok.reading.library_repository import LibraryRepository
 from app.modules.hoondok.reading.reading_content import ReaderContent
 from app.modules.hoondok.voice_skip import ranges
 
@@ -38,15 +43,13 @@ def reader(texts=None, total=22, patterns=None):
     client.scroll.side_effect = scroll
     client.retrieve.side_effect = lambda _collection, *, ids: [points[index] for index in ids if index in points]
     repo = SimpleNamespace(
-        list_rights=AsyncMock(
-            return_value=[
-                ContentRight(
-                    volume="v",
-                    work_title="원문",
-                    status="allowed",
-                    scope_full_text=True,
-                )
-            ]
+        right_for=AsyncMock(
+            return_value=ContentRight(
+                volume="v",
+                work_title="원문",
+                status="allowed",
+                scope_full_text=True,
+            )
         ),
         release=AsyncMock(),
     )
@@ -95,10 +98,39 @@ async def test_a_slow_pattern_reads_everything_instead_of_failing():
 @pytest.mark.asyncio
 async def test_rights_withdrawn_during_read_are_not_returned():
     content, repo = reader()
-    repo.list_rights.side_effect = [repo.list_rights.return_value, []]
+    withdrawn = ContentRight(volume="v", work_title="원문", status="withdrawn", scope_full_text=True)
+    repo.right_for.side_effect = [repo.right_for.return_value, withdrawn]
     with pytest.raises(HTTPException) as caught:
-        await content.words("v", 5, None)
+        await content.words("v", 8, None)
     assert caught.value.status_code == 404
+    assert repo.right_for.await_count == 2  # Qdrant 를 읽은 뒤의 두 번째 확인이 막는다
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("repository", [JourneyRepository, LibraryRepository])
+async def test_right_for_sees_withdrawal_from_another_session(tmp_path, repository):
+    """이미 읽은 행이 세션에 남아 있어도 다른 요청이 철회한 권리를 다시 읽는다."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/rights.db")
+    async with engine.begin() as conn:
+        await conn.run_sync(SQLModel.metadata.create_all, tables=[SQLModel.metadata.tables["content_rights"]])
+    async with (
+        AsyncSession(engine, expire_on_commit=False) as reading,
+        AsyncSession(engine, expire_on_commit=False) as admin,
+    ):
+        admin.add(ContentRight(volume="v", work_title="원문", status="allowed", scope_full_text=True))
+        await admin.commit()
+        repo = repository(reading)
+        before = await repo.right_for("v")  # 변수로 쥐어 세션에 남긴다
+        assert before is not None and before.allows_full_text
+        await reading.commit()
+
+        await admin.execute(update(ContentRight).values(status="withdrawn"))
+        await admin.commit()
+
+        after = await repo.right_for("v")
+        assert after is not None and not after.allows_full_text
+        assert await repo.right_for("other") is None
+    await engine.dispose()
 
 
 TOC = "| 차 례 |\n\n제1장 참부모란 143\n\n1절 참부모는 누구인가 143\n\n2절 참부모의 사명 150"

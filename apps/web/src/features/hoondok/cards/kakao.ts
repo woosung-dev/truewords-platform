@@ -15,10 +15,6 @@ export function kakaoJsKey(): string {
   return process.env.NEXT_PUBLIC_KAKAO_JS_KEY?.trim() ?? "";
 }
 
-export function isKakaoShareConfigured(): boolean {
-  return kakaoJsKey().length > 0;
-}
-
 /** 설명 두 줄 분량(60자). 줄바꿈은 공백으로 */
 function excerpt(text: string, limit = 60): string {
   const chars = Array.from(text.replace(/\s+/g, " ").trim());

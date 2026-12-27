@@ -16,8 +16,8 @@ import {
   NOTE_KEY,
   NOTE_MAX_LENGTH,
   parseAnswers,
+  parseNote,
   readAnswers,
-  readNote,
   writeAnswers,
 } from "@/features/hoondok/personal/storage";
 import { clearHoondokStorage } from "@/features/identity/clear-hoondok-storage";
@@ -267,7 +267,6 @@ describe("기기 저장", () => {
     });
     expect(() => writeAnswers({ interests: ["family"] })).not.toThrow();
     expect(readAnswers()).toEqual(EMPTY_ANSWERS);
-    expect(readNote()).toBeNull();
   });
 
   it("localStorage 접근 자체가 막혀도 빈 답", () => {
@@ -279,11 +278,8 @@ describe("기기 저장", () => {
   });
 
   it("예전 기기 한 줄은 읽을 때 100자로 자른다", () => {
-    localStorage.setItem(
-      NOTE_KEY,
-      JSON.stringify({ date: DAY, cardId: "c1", text: "가".repeat(NOTE_MAX_LENGTH + 20) }),
-    );
-    expect(readNote()?.text).toHaveLength(NOTE_MAX_LENGTH);
+    const raw = JSON.stringify({ date: DAY, cardId: "c1", text: "가".repeat(NOTE_MAX_LENGTH + 20) });
+    expect(parseNote(raw)?.text).toHaveLength(NOTE_MAX_LENGTH);
   });
 
   it("로그아웃 '이 기기 기록 지우기'가 답과 한 줄을 함께 지운다", () => {

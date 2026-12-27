@@ -11,9 +11,9 @@ from datetime import date
 
 from sqlalchemy.exc import IntegrityError
 
+from app.core.common.clock import today_kst, utcnow
 from app.core.errors import ConflictError, InvalidError, NotFoundError
 from app.modules.admin.service import AdminService
-from app.core.common.clock import today_kst, utcnow
 from app.modules.hoondok.cards.cards_repository import CardRepository
 from app.modules.hoondok.cards.cards_schemas import (
     CardAdminCreate,
@@ -58,9 +58,7 @@ def _public(card: WordCard, readable: set[str]) -> CardPublic:
 
 
 def _receipt_item(receipt: CardReceipt, card: WordCard, readable: set[str]) -> CardReceiptItem:
-    return CardReceiptItem(
-        card=_public(card, readable), received_on=receipt.received_on, shared_at=receipt.shared_at
-    )
+    return CardReceiptItem(card=_public(card, readable), received_on=receipt.received_on, shared_at=receipt.shared_at)
 
 
 class CardService:
@@ -111,9 +109,10 @@ class CardService:
 
     async def _upsert_receipt(self, user_id: uuid.UUID, card: WordCard, shared: bool) -> CardReceiptItem:
         """멱등 upsert. 동시 요청이 unique 에 걸리면 다시 읽어 같은 결과를 돌려준다."""
-        receipt = await self.repo.get_receipt(user_id, card.id)
+        card_id = card.id  # 롤백하면 세션의 객체가 만료된다 — 먼저 꺼내 둔다
+        receipt = await self.repo.get_receipt(user_id, card_id)
         if receipt is None:
-            receipt = CardReceipt(user_id=user_id, card_id=card.id, received_on=self.today_fn())
+            receipt = CardReceipt(user_id=user_id, card_id=card_id, received_on=self.today_fn())
         elif not shared or receipt.shared_at is not None:
             return _receipt_item(receipt, card, await self._readable(card))  # 바꿀 것이 없다
         if shared:
@@ -122,9 +121,9 @@ class CardService:
             saved = await self.repo.save_receipt(receipt)
         except IntegrityError:
             # 같은 사용자의 동시 요청이 먼저 만들었다 — 이제는 행이 있으므로 한 번 더 읽어 같은 결과로 맞춘다.
-            if await self.repo.get_receipt(user_id, card.id) is None:
+            if await self.repo.get_receipt(user_id, card_id) is None:
                 raise
-            return await self._upsert_receipt(user_id, card, shared)
+            return await self._upsert_receipt(user_id, await self._public_card(card_id), shared)
         return _receipt_item(saved, card, await self._readable(card))
 
     async def receive(self, user_id: uuid.UUID, card_id: uuid.UUID) -> CardReceiptItem:
@@ -206,7 +205,9 @@ class CardAdminService:
         )
         return created
 
-    async def update_with_audit(self, card_id: uuid.UUID, data: CardAdminUpdate, audit: AdminService, actor_id: uuid.UUID) -> CardAdminItem:
+    async def update_with_audit(
+        self, card_id: uuid.UUID, data: CardAdminUpdate, audit: AdminService, actor_id: uuid.UUID
+    ) -> CardAdminItem:
         updated = await self.update(card_id, data, commit=False)
         await audit.log_audit(
             admin_user_id=actor_id,

@@ -132,9 +132,5 @@ export function parseNote(raw: string): PersonalNote | null {
   }
 }
 
-export function readNote(): PersonalNote | null {
-  return parseNote(readRaw(NOTE_KEY));
-}
-
 /** useSyncExternalStore 용 구독 — 같은 탭 write 와 다른 탭 storage 이벤트. */
 export const subscribePersonal = subscribeStorageEvent(CHANGE_EVENT);

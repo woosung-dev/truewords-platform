@@ -1,3 +1,5 @@
+/* Tailwind 는 브라우저 기본 스타일 초기화(preflight)와 layout.tsx 의 바깥 틀에만 쓴다.
+   훈독 화면은 hoondok.css 와 _hoondok 폴더의 CSS 로 만들고 화면 읽기용 sr-only 말고는 Tailwind 유틸리티 클래스를 쓰지 않는다. */
 @import "tailwindcss" source(none);
 
 /* 이 앱의 src만 스캔해 다른 앱의 UI 변경과 분리한다. */

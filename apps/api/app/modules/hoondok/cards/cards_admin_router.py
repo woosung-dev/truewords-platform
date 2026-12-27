@@ -27,7 +27,6 @@ cards_admin_router = APIRouter(
 )
 
 
-
 @cards_admin_router.get("", response_model=CardAdminListResponse)
 async def list_cards(
     status_filter: CardStatus | None = Query(default=None, alias="status"),

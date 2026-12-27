@@ -86,18 +86,11 @@ class DataSourceQdrantService:
         없이 수백 ms로 응답. 66k 포인트 기준 0.5초 이내.
 
         호출 구성 (전체 N ≈ 1 + |category_keys|):
-          1) source 전체 카운트 1회
-          2) 각 category 별 volume facet (source 필터) — 병렬 gather
+          - source 전체 카운트 1회
+          - 각 category 별 volume facet (source 필터)
+        서로 독립이라 모두 함께 기다린다.
         """
-        # 1) 카테고리별 chunk count
-        source_facet = await self.client.facet(
-            self.collection_name,
-            key="source",
-            limit=_FACET_LIMIT,
-        )
-        counts: dict[str, int] = {str(hit.value): int(hit.count) for hit in source_facet}
 
-        # 2) 요청된 카테고리마다 volume 목록을 병렬로 조회
         async def _volumes_for_source(src: str) -> tuple[str, list[str]]:
             hits = await self.client.facet(
                 self.collection_name,
@@ -107,8 +100,12 @@ class DataSourceQdrantService:
             )
             return src, sorted(str(h.value) for h in hits if h.value)
 
-        results = await asyncio.gather(*(_volumes_for_source(k) for k in category_keys))
-        volumes_map: dict[str, list[str]] = dict(results)
+        source_facet, volume_pairs = await asyncio.gather(
+            self.client.facet(self.collection_name, key="source", limit=_FACET_LIMIT),
+            asyncio.gather(*(_volumes_for_source(k) for k in category_keys)),
+        )
+        counts: dict[str, int] = {str(hit.value): int(hit.count) for hit in source_facet}
+        volumes_map: dict[str, list[str]] = dict(volume_pairs)
 
         return [
             CategoryDocumentStats(

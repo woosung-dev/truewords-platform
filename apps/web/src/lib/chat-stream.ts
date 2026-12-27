@@ -3,7 +3,6 @@ import { parseSSEStream } from "./sse";
 
 type Callbacks = {
   onChunk?: (text: string) => void;
-  onSources?: (data: ChatSourcesEvent) => void;
   onDone?: (data: ChatDoneEvent) => void;
 };
 
@@ -75,7 +74,6 @@ export async function consumeChatStream(body: ReadableStream<Uint8Array>, callba
       } else if (event.event === "sources") {
         if (!sources(value)) throw invalid();
         received.sources = value;
-        callbacks.onSources?.(value);
       } else {
         if (!object(value) || typeof value.disclaimer !== "string" || !received.sources) throw invalid();
         received.done = { disclaimer: value.disclaimer };

@@ -158,6 +158,47 @@ describe("책마다 읽을 글자 정하기", () => {
     await waitFor(() => expect(voiceSkipAPI.book).toHaveBeenLastCalledWith("기도.pdf"));
     expect(voiceSkipAPI.saveBook).not.toHaveBeenCalled();
   });
+
+  it("띠의 [저장]은 저장한 뒤 가려던 권으로 가고, 닫으려던 것이면 창을 닫는다", async () => {
+    vi.mocked(voiceSkipAPI.saveBook).mockImplementation(async (data) => ({ ...overview.books[0], ...data }));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "2020 기념문집 낭독 제외 항목 설정" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await within(dialog).findByRole("switch", { name: "출처 읽기" }));
+    await pickOption(within(dialog).getByRole("combobox", { name: "권" }), "기도.pdf");
+    expect(await within(dialog).findByText("저장하지 않은 내용이 있습니다.")).toBeInTheDocument();
+    // 묻는 중에 Esc 를 눌러도 가려던 권은 그대로다.
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    await waitFor(() => expect(voiceSkipAPI.book).toHaveBeenLastCalledWith("기도.pdf"));
+    expect(voiceSkipAPI.saveBook).toHaveBeenLastCalledWith({ volume: "뜻길.pdf", skip_item_ids: [] });
+
+    fireEvent.click(await within(dialog).findByRole("switch", { name: "출처 읽기" }));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "저장" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(voiceSkipAPI.saveBook).toHaveBeenLastCalledWith({ volume: "기도.pdf", skip_item_ids: ["source"] });
+  });
+
+  it("스위치를 처음대로 되돌리면 묻던 것도 걷고, 저장에 실패하면 고른 것이 남는다", async () => {
+    vi.mocked(voiceSkipAPI.saveBook).mockRejectedValue(new Error("실패"));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "2020 기념문집 낭독 제외 항목 설정" }));
+    const dialog = await screen.findByRole("dialog");
+    const toggle = await within(dialog).findByRole("switch", { name: "출처 읽기" });
+    fireEvent.click(toggle);
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    expect(within(dialog).getByText("저장하지 않은 내용이 있습니다.")).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(within(dialog).queryByText("저장하지 않은 내용이 있습니다.")).toBeNull();
+
+    fireEvent.click(toggle);
+    fireEvent.click(within(dialog).getByRole("button", { name: "취소" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("저장하지 못했습니다.");
+    expect(within(dialog).queryByText("저장하지 않은 내용이 있습니다.")).toBeNull();
+    expect(toggle).toBeChecked();
+  });
 });
 
 describe("항목과 정규식 고치기", () => {
@@ -209,6 +250,51 @@ describe("항목과 정규식 고치기", () => {
     expect(within(dialog).getByText("같은 이름의 항목이 있습니다.")).toBeInTheDocument();
     expect(await within(dialog).findByText(/정규식이 올바르지 않습니다/)).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "저장" })).toBeDisabled();
+    // 닫으려 하면 묻는다. 띠의 [저장]도 꺼져 있고 그 이유가 띠와 함께 보인다.
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(await within(dialog).findByText("저장하지 않은 내용이 있습니다.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "저장" })).toBeDisabled();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("정규식을 다시 확인해 주세요.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장하지 않기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(voiceSkipAPI.createItem).not.toHaveBeenCalled();
+  });
+
+  it("띠의 [저장]이 실패하면 창에 남아 오류를 보여 준다", async () => {
+    vi.mocked(voiceSkipAPI.updateItem).mockRejectedValue(new Error("실패"));
+    await openItems();
+    fireEvent.click(screen.getByRole("button", { name: "한자 고치기" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("이름"), { target: { value: "한자 표기" } });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "저장" })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    expect(await within(dialog).findByText(/저장하지 못했습니다/)).toBeInTheDocument();
+    expect(voiceSkipAPI.updateItem).toHaveBeenCalledWith("mine", { name: "한자 표기", patterns: ["漢"] });
+    expect(within(dialog).queryByText("저장하지 않은 내용이 있습니다.")).toBeNull();
+    expect(within(dialog).getByLabelText("이름")).toHaveValue("한자 표기");
+  });
+
+  it("항목을 추가하면 다시 세기를 기다리지 않고 창을 닫는다", async () => {
+    const added = { id: "new", name: "쪽 번호", patterns: ["\\d+쪽"], is_builtin: false };
+    vi.mocked(voiceSkipAPI.createItem).mockImplementation(async () => {
+      vi.mocked(voiceSkipAPI.overview).mockResolvedValue({ ...overview, items: [...overview.items, added] });
+      vi.mocked(voiceSkipAPI.counts).mockReturnValue(new Promise(() => {}));
+      return added;
+    });
+    await openItems();
+    fireEvent.click(screen.getByRole("button", { name: "항목 추가" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("이름"), { target: { value: added.name } });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "정규식 1" }), {
+      target: { value: added.patterns[0] },
+    });
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "저장" })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole("button", { name: "저장" }));
+    // 새 목록이 와도 방금 추가한 항목을 겹치는 이름으로 알리지 않는다.
+    expect(await screen.findByRole("button", { name: "쪽 번호 고치기", hidden: true })).toBeInTheDocument();
+    expect(screen.queryByText("같은 이름의 항목이 있습니다.")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("추가한 항목만 지울 수 있고 두 번 눌러야 지워진다", async () => {

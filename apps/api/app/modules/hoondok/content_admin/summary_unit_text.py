@@ -88,14 +88,14 @@ def _subheading_text(line: str) -> str:
     return _ROMAN_GLUED.sub(r"\1 ", _SUB_TAIL_NUMBER.sub("", line))
 
 
-def _add_subheading(result: list["UnitParagraph"], line: str) -> None:
+def _add_subheading(result: list[UnitParagraph], line: str) -> None:
     text = _subheading_text(line)
     last = result[-1] if result else None
     if text and not (last and last.number is None and last.text == text):
         result.append(UnitParagraph(None, text))
 
 
-def missing_numbers(paragraphs: list["UnitParagraph"]) -> list[int]:
+def missing_numbers(paragraphs: list[UnitParagraph]) -> list[int]:
     """1부터 마지막 번호 사이에 원문에 없는 말씀 번호(원문 조판에서 빠진 번호)."""
     present = {p.number for p in paragraphs if p.number is not None}
     return [n for n in range(1, max(present, default=0) + 1) if n not in present]

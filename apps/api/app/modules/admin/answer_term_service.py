@@ -6,10 +6,10 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.common.clock import utcnow
 from app.core.errors import ConflictError, NotFoundError
-from app.modules.admin.service import AdminService
 from app.modules.admin.answer_term_models import AnswerTermRule
 from app.modules.admin.answer_term_repository import AnswerTermRuleRepository
 from app.modules.admin.answer_term_schemas import AnswerTermRuleWrite
+from app.modules.admin.service import AdminService
 from app.modules.safety.term_substitution import TermRule
 
 _TABLE = "answer_term_rules"

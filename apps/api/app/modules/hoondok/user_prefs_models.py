@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, UniqueConstraint, Column, ForeignKey, Uuid
+from sqlalchemy import JSON, CheckConstraint, Column, ForeignKey, UniqueConstraint, Uuid
 from sqlmodel import Field, SQLModel
 
 from app.core.common.clock import utcnow
@@ -19,9 +19,7 @@ class UserPrefsRow(SQLModel, table=True):
 
     __tablename__ = "hoondok_user_prefs"  # pyright: ignore[reportAssignmentType]
 
-    user_id: uuid.UUID = Field(
-        sa_column=Column(Uuid, ForeignKey("users.id"), primary_key=True)
-    )
+    user_id: uuid.UUID = Field(sa_column=Column(Uuid, ForeignKey("users.id"), primary_key=True))
     # {"favorites": {...}, "card_looks": {카드 id: 모양}, "highlight_color": 1~3} — 읽을 때 다시 검증한다
     prefs: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
     created_at: datetime = Field(default_factory=utcnow)

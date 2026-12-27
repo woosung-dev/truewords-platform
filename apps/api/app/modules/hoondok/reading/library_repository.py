@@ -37,6 +37,13 @@ class LibraryRepository:
         )
         return list(result.scalars().all())
 
+    async def right_for(self, volume: str) -> ContentRight | None:
+        """한 권의 권리. 기다리는 동안 철회된 권리를 보도록 세션에 남은 행도 다시 읽는다."""
+        result = await self.session.execute(
+            select(ContentRight).where(col(ContentRight.volume) == volume).execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
     async def series_summary(self) -> list[tuple[str, int, int, int, int, int | None]]:
         """시리즈별 (key, registered, allowed, pending, withdrawn, chunk_count 합) — 1 쿼리.
 
@@ -129,12 +136,6 @@ class LibraryRepository:
             .group_by(VolumeSection.volume)
         )
         return {str(volume): int(count) for volume, count in result.all()}
-
-    async def get_section_by_position(self, volume: str, position: int) -> VolumeSection | None:
-        result = await self.session.execute(
-            select(VolumeSection).where(VolumeSection.volume == volume, VolumeSection.position == position)
-        )
-        return result.scalar_one_or_none()
 
     async def get_section_at(self, volume: str, chunk_index: int) -> VolumeSection | None:
         """해당 청크를 품는 구간. 편·장·절이 겹치면 가장 깊은(좁은) 단계를 고른다."""

@@ -20,7 +20,7 @@ PR은 GitHub Actions에서 검증하고, main 의 CI 가 성공하면 `release.y
 
 | 범위 | 명령·원칙 |
 |---|---|
-| API | `cd apps/api` → `uv sync --frozen`(dev 그룹만, `eval` 그룹은 평가 스크립트 전용) → `uv run --frozen ruff check .` → `node tooling/checks/python-changed.mjs`(바뀐 파일만 ruff format·import 정렬, 비교 기준은 PR=base sha, main push=직전 커밋이라 checkout `fetch-depth: 0`) → `uv run --frozen basedpyright -p pyproject.toml` → `GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest` |
+| API | `cd apps/api` → `uv sync --frozen`(dev 그룹만, `eval` 그룹은 평가 스크립트 전용) → `uv run --frozen ruff check .`(import 정렬 포함) → `uv run --frozen ruff format --check .` → `uv run --frozen basedpyright -p pyproject.toml` → `GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest` |
 | JS/TS | 루트 `pnpm install --frozen-lockfile`; 앱·패키지별 test/typecheck/build |
 | 계약 | `pnpm contracts:generate` 후 생성 산출물 diff·`pnpm contracts:check`. 전제: 사전 `uv sync`, **Docker 데몬**(oasdiff 컨테이너), 기준 커밋을 포함한 git 이력. 비교 기준은 PR=base 브랜치 tip, main push=직전 커밋, 로컬·수동 실행=`merge-base HEAD origin/main` |
 | 저장소 | `pnpm lint`(`biome ci .`, warning 은 통과), `pnpm docs:check`, `pnpm boundaries:check`, `pnpm hoondok:check`, `pnpm ignores:check`(검사 끄기 주석 파일별 개수 래칫), `pnpm tooling:test`, `bash -n infra/oracle-vm/*.sh` |
@@ -44,7 +44,7 @@ FastAPI 라우트·Pydantic 모델이 원본이다. `contracts/openapi.json`과 
 
 SSE는 별도 fixture·이벤트 모델·증분 수신 테스트로 검증한다. OpenAPI 생성 성공만으로 chunk 경계·UTF-8·취소·done 처리까지 완료됐다고 주장하지 않는다.
 
-Turbo는 의존 작업·입출력을 명시해야 한다. 생성 결과와 공통 lockfile·도구 설정이 소비자 캐시 입력에 포함되어야 하며, 배포·서명·외부 상태 의존 작업은 캐시된 성공으로 대체하지 않는다. 웹 실행에 API/Flutter 도구 설치를 필수로 묶지 않는다.
+Turbo는 의존 작업·입출력을 명시해야 한다. 생성 결과와 공통 lockfile·도구 설정이 소비자 캐시 입력에 포함되어야 하며, 배포·서명·외부 상태 의존 작업은 캐시된 성공으로 대체하지 않는다. 웹 실행에 API 도구 설치를 필수로 묶지 않는다.
 
 ## 독립 이미지와 배포
 

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,9 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
-from unittest.mock import MagicMock
 
-from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.core.common.clock import today_kst
 from app.main import app
 from app.modules.admin.auth import create_access_token
@@ -23,6 +22,7 @@ from app.modules.hoondok.practice.repository import DailyReadingRepository, Miss
 from app.modules.hoondok.practice.schemas import TodayFlags
 from app.modules.hoondok.practice.service import MissionService
 from app.modules.hoondok.practice.streak import best_streak, compute_summary, current_streak, week_of
+from app.modules.hoondok.rule_cutover_models import RuleCutoverRow  # noqa: F401 — 별 조건이 읽는 표를 metadata 에 올린다
 from app.modules.identity.dependencies import COOKIE_NAME, get_identity_repository
 from app.modules.identity.models import User
 from app.modules.identity.service import IdentityService
@@ -118,12 +118,16 @@ def test_compute_summary_shape():
 
 @pytest.fixture
 async def repo():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
-            SQLModel.metadata.create_all, tables=[User.__table__, MissionLog.__table__, DailyReading.__table__, SQLModel.metadata.tables["hoondok_rule_cutovers"]]
+            SQLModel.metadata.create_all,
+            tables=[
+                User.__table__,
+                MissionLog.__table__,
+                DailyReading.__table__,
+                SQLModel.metadata.tables["hoondok_rule_cutovers"],
+            ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
     try:
@@ -240,9 +244,8 @@ async def test_summary_reads_schedule_once_for_streak_span():
     summary = await MissionService(_Logs([]), readings, today_fn=lambda: TODAY).summary(uuid.uuid4())  # type: ignore[arg-type]
     assert summary.streak_days == 0 and readings.calls == []
 
-    summary = await MissionService(
-        _Logs([_day(-30), _day(-2)]), readings, today_fn=lambda: TODAY  # type: ignore[arg-type]
-    ).summary(uuid.uuid4())
+    logs = _Logs([_day(-30), _day(-2)])
+    summary = await MissionService(logs, readings, today_fn=lambda: TODAY).summary(uuid.uuid4())  # type: ignore[arg-type]
     assert readings.calls == [(_day(-30), TODAY)]
     assert (summary.streak_days, summary.best_streak_days) == (2, 2)  # 사이 날이 모두 편성 없음
 
@@ -276,9 +279,9 @@ async def test_summary_today_follows_kst_boundary(repo: MissionLogRepository):
         return MissionService(repo, readings_repo, today_fn=lambda: today_kst(moment))
 
     # KST 9/29 04:59 — 아직 9/28 몫. 오늘(9/28)은 아직 안 읽었을 뿐이라 어제(9/27)부터 센다
-    assert (await at(datetime(2026, 9, 28, 19, 59, tzinfo=timezone.utc)).summary(user_id)).streak_days == 1
+    assert (await at(datetime(2026, 9, 28, 19, 59, tzinfo=UTC)).summary(user_id)).streak_days == 1
     # KST 9/29 05:00 — 오늘은 편성 없음, 어제(9/28)는 편성 있음·미완료 → 끊긴다
-    assert (await at(datetime(2026, 9, 28, 20, 0, tzinfo=timezone.utc)).summary(user_id)).streak_days == 0
+    assert (await at(datetime(2026, 9, 28, 20, 0, tzinfo=UTC)).summary(user_id)).streak_days == 0
 
 
 # --- router --------------------------------------------------------------
@@ -305,7 +308,9 @@ class _Logs:
         return log
 
     async def list_star_dates(self, user_id):
-        return sorted({d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")})  # 전환일 행 없음 = 옛 기준
+        return sorted(
+            {d for u, d, k in self.rows if u == user_id and k in ("read", "study", "meditate")}
+        )  # 전환일 행 없음 = 옛 기준
 
     async def kinds_on(self, user_id, mission_date):
         return {k for u, d, k in self.rows if u == user_id and d == mission_date}

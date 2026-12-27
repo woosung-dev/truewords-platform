@@ -36,6 +36,7 @@ def uses_docx_lines(volume: str) -> bool:
     """이 권의 원문을 docx 줄 단위로 표시하는가 — 참부모경·창조원리 docx 만."""
     return volume.lower().endswith(".docx") and classify_book_series(Path(volume)) in _DOCX_LINE_SERIES
 
+
 # "말씀선집   001권.pdf" · "말씀선집 56권" 처럼 공백·확장자가 섞여 있어 숫자+권 만 집는다.
 _VOLUME_NUMBER = re.compile(r"(\d{1,3})\s*권")
 _LABEL_NUMBER = re.compile(r"(\d+)")

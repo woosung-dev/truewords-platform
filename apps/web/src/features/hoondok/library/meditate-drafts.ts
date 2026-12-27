@@ -1,3 +1,4 @@
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { safeSessionStorage } from "@/lib/safe-storage";
 import { ANSWER_DRAFTS_KEY } from "../meditate/guest-draft";
@@ -11,14 +12,18 @@ import { MEDITATE_MAX } from "../note/use-meditate-notes";
 export type MeditateDrafts = Readonly<Record<string, string>>;
 const EMPTY: MeditateDrafts = {};
 
-function readStashed(): MeditateDrafts {
+function readStashed(pathname: string): MeditateDrafts {
   try {
     const raw = safeSessionStorage()?.getItem(ANSWER_DRAFTS_KEY);
     if (!raw) return EMPTY;
     const data: unknown = JSON.parse(raw);
-    if (typeof data !== "object" || data === null || Array.isArray(data)) return EMPTY;
+    if (typeof data !== "object" || data === null) return EMPTY;
+    const stashed = data as Record<string, unknown>;
+    // 다른 화면에서 맡긴 글은 버린다 — 여기에는 보일 답 칸이 없는데 떠날 때 묻게 된다
+    if (stashed.path !== pathname) return EMPTY;
+    if (typeof stashed.drafts !== "object" || stashed.drafts === null) return EMPTY;
     const drafts: Record<string, string> = {};
-    for (const [key, value] of Object.entries(data)) {
+    for (const [key, value] of Object.entries(stashed.drafts)) {
       if (typeof value === "string") drafts[key] = value.slice(0, MEDITATE_MAX);
     }
     return drafts;
@@ -27,12 +32,12 @@ function readStashed(): MeditateDrafts {
   }
 }
 
-/** 로그인하러 떠나기 직전 — 적던 글을 이 탭에 맡긴다 */
+/** 로그인하러 떠나기 직전 — 적던 글을 이 탭에 맡긴다. 돌아올 화면의 경로를 함께 적는다 */
 export function stashMeditateDrafts(drafts: MeditateDrafts): void {
   try {
     const store = safeSessionStorage();
     if (Object.keys(drafts).length === 0) store?.removeItem(ANSWER_DRAFTS_KEY);
-    else store?.setItem(ANSWER_DRAFTS_KEY, JSON.stringify(drafts));
+    else store?.setItem(ANSWER_DRAFTS_KEY, JSON.stringify({ path: window.location.pathname, drafts }));
   } catch {
     // 용량·차단 — 돌아와도 글은 없지만 로그인은 이어진다
   }
@@ -41,7 +46,11 @@ export function stashMeditateDrafts(drafts: MeditateDrafts): void {
 /** 적는 중인 묵상 답. 맡겨 둔 글이 있으면 처음 값으로 쓰고 저장소에서 지운다(새로고침이 저장한 글을 덮지 않게) */
 export function useMeditateDrafts() {
   // 서버 렌더에는 저장소가 없어 빈 값이다. 답 칸은 요약을 받은 뒤 브라우저에서만 그려진다.
-  const [drafts, setDrafts] = useState<MeditateDrafts>(readStashed);
+  // 로그인하고 돌아온 첫 그림에서는 window.location 이 아직 앞 화면이라 라우터가 아는 경로로 견준다.
+  const pathname = usePathname();
+  const [drafts, setDrafts] = useState<MeditateDrafts>(() => readStashed(pathname));
+  // 글마다 적을 때 저장돼 있던 답. 되읽은 글은 비로그인 때 적은 것이라 없다
+  const [savedTexts, setSavedTexts] = useState<MeditateDrafts>(EMPTY);
   useEffect(() => {
     try {
       safeSessionStorage()?.removeItem(ANSWER_DRAFTS_KEY);
@@ -49,12 +58,19 @@ export function useMeditateDrafts() {
       // 차단 — 탭을 닫으면 사라진다
     }
   }, []);
-  const onDraft = (key: string, text: string | null) =>
+  /** 글과 지금 저장된 답(saved)을 함께 준다. text 가 null 이면 저장한 글을 치우고, 저장을 기다리는 사이 더 적은 글은 남긴다 */
+  const onDraft = (key: string, text: string | null, saved = "") => {
     setDrafts((prev) => {
       const next = { ...prev };
-      if (text === null) delete next[key];
-      else next[key] = text;
+      if (text !== null) next[key] = text;
+      else if (next[key]?.trim() === saved) delete next[key];
       return next;
     });
-  return { drafts, onDraft };
+    setSavedTexts((prev) => ({ ...prev, [key]: saved }));
+  };
+  // 답 칸의 저장 버튼(MeditateWrite)과 같은 식이다 — 끝에 띄어쓰기만 더한 것은 바꾼 것이 아니다
+  const isDirty = Object.entries(drafts).some(([key, text]) => text.trim() !== (savedTexts[key] ?? ""));
+  /** 적던 글을 모두 버린다(지우고 나가기) */
+  const clear = () => setDrafts(EMPTY);
+  return { drafts, onDraft, isDirty, clear };
 }

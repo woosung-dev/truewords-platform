@@ -1,7 +1,7 @@
 """오늘의 책갈피 (PLAN-HD-012, API-HD-047~052) — 회전 규칙·공개 범위·멱등 받기/건넴·책장·admin."""
 
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,7 +26,7 @@ from app.modules.identity.service import IdentityService
 
 XHR = {"X-Requested-With": "XMLHttpRequest"}
 TODAY = date(2026, 9, 28)
-BASE = datetime(2026, 9, 1, tzinfo=timezone.utc)
+BASE = datetime(2026, 9, 1, tzinfo=UTC)
 
 
 def make_card(n: int, *, status: str = "active", pinned_on: date | None = None, work_title: str = "천성경") -> WordCard:
@@ -90,14 +90,10 @@ def test_pick_same_created_at_falls_back_to_id():
 
 @pytest.fixture
 async def ctx():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    tables = (User, WordCard, CardReceipt, AdminAuditLog, ContentRight, CardCollection, CardCollectionItem)
     async with engine.begin() as conn:
-        await conn.run_sync(
-            SQLModel.metadata.create_all,
-            tables=[User.__table__, WordCard.__table__, CardReceipt.__table__, AdminAuditLog.__table__, ContentRight.__table__, CardCollection.__table__, CardCollectionItem.__table__],  # pyright: ignore[reportAttributeAccessIssue]
-        )
+        await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
     repo = CardRepository(session)
     users = UserRepository(session)
@@ -238,6 +234,31 @@ async def test_shared_creates_receipt_and_keeps_first_time(ctx: TestClient):
     assert after["shared_at"] == first["shared_at"]
     rows = (await ctx.session.execute(select(CardReceipt))).scalars().all()  # type: ignore[attr-defined]
     assert len(rows) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["receive", "shared"])
+async def test_concurrent_first_receipt_returns_same_card(ctx: TestClient, monkeypatch, action: str):
+    """동시 요청이 같은 행을 먼저 만들어 unique 에 걸려도(롤백) 200 이고 행은 하나다."""
+    await add(ctx, make_card(1))
+    await login(ctx)
+    save_receipt = CardRepository.save_receipt
+    raced = False
+
+    async def racing(self: CardRepository, receipt: CardReceipt) -> CardReceipt:
+        nonlocal raced
+        if not raced:
+            raced = True
+            self.session.add(CardReceipt(user_id=receipt.user_id, card_id=receipt.card_id, received_on=TODAY))
+            await self.session.commit()
+        return await save_receipt(self, receipt)
+
+    monkeypatch.setattr(CardRepository, "save_receipt", racing)
+    res = ctx.post(f"/hoondok/me/cards/{uuid.UUID(int=1)}/{action}", headers=XHR)
+    assert raced and res.status_code == 200
+    assert res.json()["card"]["id"] == str(uuid.UUID(int=1))
+    assert (res.json()["shared_at"] is not None) is (action == "shared")
+    assert ctx.get("/hoondok/me/cards").json()["items"] == [{**res.json(), "collection_ids": []}]
 
 
 @pytest.mark.asyncio

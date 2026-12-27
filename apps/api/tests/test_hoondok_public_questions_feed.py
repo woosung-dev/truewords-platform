@@ -2,7 +2,7 @@
 
 import asyncio
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from functools import partial
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -22,7 +22,7 @@ def cand(qid: str, *, hot: float = 0, age_days: int = 30, total: int = 0, intere
     on = TODAY - timedelta(days=age_days)
     return FeedCandidate(
         id=qid,
-        published_at=datetime(on.year, on.month, on.day, tzinfo=timezone.utc),
+        published_at=datetime(on.year, on.month, on.day, tzinfo=UTC),
         hot=hot,
         total=total,
         interest=interest,

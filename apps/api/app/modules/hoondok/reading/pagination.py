@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import bisect
 import math
-from dataclasses import dataclass
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Protocol
 
 # 한 구간의 최대 청크 수. 운영 청크 하나가 평균 670자라 3개면 2,000자, 5분 남짓이다.
@@ -69,8 +69,7 @@ def build_pages(total: int, sections: Sequence[SectionLike] = ()) -> list[Page]:
     if not sections:
         # 목차가 없는 권은 칸이 하나뿐이라 "칸 안 몇 번째" 가 뜻이 없다 — 앞에서부터 자른다
         return [
-            Page(start, min(start + PAGE_MAX_CHUNKS, total) - 1, 1, 1)
-            for start in range(0, total, PAGE_MAX_CHUNKS)
+            Page(start, min(start + PAGE_MAX_CHUNKS, total) - 1, 1, 1) for start in range(0, total, PAGE_MAX_CHUNKS)
         ]
     edges = sorted(cuts)
     pages: list[Page] = []

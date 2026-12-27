@@ -10,13 +10,13 @@ import { Button } from "@/components/ui/button";
 import { DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UnsavedFooter, useUnsavedClose } from "@/components/unsaved-footer";
 import { cn } from "@/lib/utils";
 import { saveErrorMessage } from "../api";
 import { voiceSkipAPI, voiceSkipKey, voiceSkipOverviewKey } from "./api";
 import { PreviewBooks } from "./preview-books";
 import { oneLine, places, SkipText } from "./skip-text";
 import { changeSummary, wideWarning } from "./summary";
-import { UnsavedFooter } from "./unsaved-footer";
 
 const TYPING_MS = 500;
 const MAX_PATTERNS = 20;
@@ -42,7 +42,6 @@ export default function ItemDialog({ item, onClose }: Props) {
   const nextId = useRef(item?.patterns.length ?? 1);
   const [fields, setFields] = useState(() => (item?.patterns ?? [""]).map((text, id) => ({ id, text })));
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [leaving, setLeaving] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
   const changes = useRef<HTMLElement>(null);
 
@@ -79,8 +78,9 @@ export default function ItemDialog({ item, onClose }: Props) {
       const data = { name: trimmed, patterns };
       return item ? voiceSkipAPI.updateItem(item.id, data) : voiceSkipAPI.createItem(data);
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: voiceSkipKey });
+    onSuccess: () => {
+      // 기다리면 새 목록에 든 방금 추가한 항목이 겹치는 이름으로 잡힌다.
+      void queryClient.invalidateQueries({ queryKey: voiceSkipKey });
       toast.success(
         !item
           ? `${trimmed}: 항목을 추가했습니다. 아직은 모든 책에서 읽습니다.`
@@ -93,9 +93,9 @@ export default function ItemDialog({ item, onClose }: Props) {
   });
   const remove = useMutation({
     mutationFn: () => voiceSkipAPI.removeItem(item?.id ?? ""),
-    onSuccess: async () => {
+    onSuccess: () => {
       // 지운 항목의 미리보기는 다시 부르지 않는다 — 없는 항목을 물으면 404 다.
-      await queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: voiceSkipKey,
         predicate: ({ queryKey }) => !queryKey.includes(item?.id),
       });
@@ -104,12 +104,7 @@ export default function ItemDialog({ item, onClose }: Props) {
     },
   });
   const pending = save.isPending || remove.isPending;
-
-  function requestClose() {
-    if (pending) return;
-    if (dirty) setLeaving(true);
-    else onClose();
-  }
+  const { asking, requestClose, keep } = useUnsavedClose({ dirty, busy: pending, onClose });
   const status =
     trimmed === ""
       ? "이름을 적어 주세요."
@@ -287,39 +282,42 @@ export default function ItemDialog({ item, onClose }: Props) {
                 : "지우지 못했습니다. 잠시 후 다시 시도해 주세요."}
             </p>
           )}
-          {leaving ? (
-            <UnsavedFooter onKeep={() => setLeaving(false)} onDiscard={onClose} />
-          ) : (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <div role="status" className="min-w-0 grow text-sm max-sm:basis-full sm:basis-60">
-                {warning && <p className="font-semibold">{warning}</p>}
-                <p>{status}</p>
-              </div>
-              {preview.isError && (
-                <Button type="button" variant="ghost" onClick={() => preview.refetch()}>
-                  다시 찾기
-                </Button>
-              )}
-              {counted && changedBooks.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    changes.current?.scrollIntoView({ block: "start" });
-                    changes.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  문장 보기
-                </Button>
-              )}
-              <Button type="button" variant="outline" disabled={pending} onClick={requestClose}>
-                취소
-              </Button>
-              <Button type="button" disabled={!ready || pending} onClick={() => save.mutate()}>
-                {save.isPending ? "저장 중…" : "저장"}
-              </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* 띠의 [저장]이 꺼진 이유도 여기서 알린다. 띠는 한 줄을 다 써서 이 글 아래로 내려간다. */}
+            <div role="status" className="min-w-0 grow text-sm max-sm:basis-full sm:basis-60">
+              {warning && <p className="font-semibold">{warning}</p>}
+              <p>{status}</p>
             </div>
-          )}
+            {preview.isError && (
+              <Button type="button" variant="ghost" onClick={() => preview.refetch()}>
+                다시 찾기
+              </Button>
+            )}
+            {asking ? (
+              <UnsavedFooter onKeep={keep} onDiscard={onClose} onSave={() => save.mutate()} canSave={ready} />
+            ) : (
+              <>
+                {counted && changedBooks.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      changes.current?.scrollIntoView({ block: "start" });
+                      changes.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    문장 보기
+                  </Button>
+                )}
+                <Button type="button" variant="outline" disabled={pending} onClick={requestClose}>
+                  취소
+                </Button>
+                <Button type="button" disabled={!ready || pending} onClick={() => save.mutate()}>
+                  {save.isPending ? "저장 중…" : "저장"}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog.Root>

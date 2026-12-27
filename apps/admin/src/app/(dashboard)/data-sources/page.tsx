@@ -7,6 +7,7 @@ import { ChevronDown, Clock, FileText, Loader2, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin-page-header";
+import { useLeaveGuard } from "@/components/leave-guard";
 import { Metric, MetricStrip } from "@/components/metric-strip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { Badge } from "@/components/ui/badge";
@@ -69,6 +70,8 @@ export default function DataSourcesPage() {
       timers.clear();
     };
   }, []);
+  // 일괄 업로드가 도는 중인가(사전 검사 포함). 한 파일씩 올려서 나머지는 그동안에도 대기 상태다.
+  const [bulkRunning, setBulkRunning] = useState(false);
   const [resumeTarget, setResumeTarget] = useState<ResumeTarget | null>(null);
   const optionsRef = useRef<HTMLDetailsElement>(null);
   // ADR-30 follow-up: 일괄 업로드 시 이미 적재된 파일은 건너뛰는 skip 모드 토글.
@@ -294,6 +297,7 @@ export default function DataSourcesPage() {
     let failed = 0;
     let other = 0;
     let stopped = 0;
+    setBulkRunning(true);
     for (const [i, pf] of files.entries()) {
       const res = await performUpload(pf, policy, { silent: true });
       if (res === KEY_STOP) {
@@ -309,6 +313,7 @@ export default function DataSourcesPage() {
         failed += 1;
       }
     }
+    setBulkRunning(false);
     const failedSuffix = failed > 0 ? ` · 실패 ${failed}` : "";
     const otherSuffix = other > 0 ? ` · 기타 ${other}` : "";
     if (stopped > 0) {
@@ -324,6 +329,7 @@ export default function DataSourcesPage() {
     const toUpload = pendingFiles.filter((f) => f.status === "pending");
     if (toUpload.length === 0) return;
 
+    setBulkRunning(true);
     // ADR-30 follow-up: 모든 파일을 병렬 사전 검사. BUG-A(단건 dialog 충돌) 해결의 핵심.
     const checks = await Promise.all(
       toUpload.map(async (pf) => {
@@ -344,6 +350,7 @@ export default function DataSourcesPage() {
     }
 
     // 중복 있으면 사전 검사 모달로 정책 결정 (단일 모달, 단건 dialog 우회).
+    setBulkRunning(false);
     setBulkPrecheckDialog({
       open: true,
       files: toUpload,
@@ -364,6 +371,8 @@ export default function DataSourcesPage() {
 
   const pendingCount = pendingFiles.filter((f) => f.status === "pending").length;
   const hasAnyUploading = pendingFiles.some((f) => f.status === "uploading");
+  // 파일 하나는 금방 다시 고르므로 묻지 않는다. 한 파일이든 일괄이든 올리는 중에도 묻지 않는다.
+  useLeaveGuard({ dirty: pendingCount >= 2 && !hasAnyUploading && !bulkRunning });
 
   return (
     <div className="page-wide space-y-6">
@@ -384,16 +393,18 @@ export default function DataSourcesPage() {
         onDecision={handleDuplicateDecision}
       />
 
-      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그 */}
-      <BulkPrecheckDialog
-        open={bulkPrecheckDialog.open}
-        onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
-        newCount={bulkPrecheckDialog.newCount}
-        duplicates={bulkPrecheckDialog.duplicates}
-        defaultPolicy={bulkSkipMode ? "skip" : "merge"}
-        onConfirm={handleBulkPrecheckConfirm}
-        onCancel={handleBulkPrecheckCancel}
-      />
+      {/* ADR-30 follow-up — 일괄 업로드 사전 검사 다이얼로그. 열 때마다 새로 마운트해 기본 정책부터 고르게 한다. */}
+      {bulkPrecheckDialog.open && (
+        <BulkPrecheckDialog
+          open
+          onOpenChange={(open) => setBulkPrecheckDialog((prev) => ({ ...prev, open }))}
+          newCount={bulkPrecheckDialog.newCount}
+          duplicates={bulkPrecheckDialog.duplicates}
+          defaultPolicy={bulkSkipMode ? "skip" : "merge"}
+          onConfirm={handleBulkPrecheckConfirm}
+          onCancel={handleBulkPrecheckCancel}
+        />
+      )}
 
       {/* 헤더 + 적재 대상 컬렉션 indicator (PR #97) */}
       <AdminPageHeader title="데이터 소스" description="검색에 사용할 문서를 올리고 분류와 임베딩 상태를 확인합니다.">
@@ -663,6 +674,7 @@ export default function DataSourcesPage() {
                           disabled={keyBlocked}
                           onClick={() => uploadOne(pf)}
                           title={keyBlocked ? "Gemini 키를 먼저 입력하세요" : "업로드"}
+                          aria-label={`${pf.file.name} 업로드`}
                         >
                           <Upload className="w-3 h-3" />
                         </Button>
@@ -673,6 +685,7 @@ export default function DataSourcesPage() {
                           onClick={() => removePending(pf.id)}
                           className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-ring"
                           title="제거"
+                          aria-label={`${pf.file.name} 목록에서 제거`}
                         >
                           <X className="w-4 h-4" />
                         </button>

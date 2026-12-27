@@ -9,7 +9,7 @@
 
 ## 웹 앱 공통 (`apps/web`·`apps/admin`)
 
-- 각 앱의 UI·테마·표시 유틸은 그 앱의 `src/components/ui`·`src/app/globals.css`·`src/lib/utils.ts`가 소유한다(앱 간 import 금지는 `pnpm boundaries:check`가 강제).
+- 각 앱의 UI·테마·표시 유틸은 그 앱이 소유한다. 관리자는 Tailwind·shadcn(`src/components/ui`·`src/app/globals.css`), 사용자 웹은 직접 쓴 CSS(`src/components/hoondok`·`src/app/hoondok.css`)로 만들고, 표시 유틸은 각 앱의 `src/lib/utils.ts`에 둔다(앱 간 import 금지는 `pnpm boundaries:check`가 강제).
 - 생성 DTO/SDK는 `@truewords/api-client-ts`, 공통 TypeScript 설정은 `@truewords/typescript-config`를 쓴다. 린트·포맷은 루트 `biome.json` 하나가 맡는다(앱별 린터·포맷터 설정을 만들지 않는다).
 - API는 같은 origin의 `/api/backend` 프록시·쿠키 경로로 호출한다. 앱 간 이동은 `NEXT_PUBLIC_WEB_URL`·`NEXT_PUBLIC_ADMIN_URL`을 쓰고, 계정 쿠키가 다른 hostname과 공유된다고 가정하거나 복사하지 않는다.
 - 인증 실패 후 이동은 각 앱이 소유한다. 공통 SDK가 브라우저 위치를 바꾸지 않는다.
@@ -24,7 +24,7 @@
 - 네트워크 실패, 빈 응답, 타입 불일치, 권한 오류 등 실제로 가능한 경계 조건을 검토한다.
 - 명세 ID(`SCR-`·`API-`·`ENT-`·`REQ-`)는 한 번 부여하면 바꾸지 않고, 삭제한 항목의 ID를 재사용하지 않는다.
 - 환경 변수를 추가하거나 바꾸면 앱별 `.env.example`도 함께 고친다. 값을 코드에 하드코딩하지 않는다.
-- 새 Flutter 앱과 SDK는 도입 결정 전 만들지 않는다. 폴더 이동만을 근거로 API URL·DB 스키마·RAG 정책을 변경하지 않는다.
+- 폴더 이동만을 근거로 API URL·DB 스키마·RAG 정책을 변경하지 않는다.
 
 ## AGENTS.md 작성 기준
 
@@ -42,6 +42,6 @@
 
 - 작업 완료 전 `make verify`를 실행하고 통과시킨다: `make fix`(lint --fix → format) 뒤 `make ci`(ci.yml과 같은 전체 검사). 전제는 uv·pnpm·Docker 데몬·`origin/main`이다. 환경 때문에 돌리지 못한 단계는 생략 사실과 이유를 보고한다. E2E가 필요한 변경은 `make e2e`를 추가한다. 스타일은 도구가 정하므로 글로 된 스타일 규칙을 따로 두지 않는다.
 - 검사 설정(tsconfig `strict`, `biome.json` 규칙, Ruff `select`, basedpyright 모드)을 완화하지 않는다.
-- 검사 끄기 주석(`// biome-ignore`, `@ts-expect-error`, `@ts-nocheck`, `# noqa`, `# ruff: noqa`, `# type: ignore`, `# pyright: ignore`, `# fmt: off`)을 임의로 추가하지 않는다. 원인을 고친다. 고칠 수 없으면 사용자 승인을 받은 뒤에만 `node tooling/checks/ignore-ratchet.mjs --update --allow-increase=<파일>`로 그 파일의 baseline을 올린다. CI는 늘어난 주석과 줄었는데 낮추지 않은 baseline을 모두 막는다. basedpyright baseline(`--writebaseline`)을 늘리는 것도 같은 승인이 필요하다 — 포맷으로 위치만 옮겨진 항목은 `make fix`가 자동으로 맞춘다.
-- API Python 포맷·import 정렬은 바뀐 파일에만 강제한다. 손대지 않은 파일을 일괄 포맷하지 않는다.
+- 검사 끄기 주석(`// biome-ignore`, `@ts-expect-error`, `@ts-nocheck`, `# noqa`, `# ruff: noqa`, `# type: ignore`, `# pyright: ignore`, `# fmt: off`)을 임의로 추가하지 않는다. 원인을 고친다. 고칠 수 없으면 사용자 승인을 받은 뒤에만 `node tooling/checks/ignore-ratchet.mjs --update --allow-increase=<파일>`로 그 파일의 baseline을 올린다. CI는 늘어난 주석과 줄었는데 낮추지 않은 baseline을 모두 막는다. basedpyright baseline(`--writebaseline`)을 늘리는 것도 같은 승인이 필요하다 — 포맷으로 위치만 옮겨진 항목은 `make fix`가 자동으로 맞춘다(API 변경을 이미 커밋했으면 `node tooling/checks/pyright-baseline.mjs`를 직접 실행한다).
+- API Python 린트·import 정렬·포맷은 전체에 강제한다(`alembic/versions` 제외). 일괄 포맷 커밋은 `.git-blame-ignore-revs`에 적고, SHA가 바뀌지 않게 merge commit으로 머지한다.
 - 루트 의존성: `pnpm install --frozen-lockfile`. 로컬 환경과 운영 절차: `docs/runbooks/environment-setup.md`, `infra/oracle-vm/README.md`.

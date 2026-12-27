@@ -35,6 +35,3 @@ class AnswerTermRuleRepository:
     async def delete(self, rule: AnswerTermRule) -> None:
         await self.session.delete(rule)
         await self.session.flush()
-
-    async def commit(self) -> None:
-        await self.session.commit()

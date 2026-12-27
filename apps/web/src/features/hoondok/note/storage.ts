@@ -33,15 +33,6 @@ export function writeNote(date: string, text: string): void {
   notify();
 }
 
-/** 해당 KST 날짜(`YYYY-MM-DD`)의 메모. 없거나 읽지 못하면 빈 문자열, 길이가 깨진 값은 잘라서 돌려준다. */
-export function readNote(date: string): string {
-  try {
-    return (storage()?.getItem(PREFIX + date) ?? "").slice(0, NOTE_MAX);
-  } catch {
-    return "";
-  }
-}
-
 export type DeviceNote = { date: string; text: string };
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;

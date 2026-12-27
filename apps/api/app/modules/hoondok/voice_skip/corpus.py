@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import time
 from collections import OrderedDict
@@ -23,6 +24,8 @@ from app.modules.hoondok.reading.section_view import hidden_starts
 from app.modules.hoondok.voice_skip import ranges
 from app.modules.qdrant import RawQdrantClient
 from app.modules.qdrant.filters import build_filter, field_match
+
+logger = logging.getLogger(__name__)
 
 TTL = 600.0
 SCROLL_LIMIT = 1000
@@ -164,12 +167,15 @@ class Corpus:
         if found is None:
             found = self._scan(pattern)
             self._hits[pattern] = found
+            if isinstance(found, PatternError):
+                logger.warning("낭독 제외 정규식을 셀 수 없습니다 (%s): %r", found.code, pattern)
             if len(self._hits) > CACHED_PATTERNS:
                 self._hits.popitem(last=False)
         else:
             self._hits.move_to_end(pattern)
         if isinstance(found, PatternError):
-            raise found
+            # 기억해 둔 오류를 다시 던질 때마다 traceback 이 길어지지 않게 비운다.
+            raise found.with_traceback(None)
         return found
 
     def _scan(self, pattern: str) -> dict[str, list[Hit]] | PatternError:
@@ -186,7 +192,17 @@ class Corpus:
             return PatternError("too_broad")
 
     def found(self, volume: str, patterns: Iterable[str]) -> list[Hit]:
-        return union(self.hits(pattern)[volume] for pattern in patterns)
+        """이 책에서 여러 식이 찾은 곳. 쓸 수 없는 식은 건너뛴다.
+
+        저장할 때는 괜찮던 식도 책이 늘면 너무 넓어질 수 있다. 그 식 하나로 화면이 모두 막히면 고칠 수도 없다.
+        """
+        groups = []
+        for pattern in patterns:
+            try:
+                groups.append(self.hits(pattern)[volume])
+            except PatternError:
+                continue
+        return union(groups)
 
     def without(self, volume: str, hits: list[Hit], others: list[Hit]) -> list[Hit]:
         """``others`` 가 이미 잡은 글자를 뺀 나머지. 빈칸·쉼표만 남은 것은 버린다."""

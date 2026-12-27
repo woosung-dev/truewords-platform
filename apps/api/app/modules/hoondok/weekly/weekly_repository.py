@@ -40,9 +40,7 @@ class WeeklyBookmarkRepository:
 
     async def periods_started_by(self, user_id: uuid.UUID, day: date) -> list[JeongseongPeriod]:
         """day 까지 시작한 정성 기간 전부(상태 무관) — 그날 진행 중이었는지는 서비스가 날짜로 가린다."""
-        q = select(JeongseongPeriod).where(
-            JeongseongPeriod.user_id == user_id, col(JeongseongPeriod.started_on) <= day
-        )
+        q = select(JeongseongPeriod).where(JeongseongPeriod.user_id == user_id, col(JeongseongPeriod.started_on) <= day)
         return list((await self.session.execute(q)).scalars().all())
 
     async def has_pinned(self, user_id: uuid.UUID, auto_until: date) -> bool:

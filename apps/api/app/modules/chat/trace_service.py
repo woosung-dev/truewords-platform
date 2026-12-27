@@ -331,7 +331,7 @@ def build_candidates(
     for r in [*(c.merged or []), *(search_output or []), *(rerank_output or [])]:
         note(r)
 
-    # rerank 출력은 SearchResult 를 새로 만들어 matched_sources 가 비므로 병합 목록에서 찾는다.
+    # matched_sources 는 병합 단계가 채우므로 병합 목록에서 찾는다.
     matched: dict[str, list[str]] = {}
     for r in [*(c.merged or []), *(search_output or [])]:
         if r.matched_sources:

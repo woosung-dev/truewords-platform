@@ -14,8 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
 
-from app.modules.chat.models import MessageRole, ResearchSession, SessionMessage
 import app.modules.chatbot.models  # noqa: F401 — chatbot_configs 테이블 등록
+from app.modules.chat.models import MessageRole, ResearchSession, SessionMessage
 from app.modules.chatbot.repository import ChatbotRepository
 from app.modules.identity.models import User
 
@@ -25,9 +25,7 @@ sqlite3.register_adapter(uuid.UUID, lambda u: u.hex)
 
 @pytest.fixture
 async def session():
-    engine = create_async_engine(
-        "sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     async with engine.begin() as conn:
         await conn.run_sync(
             SQLModel.metadata.create_all,

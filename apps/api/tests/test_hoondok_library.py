@@ -163,6 +163,22 @@ async def login(client: TestClient, email: str = "reader@example.com") -> User:
     return user
 
 
+def _race_first_save(monkeypatch, rival) -> None:
+    """첫 저장 직전에 같은 unique 키의 행(rival)을 먼저 커밋해 실제 unique 위반을 낸다."""
+    save = LibraryRepository._save
+    raced = False
+
+    async def racing(self, row):
+        nonlocal raced
+        if not raced:
+            raced = True
+            self.session.add(rival(row))
+            await self.session.commit()
+        return await save(self, row)
+
+    monkeypatch.setattr(LibraryRepository, "_save", racing)
+
+
 # --- 단위: 시리즈 상수 -------------------------------------------------------
 
 
@@ -462,6 +478,25 @@ async def test_reading_position_upsert_and_newest_first(ctx: TestClient):
 
 
 @pytest.mark.asyncio
+async def test_concurrent_first_position_keeps_one_row(ctx: TestClient, monkeypatch):
+    """새 책에서 첫 저장 두 개가 겹쳐 unique 에 걸려도(롤백) 200 이고, 나중에 보낸 위치가 남는다."""
+    await add_right(ctx.session, "천성경.docx", book_series="cheonseong_gyeong", work_title="천성경")
+    await login(ctx)
+    _race_first_save(monkeypatch, lambda row: ReadingPosition(user_id=row.user_id, volume=row.volume, chunk_index=3))
+
+    res = ctx.put("/hoondok/me/reading-position/천성경.docx", json={"chunk_index": 12}, headers=XHR)
+    assert res.status_code == 200
+    body = res.json()
+    assert (body["chunk_index"], body["work_title"], body["series"], body["label"]) == (
+        12,
+        "천성경",
+        "cheonseong_gyeong",
+        "천성경",
+    )
+    assert [i["chunk_index"] for i in ctx.get("/hoondok/me/reading-positions").json()["items"]] == [12]
+
+
+@pytest.mark.asyncio
 async def test_reading_position_404_on_disallowed_volume(ctx: TestClient):
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     await add_right(session, "검색만.docx", scope_full_text=False)
@@ -565,6 +600,24 @@ async def test_bookmark_add_twice_list_and_delete(ctx: TestClient):
     assert ctx.delete(url, headers=XHR).status_code == 204
     assert ctx.delete(url, headers=XHR).status_code == 204  # 멱등
     assert len(ctx.get("/hoondok/me/bookmarks").json()["items"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_concurrent_first_bookmark_returns_saved_row(ctx: TestClient, monkeypatch):
+    """두 번 누름이 겹쳐 unique 에 걸려도(롤백) 201 이고 먼저 저장된 행을 돌려준다."""
+    await add_right(ctx.session, "천성경.docx", book_series="cheonseong_gyeong", work_title="천성경")
+    await login(ctx)
+    _race_first_save(
+        monkeypatch,
+        lambda row: PassageMark(
+            user_id=row.user_id, volume=row.volume, chunk_id=row.chunk_id, chunk_index=row.chunk_index, kind=row.kind
+        ),
+    )
+
+    res = ctx.post("/hoondok/me/bookmarks", json=BOOKMARK, headers=XHR)
+    assert res.status_code == 201
+    assert (res.json()["work_title"], res.json()["label"]) == ("천성경", "천성경")
+    assert [i["id"] for i in ctx.get("/hoondok/me/bookmarks").json()["items"]] == [res.json()["id"]]
 
 
 @pytest.mark.asyncio

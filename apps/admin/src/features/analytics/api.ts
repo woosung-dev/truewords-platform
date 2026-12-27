@@ -2,7 +2,6 @@ import { fetchAPI } from "@/lib/api";
 import type {
   DailyCount,
   DailyModeCount,
-  DashboardSummary,
   FeedbackSummary,
   NegativeFeedbackItem,
   QueryDetail,
@@ -14,8 +13,6 @@ import type {
 } from "./types";
 
 export const analyticsAPI = {
-  getDashboardSummary: () => fetchAPI<DashboardSummary>("/admin/analytics/dashboard-summary"),
-
   getDailyTrend: (days = 30) => fetchAPI<DailyCount[]>(`/admin/analytics/search/daily-trend?days=${days}`),
 
   getDailyModes: (days = 30) => fetchAPI<DailyModeCount[]>(`/admin/analytics/modes/daily?days=${days}`),
@@ -26,9 +23,6 @@ export const analyticsAPI = {
     fetchAPI<TopQuery[]>(`/admin/analytics/search/top-queries?days=${days}&limit=${limit}`),
 
   getFeedbackSummary: (days = 30) => fetchAPI<FeedbackSummary>(`/admin/analytics/feedback/summary?days=${days}`),
-
-  getNegativeFeedback: (limit = 20, offset = 0) =>
-    fetchAPI<NegativeFeedbackItem[]>(`/admin/analytics/feedback/negative?limit=${limit}&offset=${offset}`),
 
   getFeedbackList: (
     polarity: "positive" | "negative" = "negative",

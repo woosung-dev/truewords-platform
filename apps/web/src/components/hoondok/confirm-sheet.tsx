@@ -28,7 +28,9 @@ export function ConfirmSheet({
     <DialogSheet title={title} onClose={onCancel}>
       <p className="bkc-sheet__note">{body}</p>
       <div className="js-close__cta">
-        <HoondokButton onClick={onConfirm}>{confirmLabel}</HoondokButton>
+        <HoondokButton variant="line" className="btn--discard" onClick={onConfirm}>
+          {confirmLabel}
+        </HoondokButton>
         <HoondokButton variant="line" onClick={onCancel}>
           {cancelLabel}
         </HoondokButton>

@@ -51,6 +51,7 @@ export function WeekStars({
               width={size}
               height={size}
               viewBox="0 0 256 256"
+              aria-hidden="true"
             >
               <path d={STAR_PATH} />
             </svg>

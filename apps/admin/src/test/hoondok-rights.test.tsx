@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RightsPage from "@/app/(dashboard)/hoondok/rights/page";
 import { rightsAPI } from "@/features/hoondok/rights-api";
@@ -82,6 +83,83 @@ describe("권리 원장", () => {
         "right-1",
         expect.objectContaining({ status: "withdrawn", scope_search: true, scope_full_text: false }),
       ),
+    );
+  });
+});
+
+describe("권리 등록 창을 저장하지 않고 닫기", () => {
+  const QUESTION = "저장하지 않은 내용이 있습니다.";
+  const user = userEvent.setup();
+  const button = (name: string) => screen.getByRole("button", { name });
+  const volume = () => screen.getByLabelText("코퍼스 저작물 ID (volume)");
+  const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  async function open(name = "권리 등록") {
+    show();
+    await user.click(await screen.findByRole("button", { name }));
+    return screen.findByRole("dialog");
+  }
+
+  it("바꾼 것이 없으면 바로 닫고, 있으면 취소·Esc 모두 같은 띠로 묻는다", async () => {
+    const dialog = await open();
+    await user.type(volume(), "v");
+    await user.click(button("취소"));
+    expect(screen.getByText(QUESTION)).toBeInTheDocument();
+    await user.click(button("계속 고치기"));
+    expect(screen.queryByText(QUESTION)).toBeNull();
+    // 두 번째 Esc 는 머무르기다.
+    await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
+    expect(screen.getByText(QUESTION)).toBeInTheDocument();
+    expect(dialog).toHaveAttribute("data-open");
+    // 처음 값으로 되돌리면 묻던 것을 걷고 바로 닫힌다.
+    await user.clear(volume());
+    expect(screen.queryByText(QUESTION)).toBeNull();
+    await user.click(button("취소"));
+    await closed();
+  });
+
+  it("고칠 때 승인 상태만 바꿔도 묻고, 출처 키·총서를 적었다 지우면 묻지 않는다", async () => {
+    vi.mocked(rightsAPI.list).mockResolvedValue([{ ...record, source_keys: [], book_series: "" }]);
+    await open("권리 말씀 수정");
+    for (const label of ["출처 키 (쉼표로 구분)", "총서"]) {
+      await user.type(screen.getByLabelText(label), "O");
+      await user.clear(screen.getByLabelText(label));
+    }
+    await user.click(button("취소"));
+    await closed();
+    await user.click(button("권리 말씀 수정"));
+    await pickOption(await screen.findByLabelText("승인 상태"), "withdrawn");
+    await user.click(button("취소"));
+    expect(screen.getByText(QUESTION)).toBeInTheDocument();
+  });
+
+  it("버리고 다시 열면 빈칸이고 띠가 없다", async () => {
+    await open();
+    await user.type(volume(), "v");
+    await user.click(button("취소"));
+    await user.click(button("저장하지 않기"));
+    await closed();
+    expect(rightsAPI.create).not.toHaveBeenCalled();
+    await user.click(button("권리 등록"));
+    expect(await screen.findByLabelText("코퍼스 저작물 ID (volume)")).toHaveValue("");
+    expect(screen.queryByText(QUESTION)).toBeNull();
+  });
+
+  it("띠의 [저장]은 필수 칸이 비면 창에 남고, 다 채우면 등록하고 닫는다", async () => {
+    vi.mocked(rightsAPI.create).mockResolvedValue(record);
+    const dialog = await open();
+    await user.type(volume(), "v");
+    await user.click(button("취소"));
+    await user.click(button("저장"));
+    expect(rightsAPI.create).not.toHaveBeenCalled();
+    expect(screen.queryByText(QUESTION)).toBeNull();
+    expect(dialog).toHaveAttribute("data-open");
+    await user.type(screen.getByLabelText("표시 제목"), "말씀");
+    await user.click(button("취소"));
+    await user.click(button("저장"));
+    await closed();
+    expect(rightsAPI.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ volume: "v", work_title: "말씀" }),
     );
   });
 });

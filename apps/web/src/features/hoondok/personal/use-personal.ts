@@ -13,7 +13,7 @@ import { useKstDate } from "../use-kst-date";
 import { weeklyAPI } from "../weekly/api";
 import { useWeeklyBookmark } from "../weekly/use-weekly";
 import { clearPersonalAnswers, readPersonalLoadedUser, readPersonalRaw, savePersonalAnswers } from "./account-personal";
-import { buildReason, FALLBACK_REASON, homeReason, type PersonalPick, pickPersonalCard } from "./pick";
+import { buildReason, FALLBACK_REASON, type PersonalPick, pickPersonalCard } from "./pick";
 import { type PersonalAnswers, parseAnswers, subscribePersonal } from "./storage";
 import { parseWeeklyPick, readWeeklyPickRaw, subscribeWeeklyPick, writeWeeklyPick } from "./weekly-pick";
 
@@ -61,7 +61,7 @@ export type PersonalCardState =
       reason: string;
       /** 겹치는 카드가 없어 오늘 편성 카드로 돌아갔는가 */
       isFallback: boolean;
-      /** 오늘 고정된 장을 다시 보일 때는 null(그때의 까닭은 reason 에 있다) */
+      /** 겹치는 카드가 없어 오늘 편성 카드로 돌아갔을 때는 null */
       pick: PersonalPick | null;
     };
 
@@ -227,23 +227,18 @@ const generalBasis = (): WeeklyBasis => "general";
 
 /**
  * 고른 답에 맞춘 카드 한 장. 겹치는 카드가 없으면 오늘 편성 카드 + FALLBACK_REASON.
- * 답(`input`)을 넘기면 저장값 대신 그 값으로 고른다(질문 흐름 안에서 아직 저장 전인 답) — 이때는 주 고정을 쓰지 않는다.
- * reason 은 미리보기(input)면 첫 말씀 문장(buildReason), 아니면 홈 까닭 줄(homeReason)이다 — 주 고정된 까닭을 그대로 그린다.
+ * 저장 전인 답으로 고르는 미리보기라 주 고정을 읽지도 쓰지도 않는다.
  */
-export function usePersonalCard(input?: Pick<PersonalAnswers, "interests" | "moods">): PersonalCardState {
-  const { answers } = usePersonalAnswers();
-  const source = input ?? answers;
+export function usePersonalCard(input: Pick<PersonalAnswers, "interests" | "moods">): PersonalCardState {
   const choose = useCallback(
-    (cards: readonly CardPublic[], seed: string) => pickPersonalCard(cards, source, seed),
-    [source],
+    (cards: readonly CardPublic[], seed: string) => pickPersonalCard(cards, input, seed),
+    [input],
   );
   return useWeeklyCard({
-    lockable: !input,
-    // 홈·/bookmark 는 정성 주제로 고른 장을 같은 키에 적는다(useThemeHomeCard).
-    // 이 훅은 고정을 읽기만 해서 정성 주제 없이 고른 장이 주 고정으로 먼저 적히지 않게 한다
+    lockable: false,
     settled: false,
     choose,
-    reasonOf: input ? buildReason : homeReason,
+    reasonOf: buildReason,
     basisOf: generalBasis,
   });
 }

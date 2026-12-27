@@ -1,47 +1,12 @@
 /* 방향 C — 정성 = 책갈피의 기간. 정성 화면·홈 정성 줄이 쓰는 .jt-* · .home--jt 만 둔다.
-   토큰만 쓴다(hex·rgba 금지, pnpm hoondok:check). 새 색은 없다: 강조는 행동과 선택에만, 정성 중 책 표지는 --book-3.
+   토큰만 쓴다(hex·rgba 금지, pnpm hoondok:check). 새 색은 없다: 강조는 행동과 선택에만.
    넓은 화면(≥1024px)은 지금 홈의 두 칸(왼쪽 오늘의 훈독 / 오른쪽 하늘로 끌어올린 나의 책갈피 판)을 그대로 쓴다.
    정성 화면은 앱 폭(720px) 한 기둥 그대로다. */
 
 .hd-app {
-  /* ---------- 나의 책갈피 판 머리: 제목 + 배지 + 까닭 한 줄 (+ 내가 쓴 한 줄) ---------- */
-  .jt-head__row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    padding-right: 72px;
-  }
-  .jt-head__title {
-    margin: 0;
-  }
-  .jt-head__row .badge {
-    flex: none;
-  }
-  .jt-head__why {
-    margin: 4px 0 0;
-    font-size: var(--fs-sm);
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-  .jt-head__why b {
-    font-weight: 600;
-    color: var(--ink);
-  }
+  /* ---------- 내가 쓴 한 줄 ---------- */
   .jt-vow {
     margin-top: 12px;
-  }
-  .jt-head .jt-vow blockquote {
-    font-size: var(--fs-sm);
-  }
-  /* 정성 중에는 책 표지 색이 바뀐다 — 같은 책장 색 중 하나 */
-  .bkp[data-book="jeong"] .bkp__cover {
-    background: linear-gradient(
-      165deg,
-      color-mix(in srgb, var(--book-3) 86%, var(--surface)),
-      var(--book-3) 55%,
-      color-mix(in srgb, var(--book-3) 82%, var(--shade-100))
-    );
   }
   /* 마지막 날 마치기 줄 — 채운 주황은 꺼내기 하나라 마치기는 선 버튼이다 */
   .jt-last {
@@ -214,20 +179,6 @@
   }
   .jt-limit {
     margin-top: 10px;
-  }
-  .jt-lock {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px;
-    margin: 0;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
-  }
-  .jt-lock a {
-    color: var(--accent-strong);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
   .jt-labels {
     margin: 0;
@@ -544,9 +495,6 @@
 
   /* ---------- 넓은 화면 ---------- */
   @media (min-width: 1024px) {
-    .home--jt .jt-head__why {
-      font-size: var(--fs-md);
-    }
     .home--jt .jt-last__go {
       width: fit-content;
       min-width: 260px;

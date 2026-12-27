@@ -36,9 +36,14 @@ export const meditateAPI = {
 /** 오늘 편성 글에 대한 내 네 단계 훈독 기록 (API-HD-094). 로그인 필수 */
 export const recordAPI = {
   mine: () => request<MyMeditationRecord>("/hoondok/me/meditate/record", { cache: "no-store" }),
-  /** 오늘 글이 아니면 409, 형식이 틀리면 422. X-Requested-With 는 SDK transport 가 붙인다 */
+  /** 오늘 글이 아니면 409, 형식이 틀리면 422. X-Requested-With 는 SDK transport 가 붙인다.
+   *  keepalive 는 창을 닫는 순간의 저장도 끝까지 나가게 한다 */
   put: (input: MeditationRecordInput) =>
-    request<MeditationRecordSaved>("/hoondok/me/meditate/record", { method: "PUT", body: JSON.stringify(input) }),
+    request<MeditationRecordSaved>("/hoondok/me/meditate/record", {
+      method: "PUT",
+      body: JSON.stringify(input),
+      keepalive: true,
+    }),
 };
 
 /** 지난 네 단계 훈독 — 마친 기록만 (API-HD-095·096). 로그인 필수이고 본인 것만 읽는다 */

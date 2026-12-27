@@ -1,19 +1,22 @@
 """Gemini 스트리밍 클라이언트 테스트."""
 
+from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
-from unittest.mock import AsyncMock, patch, MagicMock
 
 from app.core.common.gemini import generate_text_stream
 
 
 class _FakeChunk:
     """Gemini 스트리밍 청크 목업."""
+
     def __init__(self, text: str | None) -> None:
         self.text = text
 
 
 class _FakeAsyncIter:
     """비동기 이터레이터 — generate_content_stream 반환값 목업."""
+
     def __init__(self, chunks: list[_FakeChunk]) -> None:
         self._chunks = chunks
         self._idx = 0
@@ -70,9 +73,7 @@ class TestGenerateTextStream:
     @pytest.mark.asyncio
     @patch("app.core.common.gemini._client")
     async def test_passes_system_instruction(self, mock_client: MagicMock) -> None:
-        mock_client.aio.models.generate_content_stream = AsyncMock(
-            return_value=_FakeAsyncIter([_FakeChunk("응답")])
-        )
+        mock_client.aio.models.generate_content_stream = AsyncMock(return_value=_FakeAsyncIter([_FakeChunk("응답")]))
 
         collected = []
         async for text in generate_text_stream("질문", system_instruction="시스템 지시"):

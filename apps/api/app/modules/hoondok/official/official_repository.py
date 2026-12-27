@@ -65,6 +65,3 @@ class OfficialJeongseongRepository:
         self.session.add(official)
         await self.session.flush()
         return official
-
-    async def rollback(self) -> None:
-        await self.session.rollback()

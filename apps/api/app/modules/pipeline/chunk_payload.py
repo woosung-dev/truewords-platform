@@ -5,6 +5,7 @@
 읽기 위한 Pydantic 모델. v0 legacy payload (payload_version 미존재 + extra 필드)
 와의 호환을 위해 extra="ignore", 모델 자체는 frozen=True 로 고정.
 """
+
 from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict

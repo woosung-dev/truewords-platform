@@ -406,25 +406,6 @@
   background: var(--muted);
   text-align: left;
 }
-.summary-prose .tableWrapper {
-  overflow-x: auto;
-  margin: 24px 0;
-}
-.summary-prose .selectedCell {
-  background: var(--muted);
-}
-.summary-prose .column-resize-handle {
-  position: absolute;
-  top: 0;
-  right: -2px;
-  bottom: 0;
-  width: 4px;
-  background: var(--ring);
-  pointer-events: none;
-}
-.summary-prose .resize-cursor {
-  cursor: col-resize;
-}
 .summary-media-library {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

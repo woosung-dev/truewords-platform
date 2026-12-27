@@ -836,6 +836,23 @@ describe("나의 말씀 카드 책장·부채꼴·갤러리·콜라주 (SCR-PWA-
     expect(within(sheet).getByRole("button", { name: /모음에 담기/ })).toBeInTheDocument();
   });
 
+  it.each([
+    ["복사하면", () => vi.fn().mockResolvedValue(undefined), "문장을 복사했어요"],
+    ["복사가 막히면", () => vi.fn().mockRejectedValue(new Error("denied")), "복사하지 못했어요. 다시 눌러 주세요"],
+  ])("훈독 카드 시트: 공유 창 없이 %s 결과를 시트 안에서 알린다", async (_name, makeWriteText, message) => {
+    const writeText = makeWriteText();
+    expect(navigator.share).toBeUndefined();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
+    render(wrap(<BookmarksScreen initialFilter="shared" />));
+    fireEvent.click(await screen.findByRole("button", { name: /훈독 카드, 아직 보내지 않음/ }));
+    const sheet = screen.getByRole("dialog", { name: "훈독 카드" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "보내기" }));
+    // 모달 밖 토스트는 배경막 뒤에 가려진다 — 시트 안에 있어야 한다
+    expect(sheet).toContainElement(await screen.findByText(message));
+    expect(writeText).toHaveBeenCalledOnce();
+  });
+
   it("사진과 목록을 오가도 검색 결과와 고른 카드가 유지된다", async () => {
     const { BookmarksScreen } = await import("@/features/hoondok/cards/components/bookmarks-screen");
     render(wrap(<BookmarksScreen initialFilter="shared" />));

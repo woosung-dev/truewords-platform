@@ -93,12 +93,11 @@ class TestClassifyIntentFunction:
 
     @pytest.mark.asyncio
     async def test_timeout_falls_back(self) -> None:
-        import asyncio
 
         with patch(
             "app.modules.search.intent_classifier.generate_text",
             new_callable=AsyncMock,
-            side_effect=asyncio.TimeoutError(),
+            side_effect=TimeoutError(),
         ):
             assert await classify_intent("질문") == DEFAULT_INTENT
 

@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
+import { NumberInput } from "@/components/ui/number-input";
 import type { WeightedSource } from "@/features/chatbot/types";
 import { useSearchableCategories } from "@/features/data-source/hooks";
 
@@ -85,17 +86,14 @@ export default function WeightedSourceEditor({ sources, equalSlots = false, onCh
                       )}
                   </NativeSelect>
 
-                  <Input
+                  <NumberInput
                     aria-label={`${catName} 비중`}
-                    type="number"
                     min={0.1}
                     max={100}
                     step="any"
+                    required
                     value={s.weight}
-                    onChange={(e) => {
-                      const val = parseFloat(e.target.value);
-                      if (!Number.isNaN(val) && val >= 0.1) updateSource(i, { weight: val });
-                    }}
+                    onCommit={(n) => updateSource(i, { weight: n })}
                     className="h-8 text-sm text-center"
                   />
 

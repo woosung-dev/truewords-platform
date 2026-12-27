@@ -26,9 +26,7 @@ def _read_module(rel_path: str) -> str:
 def test_chat_dependencies_uses_facade_for_ingestion_repo() -> None:
     """audit 2차 B-1: chat/dependencies 가 facade 만 import — pipeline 직접 X."""
     src = _read_module("chat/dependencies.py")
-    assert "from app.modules.pipeline.facade import" in src, (
-        "audit 2차 B-1 — chat/dependencies 는 facade 경유해야 함"
-    )
+    assert "from app.modules.pipeline.facade import" in src, "audit 2차 B-1 — chat/dependencies 는 facade 경유해야 함"
     assert "from app.modules.pipeline.ingestion_repository import" not in src, (
         "audit 2차 B-1 — chat 도메인의 pipeline 직접 import 회귀"
     )
@@ -50,9 +48,7 @@ def test_ingest_service_uses_common_event_loop() -> None:
     )
     # 회귀: worker 의 get_main_loop 직접 import 가 다시 추가됐는지
     bad_pattern = re.compile(r"from\s+app\.modules\.admin\.ingest_worker\s+import\s+[^\n]*get_main_loop")
-    assert not bad_pattern.search(src), (
-        "audit 2차 B-3 — service → worker 역의존 회귀"
-    )
+    assert not bad_pattern.search(src), "audit 2차 B-3 — service → worker 역의존 회귀"
 
 
 def test_common_event_loop_module_exists() -> None:
@@ -158,29 +154,18 @@ def _collect_edges() -> dict[tuple[str, str], set[str]]:
     return edges
 
 
-def _new_edges_message(
-    edges: dict[tuple[str, str], set[str]], allowed: set[tuple[str, str]]
-) -> str:
-    lines = [
-        f"{src} → {dst}: {', '.join(sorted(edges[(src, dst)]))}"
-        for src, dst in sorted(set(edges) - allowed)
-    ]
+def _new_edges_message(edges: dict[tuple[str, str], set[str]], allowed: set[tuple[str, str]]) -> str:
+    lines = [f"{src} → {dst}: {', '.join(sorted(edges[(src, dst)]))}" for src, dst in sorted(set(edges) - allowed)]
     return "허용되지 않은 의존 간선이 생겼다:\n" + "\n".join(lines)
 
 
 def test_core_to_modules_edges_do_not_grow() -> None:
     edges = {e: files for e, files in _collect_edges().items() if e[0] == "core"}
-    assert set(edges) <= _ALLOWED_CORE_TO_MODULES, _new_edges_message(
-        edges, _ALLOWED_CORE_TO_MODULES
-    )
+    assert set(edges) <= _ALLOWED_CORE_TO_MODULES, _new_edges_message(edges, _ALLOWED_CORE_TO_MODULES)
 
 
 def test_modules_to_modules_edges_do_not_grow() -> None:
     edges = {
-        e: files
-        for e, files in _collect_edges().items()
-        if e[0].startswith("modules.") and e[1].startswith("modules.")
+        e: files for e, files in _collect_edges().items() if e[0].startswith("modules.") and e[1].startswith("modules.")
     }
-    assert set(edges) <= _ALLOWED_MODULES_TO_MODULES, _new_edges_message(
-        edges, _ALLOWED_MODULES_TO_MODULES
-    )
+    assert set(edges) <= _ALLOWED_MODULES_TO_MODULES, _new_edges_message(edges, _ALLOWED_MODULES_TO_MODULES)

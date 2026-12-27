@@ -67,7 +67,7 @@ cd apps/api && uv run --frozen python scripts/export_erd.py
 | database-schema | pass — errors 0 / warnings 0 | spec `1f5d2dee20a7` · html `8b8ee2ae608b` (727,476 B) | pass — 4 뷰포트 무스크롤 |
 | chat-request | pass — errors 0 / warnings 0 | spec `04a165bfd788` · html `4ea8cbf9f20f` (717,339 B) | pass — 4 뷰포트 무스크롤 |
 | ingestion | pass — errors 0 / warnings 0 | spec `a7f8a588b072` · html `1c7ead90586a` (719,885 B) | pass — 4 뷰포트 무스크롤 |
-| ingestion-job | 내용 재확인만(변경 없음), validate errors 0 | spec `690d5652ecf5` · html `89e057501594` (712,253 B) | 2026-09-06 기록 유지 |
+| ingestion-job | pass — errors 0 / warnings 0 (2026-12-26 재업로드 정책 문구만 갱신) | spec `bced624c69ca` · html `86fbfcc38f17` (712,305 B) | pass — 4 뷰포트 무스크롤 |
 | cicd | pass — errors 0 / warnings 0 | spec `4de3c31279ec` · html `9b883bf20a12` (717,441 B) | pass — 4 뷰포트 무스크롤 |
 | deploy | pass — errors 0 / warnings 0 | spec `d152187ef9d2` · html `f8c3a38de668` (718,651 B) | pass — 4 뷰포트 무스크롤 |
 

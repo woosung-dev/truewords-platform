@@ -20,9 +20,7 @@ STAR_KINDS = ("meditate", "study")
 
 def star_condition() -> ColumnElement[bool]:
     """mission_logs 한 행이 별인지. 전환일은 같은 쿼리 안의 하위 질의로 읽는다."""
-    since_on = (
-        select(col(RuleCutoverRow.since_on)).where(col(RuleCutoverRow.key) == STAR_CUTOVER_KEY).scalar_subquery()
-    )
+    since_on = select(col(RuleCutoverRow.since_on)).where(col(RuleCutoverRow.key) == STAR_CUTOVER_KEY).scalar_subquery()
     return or_(
         col(MissionLog.kind).in_(STAR_KINDS),
         and_(

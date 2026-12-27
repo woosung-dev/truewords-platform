@@ -107,17 +107,27 @@ export function PromptEditor({
       busy={save.isPending}
       dirty={JSON.stringify(initial.data) !== JSON.stringify(data)}
       onClose={() => close()}
-      footer={
+      save={
+        viewer
+          ? undefined
+          : {
+              label: "프롬프트 저장",
+              ready: complete,
+              pending: save.isPending,
+              run: () => save.mutate({ id: initial.id, data }),
+            }
+      }
+      status={
         <>
-          {save.isError && (
-            <p role="alert" className="order-first w-full text-sm">
-              {mutationErrorMessage(save.error, "프롬프트를 저장하지 못했습니다.")}
+          {!viewer && !complete && (
+            <p role="status" className="mr-auto text-sm">
+              빈칸을 모두 적어 주세요.
             </p>
           )}
-          {!viewer && (
-            <Button disabled={!complete || save.isPending} onClick={() => save.mutate({ id: initial.id, data })}>
-              {save.isPending ? "저장 중…" : "프롬프트 저장"}
-            </Button>
+          {save.isError && (
+            <p role="alert" className="w-full text-sm">
+              {mutationErrorMessage(save.error, "프롬프트를 저장하지 못했습니다.")}
+            </p>
           )}
         </>
       }

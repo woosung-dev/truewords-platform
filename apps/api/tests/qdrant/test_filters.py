@@ -14,7 +14,6 @@ from app.modules.qdrant.filters import (
     sparse_vector,
 )
 
-
 # ─── field_match ─────────────────────────────────────────────────────────────
 
 

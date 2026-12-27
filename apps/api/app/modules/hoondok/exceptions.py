@@ -35,5 +35,3 @@ class AskDailyLimitError(Exception):
         self.limit = limit
         self.used = used
         self.resets_at = resets_at
-
-
