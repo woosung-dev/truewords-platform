@@ -1,10 +1,10 @@
 // PLAN-HD-007 말씀 서고 3계층·읽기 기록. 기존 hoondok-library.test.tsx 가 검증한 평면 목록·검색은 그대로 두고
 // 여기서는 저작물 → 권 → 장, 단락 표시, AI 요약 전체 화면, 이어 읽기 병합과 구절 형광펜·메모(API-HD-053)를 본다.
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@truewords/api-client-ts";
 import type { BookmarkItem, HighlightInput, HighlightItem } from "@truewords/api-client-ts/types";
-import type { ReactNode } from "react";
+import { type ReactNode, useInsertionEffect } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 let pathname = "/library";
@@ -62,10 +62,13 @@ vi.mock("@/features/hoondok/note/notes-api", async (original) => {
 import SeriesPage from "@/app/(hoondok)/library/[series]/page";
 import LibraryPage from "@/app/(hoondok)/library/page";
 import WordsPage from "@/app/(hoondok)/words/[id]/page";
+import { cardsAPI } from "@/features/hoondok/cards/api";
+import { cardPath } from "@/features/hoondok/cards/share";
 import { libraryAPI, seriesHref, wordsHref } from "@/features/hoondok/library/api";
 import { writeLastReading } from "@/features/hoondok/library/last-reading";
 import { shelfCategories } from "@/features/hoondok/library/library-query";
-import { clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
+import { stashMeditateDrafts } from "@/features/hoondok/library/meditate-drafts";
+import { ANSWER_DRAFTS_KEY, clearGuestStorage } from "@/features/hoondok/meditate/guest-draft";
 import { missionsAPI } from "@/features/hoondok/missions-api";
 import { notesAPI } from "@/features/hoondok/note/notes-api";
 import { clearPrefsCache, readAccountPrefs, setPrefsUser } from "@/features/hoondok/prefs/account-prefs";
@@ -1124,6 +1127,28 @@ describe("구절 형광펜", () => {
     expect(sheet.getByLabelText("노트")).toHaveValue("지켜야 할 글");
     expect(sheet.getByRole("button", { name: "저장" })).toBeEnabled();
   });
+  it("연결이 끊긴 채 노트를 저장하면 바로 알리고 시트에 갇히지 않는다", async () => {
+    loggedIn();
+    serverHighlights = [highlight({ note: "기억할 문장" })];
+    await showWords();
+    fireEvent.click(await screen.findByRole("button", { name: "노트 보기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "노트" })).getByRole("button", { name: "고치기" }),
+    );
+    const sheet = within(await screen.findByRole("dialog", { name: "노트 고치기" }));
+    fireEvent.change(sheet.getByLabelText("노트"), { target: { value: "지켜야 할 글" } });
+    onTestFinished(() => onlineManager.setOnline(true));
+    onlineManager.setOnline(false);
+    fireEvent.click(sheet.getByRole("button", { name: "저장" }));
+    expect(await sheet.findByText(/기록을 저장하지 못했어요/)).toBeInTheDocument();
+    expect(sheet.getByLabelText("노트")).toHaveValue("지켜야 할 글");
+    fireEvent.click(sheet.getByRole("button", { name: "닫기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "지우고 나가기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // 지웠다고 고른 노트가 연결이 돌아온 뒤 저장되지 않는다
+    await act(async () => onlineManager.setOnline(true));
+    expect(libraryAPI.updateHighlight).not.toHaveBeenCalled();
+  });
   it("비로그인은 색·메모를 누르면 로그인 안내를 보고 아무것도 보내지 않는다", async () => {
     await showWords();
     const toolbar = await selectText("첫째 단락의 본문", 0, 2);
@@ -1608,6 +1633,8 @@ describe("AI 요약 전체 화면", () => {
       vi.mocked(summariesAPI.list).mockResolvedValue([LIST_ITEM]);
       vi.mocked(summariesAPI.detail).mockResolvedValue(DETAIL as never);
       vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [], next_before: null });
+      // 맡긴 글은 적은 화면의 경로로 되찾는다
+      pathname = window.location.pathname;
     });
     it("읽기 끝에 입구만 보이고 저절로 열지 않으며, 누르면 그림·질문 카드가 열린다", async () => {
       loggedIn();
@@ -1660,6 +1687,11 @@ describe("AI 요약 전체 화면", () => {
     });
 
     const QUESTION = "오늘 누구의 말을 끝까지 들었나요?";
+    const ASK = "쓰던 묵상을 지우고 나갈까요?";
+    /** jsdom 의 뒤로 가기는 나중에 일어난다. 가드가 넣은 칸을 되돌리는 이동까지 기다린다 */
+    const settleHistory = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    /** 가드가 뒤로 가기를 받으려고 넣은 칸 위에 있는가 */
+    const onGuard = () => window.history.state?.hoondokLeaveGuard !== undefined;
     /** 입구를 눌러 카드를 열고 첫 질문 장으로 간다 */
     async function openQuestion() {
       await showWords();
@@ -1702,8 +1734,11 @@ describe("AI 요약 전체 화면", () => {
       fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
       fireEvent.click(card.getByRole("button", { name: "로그인하고 저장하기" }));
       const sheet = within(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" }));
+      expect(onGuard()).toBe(true);
       fireEvent.click(sheet.getByRole("button", { name: "로그인하고 저장하기" }));
-      expect(push).toHaveBeenCalled();
+      await waitFor(() => expect(push).toHaveBeenCalled());
+      // 넣은 칸을 되돌리고 떠난다 — 남기면 돌아온 뒤 뒤로 가기를 한 번 더 눌러야 한다
+      expect(onGuard()).toBe(false);
 
       // 로그인 화면에 다녀온다 — 다른 계정의 기기 정리(claimDeviceForUser)도 맡긴 글은 남긴다
       cleanup();
@@ -1713,9 +1748,224 @@ describe("AI 요약 전체 화면", () => {
       expect(card.getByRole("textbox", { name: QUESTION })).toHaveValue("엄마 말");
       expect(card.getByRole("button", { name: "저장" })).toBeEnabled();
       expect(notesAPI.saveMeditate).not.toHaveBeenCalled();
+      // 되살아난 글이 있다고 떠나지도 않는데 묻지 않는다
+      await settleHistory();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
       // 한 번 되읽으면 지운다 — 새로고침이 저장한 글을 덮지 않는다
       expect(sessionStorage.length).toBe(0);
     });
+
+    /** 폰의 뒤로 가기 */
+    async function goBack() {
+      window.history.back();
+      await settleHistory();
+    }
+    /** 입구를 다시 눌러 첫 질문의 답 칸을 찾는다 */
+    async function reopenBox() {
+      fireEvent.click(screen.getByRole("button", { name: /잠깐 머물러 볼까요/ }));
+      const card = within(await screen.findByRole("dialog", { name: DETAIL.title }));
+      fireEvent.click(card.getByRole("button", { name: /묵상 질문/ }));
+      return { card, box: card.getByRole("textbox", { name: QUESTION }) };
+    }
+
+    it("카드를 닫을 때는 묻지 않고, 원문을 떠날 때 물으며, 나가기를 고르면 글을 정말 비운다", async () => {
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+
+      await goBack();
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "계속 쓰기" }));
+      let again = await reopenBox();
+      expect(again.box).toHaveValue("엄마 말");
+      fireEvent.click(again.card.getByRole("button", { name: "닫기" }));
+
+      await goBack();
+      fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+      // 같은 책의 앞 구간으로 돌아가면 화면이 남는다 — 글은 비고, 다시 적으면 다시 묻는다
+      await settleHistory();
+      again = await reopenBox();
+      expect(again.box).toHaveValue("");
+      fireEvent.change(again.box, { target: { value: "아빠 말" } });
+      await goBack();
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+    });
+
+    it("구절 사진을 내려받는 링크는 화면을 떠나지 않으므로 묻지 않는다", async () => {
+      vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(["png"]) }) as Response),
+      );
+      onTestFinished(() => {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+      });
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      const toolbar = await selectText("첫째 단락의 본문", 3, 9);
+      fireEvent.click(toolbar.getByRole("button", { name: "보내기" }));
+      const sheet = within(await screen.findByRole("dialog", { name: "사진 카드로 보내기" }));
+      // fireEvent 는 기본 동작(내려받기)이 막히면 false 를 준다
+      expect(fireEvent.click(sheet.getByRole("link", { name: "사진 저장" }))).toBe(true);
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+    });
+
+    it("말씀 카드로 돌아가는 버튼도 묻고, 나가기를 골라야 넘어간다", async () => {
+      vi.stubEnv("NEXT_PUBLIC_HOONDOK_CARDS", "1");
+      onTestFinished(() => void vi.unstubAllEnvs());
+      vi.spyOn(cardsAPI, "get").mockResolvedValue({ id: "k1", text: "첫째 단락", chunk_id: "c0" } as never);
+      vi.spyOn(cardsAPI, "today").mockResolvedValue({ card: null } as never);
+      await showWords({ chunk_id: "c0", card: "k1" });
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      const { card, box } = await reopenBox();
+      fireEvent.change(box, { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+
+      fireEvent.click(await screen.findByRole("button", { name: "말씀 카드로 돌아가기" }));
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+      await settleHistory();
+      expect(push).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+      await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(cardPath("k1")));
+    });
+
+    it("로그인하러 떠나며 맡긴 글을 다른 화면이 되읽어 묻지 않는다", async () => {
+      onTestFinished(() => {
+        sessionStorage.clear();
+        window.history.replaceState(null, "", "/");
+      });
+      window.history.replaceState(null, "", "/words/other");
+      stashMeditateDrafts({ "other:0": "다른 책에 적은 글" });
+      window.history.replaceState(null, "", "/words/this");
+      pathname = "/words/this";
+      await showWords();
+      await screen.findByText("첫째 단락의 본문");
+      await goBack();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+      expect(sessionStorage.getItem(ANSWER_DRAFTS_KEY)).toBeNull();
+    });
+
+    it("로그인하고 돌아온 첫 그림에서 주소가 아직 로그인 화면이어도 맡긴 글을 되살린다", async () => {
+      onTestFinished(() => {
+        sessionStorage.clear();
+        window.history.replaceState(null, "", "/");
+      });
+      window.history.replaceState(null, "", "/words/this");
+      stashMeditateDrafts({ "s1:0": "엄마 말" });
+      window.history.replaceState(null, "", "/onboarding/done");
+      pathname = "/words/this";
+      loggedIn();
+      /** Next 는 router.replace 때 새 화면을 먼저 그리고 주소는 그린 것을 반영할 때 바꾼다 */
+      function CommitUrl() {
+        useInsertionEffect(() => window.history.replaceState(null, "", "/words/this"), []);
+        return null;
+      }
+      const page = await WordsPage({
+        params: Promise.resolve({ id: encodeURIComponent(VOLUME) }),
+        searchParams: Promise.resolve({}),
+      });
+      show(
+        <>
+          <CommitUrl />
+          {page}
+        </>,
+      );
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      expect((await reopenBox()).box).toHaveValue("엄마 말");
+    });
+
+    it("저장을 누르고 응답 전에 카드를 닫아도, 저장되면 떠날 때 묻지 않는다", async () => {
+      loggedIn();
+      let respond: () => void = () => {};
+      vi.mocked(notesAPI.saveMeditate).mockReturnValueOnce(
+        new Promise((resolve) => {
+          respond = () => resolve({ note: savedNote("엄마 말") });
+        }),
+      );
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말 " } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      await waitFor(() => expect(notesAPI.saveMeditate).toHaveBeenCalled());
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      await act(async () => respond());
+      await goBack();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+    });
+
+    it("저장을 기다리는 사이 카드를 다시 열어 더 적은 글은 저장이 끝나도 남고, 떠날 때 묻는다", async () => {
+      loggedIn();
+      let respond: () => void = () => {};
+      vi.mocked(notesAPI.saveMeditate).mockReturnValueOnce(
+        new Promise((resolve) => {
+          respond = () => resolve({ note: savedNote("엄마 말") });
+        }),
+      );
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      await waitFor(() => expect(notesAPI.saveMeditate).toHaveBeenCalled());
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      const { box } = await reopenBox();
+      fireEvent.change(box, { target: { value: "엄마 말과 아빠 말" } });
+      await act(async () => respond());
+      expect(box).toHaveValue("엄마 말과 아빠 말");
+      await goBack();
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+    });
+
+    it("저장한 답과 같으면(끝에 띄어쓰기만 더해도) 묻지 않고 나간다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.listMeditate).mockResolvedValue({ items: [savedNote("있던 답")], next_before: null });
+      const card = await openQuestion();
+      const box = card.getByRole("textbox", { name: QUESTION });
+      await waitFor(() => expect(box).toHaveValue("있던 답"));
+      fireEvent.change(box, { target: { value: "있던 답 하나 더" } });
+      fireEvent.change(box, { target: { value: "있던 답 " } });
+      expect(card.getByText("내 계정에 저장했어요")).toBeInTheDocument();
+      await goBack();
+      expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+    });
+
+    it("적은 뒤 원문을 다시 받지 못한 화면에서도 떠날 때 묻는다", async () => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const page = await WordsPage({
+        params: Promise.resolve({ id: encodeURIComponent(VOLUME) }),
+        searchParams: Promise.resolve({}),
+      });
+      render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
+      await screen.findByRole("button", { name: /잠깐 머물러 볼까요/ });
+      const { box } = await reopenBox();
+      fireEvent.change(box, { target: { value: "엄마 말" } });
+      vi.mocked(libraryAPI.words).mockRejectedValue(new ApiError(500, { message: "down" }));
+      await act(() => client.invalidateQueries());
+      fireEvent.click(await screen.findByRole("link", { name: "서고로 돌아가기" }));
+      expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+    });
+
+    it.each([
+      { button: "로그인하고 기록", isStashed: true },
+      { button: "이번엔 그냥 마칠게요", isStashed: false },
+    ])(
+      "비로그인이 묵상을 적고 '오늘 말씀 읽었습니다'에서 '$button'를 고르면 맡긴 글이 있다: $isStashed",
+      async ({ button, isStashed }) => {
+        sessionStorage.clear();
+        onTestFinished(() => sessionStorage.clear());
+        const card = await openQuestion();
+        fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "엄마 말" } });
+        fireEvent.click(card.getByRole("button", { name: "닫기" }));
+        fireEvent.click(screen.getByRole("button", { name: "오늘 말씀 읽었습니다" }));
+        const sheet = within(await screen.findByRole("dialog", { name: "오늘 기록을 남길까요?" }));
+        fireEvent.click(sheet.getByRole("button", { name: button }));
+        await settleHistory();
+        expect(push).toHaveBeenCalledTimes(isStashed ? 1 : 0);
+        expect(onGuard()).toBe(!isStashed);
+        expect(sessionStorage.getItem(ANSWER_DRAFTS_KEY)?.includes("엄마 말") ?? false).toBe(isStashed);
+        expect(screen.queryByRole("dialog", { name: ASK })).toBeNull();
+      },
+    );
 
     it("500자에서 자르고, 저장 버튼을 눌러야 보내며, 닫았다 열어도 저장한 답이 보인다", async () => {
       loggedIn();
@@ -1763,6 +2013,24 @@ describe("AI 요약 전체 화면", () => {
       expect(await screen.findByRole("dialog", { name: "묵상을 저장할까요?" })).toBeInTheDocument();
       expect(card.getByRole("alert")).toHaveTextContent("다시 로그인하면 저장할 수 있어요");
       expect(box).toHaveValue("동생 말");
+    });
+
+    it("연결이 끊긴 채 저장하면 바로 알리고, 지우고 나간 글은 연결이 돌아와도 보내지 않는다", async () => {
+      loggedIn();
+      vi.mocked(notesAPI.saveMeditate).mockRejectedValueOnce(new TypeError("fetch failed"));
+      const card = await openQuestion();
+      fireEvent.change(card.getByRole("textbox", { name: QUESTION }), { target: { value: "지울 글" } });
+      onTestFinished(() => onlineManager.setOnline(true));
+      onlineManager.setOnline(false);
+      fireEvent.click(card.getByRole("button", { name: "저장" }));
+      expect(await card.findByRole("alert")).toHaveTextContent("적은 글은 그대로 있어요");
+      fireEvent.click(card.getByRole("button", { name: "닫기" }));
+      await goBack();
+      fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+      await settleHistory();
+      await act(async () => onlineManager.setOnline(true));
+      // 끊긴 채 보낸 한 번뿐이다
+      expect(notesAPI.saveMeditate).toHaveBeenCalledTimes(1);
     });
 
     it("저장한 답을 비우고 저장하면 빈 글을 보내 지운다", async () => {

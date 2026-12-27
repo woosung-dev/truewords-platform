@@ -924,6 +924,42 @@ describe("질문·답변 상세", () => {
     expect(requestBodies()[0]).toEqual({ query: "정성을 드린다는 게 뭔가요?", answer_mode: "beginner" });
   });
 
+  it("이어 묻는 칸에 쓰던 글이 있으면 다시 묻기 전에 묻는다. 계속 쓰면 질문을 보내지 않고, 나가면 그때 보낸다", async () => {
+    currentUser = { id: "u1" };
+    vi.mocked(asksAPI.detail).mockResolvedValue(detail());
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse(sseBody([SOURCE]))));
+    render(<AskDetail id={SID} />);
+    const field = await screen.findByRole("textbox", { name: "이어서 질문하기" });
+    fireEvent.change(field, { target: { value: "한 가지 더" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "다시 묻기" }));
+    expect(screen.getByRole("dialog", { name: "쓰던 질문을 지우고 나갈까요?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "계속 쓰기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(field).toHaveValue("한 가지 더");
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    // 다른 모델로 다시 묻는 길도 같은 질문을 거친다. 계속 쓰면 시트와 고른 모델이 남고 초점도 누른 버튼으로 돌아온다
+    fireEvent.click(screen.getByRole("button", { name: "답변 모델 변경" }));
+    fireEvent.click(screen.getByRole("radio", { name: /처음 믿는 분/ }));
+    const pick = screen.getByRole("button", { name: "이 모델로 다시 묻기" });
+    pick.focus();
+    fireEvent.click(pick);
+    expect(screen.getByRole("dialog", { name: "쓰던 질문을 지우고 나갈까요?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "계속 쓰기" }));
+    await waitFor(() => expect(pick).toHaveFocus());
+    expect(screen.getByRole("radio", { name: /처음 믿는 분/ })).toBeChecked();
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+
+    fireEvent.click(pick);
+    fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/ask\/live-/)));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(requestBodies()[0]).toEqual({ query: "정성을 드린다는 게 뭔가요?", answer_mode: "beginner" });
+  });
+
   it("저장은 메타 줄 오른쪽 아이콘이고 계정 기록(saved)에 남긴다. 따로 된 저장 버튼·배지는 없다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail());

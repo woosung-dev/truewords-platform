@@ -23,6 +23,8 @@ export function useMeditateNotes(userId: string | null, summaryId: string) {
   });
   const save = useMutation({
     mutationFn: (body: MeditateNoteInput) => notesAPI.saveMeditate(body),
+    // 연결이 끊겼을 때 멈춰 기다리지 않고 바로 실패로 알린다 — 지우고 나간 글이 연결된 뒤 저장되지 않게
+    networkMode: "always",
     onSuccess: ({ note }, body) => {
       client.setQueryData<MeditateNoteList>(key, (prev) => {
         const others = (prev?.items ?? []).filter((item) => item.question_index !== body.question_index);

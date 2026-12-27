@@ -101,6 +101,7 @@ function PageHelp({
   const [isWriting, setIsWriting] = useState(false);
   const guard = useLeaveGuard({
     isDirty: isWriting,
+    title: "쓰던 의견을 지우고 나갈까요?",
     body: "아직 보내지 않은 글과 표시한 화면이 사라져요. 되돌릴 수 없어요.",
     onBack: () => close(),
   });

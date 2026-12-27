@@ -119,6 +119,7 @@ function AskNewForm({ initial }: { initial: AskNewInitial }) {
   // 다른 화면이 채워 준 문장 그대로면 잃는 것이 없다. 로그인 안내에서는 글을 이 탭에 맡겨 두므로(keepDraft) 묻지 않는다
   const guard = useLeaveGuard({
     isDirty: !isGate && text !== "" && text !== initial.question.trim(),
+    title: "쓰던 질문을 지우고 나갈까요?",
     body: "아직 보내지 않은 질문이 사라져요. 되돌릴 수 없어요.",
   });
 

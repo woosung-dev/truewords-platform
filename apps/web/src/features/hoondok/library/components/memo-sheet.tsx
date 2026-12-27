@@ -49,9 +49,12 @@ export function MemoSheet({
   const isClearing = !isNew && initialNote !== "" && value === "";
   const guard = useLeaveGuard({
     isDirty: value !== "" && value !== initialNote.trim(),
+    isBusy: isSaving,
+    title: "쓰던 노트를 지우고 나갈까요?",
     body: "아직 저장하지 않은 노트가 사라져요. 되돌릴 수 없어요.",
     onBack: onClose,
   });
+  const close = () => guard.requestLeave(onClose);
 
   async function save() {
     setIsSaving(true);
@@ -87,11 +90,7 @@ export function MemoSheet({
 
   return (
     <>
-      <ReaderSheet
-        title={initialNote ? "노트 고치기" : "노트 남기기"}
-        onClose={() => guard.requestLeave(onClose)}
-        toast={toast}
-      >
+      <ReaderSheet title={initialNote ? "노트 고치기" : "노트 남기기"} onClose={close} toast={toast}>
         {figure}
         <label className="rd-memo__field" htmlFor={fieldId}>
           <span className="rd-sheet__lab">노트</span>

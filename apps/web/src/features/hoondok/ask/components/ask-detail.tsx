@@ -61,7 +61,7 @@ import {
   type RailItem,
   useEvidenceSheet,
 } from "./evidence-rail";
-import { FollowupSection } from "./followup-section";
+import { FollowupSection, type RequestLeave } from "./followup-section";
 import { ModeSheet } from "./mode-sheet";
 
 // react-markdown(unified·micromark) 은 답이 있을 때만 받는다 — 대기·근거 없음 화면의 첫 로드 JS 에서 뺀다.
@@ -393,6 +393,7 @@ export function AskDetail({ id }: { id: string }) {
   const [isModeSheetOpen, setIsModeSheetOpen] = useState(false);
   const lastTurnRef = useRef<HTMLElement>(null);
   const turnCountRef = useRef<number | null>(null);
+  const leaveRef = useRef<RequestLeave>(null);
 
   const liveEntry = isSession ? undefined : live.find((entry) => entry.key === id);
   const turns: ViewTurn[] = isSession ? mergeTurns(detail.data, live, id) : liveEntry ? [fromLive(liveEntry)] : [];
@@ -479,15 +480,24 @@ export function AskDetail({ id }: { id: string }) {
     if (turn.liveKey) retryLiveAsk(turn.liveKey, settle);
   }
 
-  /** 같은 질문을 (다른) 모델로 새로 묻는다 — 새 대화라 공개 신청은 따라가지 않는다. */
+  /**
+   * 같은 질문을 (다른) 모델로 새로 묻는다 — 새 대화라 공개 신청은 따라가지 않는다.
+   * 이어서 질문하기 칸에 쓰던 글이 있으면 먼저 묻고, 나가기를 골라야 보낸다(그 전에는 오늘 횟수를 쓰지 않는다).
+   */
   function askAgain(choice: AnswerChoice | undefined) {
     if (!first || quota.isExhausted) return;
     if (!user) return;
-    const key = startLiveAsk(
-      { ownerId: user.id, question: first.question, answerMode: choice && choice !== "auto" ? choice : undefined },
-      settle,
-    );
-    router.push(`/ask/${key}`);
+    const send = () => {
+      setIsModeSheetOpen(false);
+      const key = startLiveAsk(
+        { ownerId: user.id, question: first.question, answerMode: choice && choice !== "auto" ? choice : undefined },
+        settle,
+      );
+      router.push(`/ask/${key}`);
+    };
+    const requestLeave = leaveRef.current;
+    if (requestLeave) requestLeave(send);
+    else send();
   }
 
   /** 이어서 질문을 같은 대화로 보낸다. 보냈으면 true. */
@@ -682,6 +692,7 @@ export function AskDetail({ id }: { id: string }) {
         isBusy={isBusy}
         quota={quota}
         onSend={sendFollowup}
+        leaveRef={leaveRef}
       />
 
       {isModeSheetOpen && first.resolvedMode && (
@@ -691,9 +702,10 @@ export function AskDetail({ id }: { id: string }) {
           confirmLabel="이 모델로 다시 묻기"
           value={first.resolvedMode}
           onPick={(choice) => {
-            setIsModeSheetOpen(false);
-            // 카드에 보이는 모델 그대로 확정하면 닫기만 한다
-            if (choice !== first.resolvedMode) askAgain(choice);
+            // 카드에 보이는 모델 그대로 확정하면(또는 그사이 오늘 횟수를 다 썼으면) 닫기만 한다.
+            // 다른 모델이면 보낼 때 닫는다 — 먼저 닫으면 "계속 쓰기"로 머물 때 초점이 돌아갈 버튼이 없다
+            if (choice === first.resolvedMode || quota.isExhausted) setIsModeSheetOpen(false);
+            else askAgain(choice);
           }}
           onClose={() => setIsModeSheetOpen(false)}
         />

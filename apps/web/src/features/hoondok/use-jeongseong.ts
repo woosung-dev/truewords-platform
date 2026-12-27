@@ -62,6 +62,8 @@ export function useCreateJeongseong() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: JeongseongCreate) => jeongseongAPI.create(body),
+    // 시작하는 중에는 시트가 닫히지 않는다 — 연결이 끊겼을 때 멈춰 기다리지 않고 바로 실패로 알린다
+    networkMode: "always",
     onSuccess: () => invalidateJeongseong(queryClient),
   });
 }

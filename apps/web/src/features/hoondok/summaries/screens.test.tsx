@@ -1,15 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ApiError } from "@truewords/api-client-ts";
 import type { SummaryDetail } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { notesAPI } from "../note/notes-api";
 import { summariesAPI } from "./api";
 import { SummaryMarks } from "./marks";
 import { AI_NOTICE, readingMinutes, SummaryDetailScreen, SummaryListScreen } from "./screens";
 
 vi.mock("./api", () => ({ summariesAPI: { list: vi.fn(), detail: vi.fn(), evidence: vi.fn() } }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => window.location.pathname,
+}));
 const session = vi.hoisted(() => ({ user: null as { id: string } | null }));
 vi.mock("@/features/identity/use-current-user", () => ({
   useCurrentUser: () => ({ user: session.user, isLoading: false, isError: false, refetch: vi.fn() }),
@@ -245,6 +249,85 @@ it("근거 주소(?ev=)로 들어오면 근거 카드에서 시작한다", async
   window.history.replaceState(null, "", "/summaries/one");
 });
 
+const ASK = "쓰던 묵상을 지우고 나갈까요?";
+const PREVIEWABLE = { ...detail, evidence: [{ claim: "첫 근거", from: 5, to: 7, chunk_index: 13, chunk_id: "c-13" }] };
+
+it("되새길 물음에 적고 다른 화면 링크를 누르면 묻고, 이 화면에서 열리는 근거 링크는 묻지 않는다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValue(PREVIEWABLE);
+  vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["5 첫 말씀"] });
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "아침 햇살" } });
+  fireEvent.click(screen.getByRole("link", { name: "전체 요약" }));
+  expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "계속 쓰기" }));
+  expect(screen.getByRole("textbox")).toHaveValue("아침 햇살");
+
+  fireEvent.click(screen.getByRole("button", { name: "근거 확인하기" }));
+  fireEvent.click(screen.getByRole("link", { name: "말씀 5–7 원문에서 확인하기" }));
+  expect(await screen.findByRole("dialog", { name: "말씀 5–7" })).toBeInTheDocument();
+  expect(screen.queryByRole("dialog", { name: ASK })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+  await waitFor(() => expect(window.location.search).toBe(""));
+});
+
+it("앞 기록이 같은 요약이어도 나가기를 고르면 적은 답을 비우고, 다시 적으면 다시 묻는다", async () => {
+  // 근거를 연 주소(?ev=)로 돌아와 근거를 닫으면 같은 요약 주소가 두 칸 쌓인다
+  window.history.pushState(null, "", "/summaries/one");
+  window.history.pushState(null, "", "/summaries/one?ev=1");
+  onTestFinished(() => window.history.replaceState(null, "", "/"));
+  vi.mocked(summariesAPI.detail).mockResolvedValue(PREVIEWABLE);
+  vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["5 첫 말씀"] });
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "닫기" }));
+  fireEvent.click(screen.getByRole("button", { name: "되새길 물음" }));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "아침 햇살" } });
+
+  window.history.back();
+  expect(await screen.findByRole("dialog", { name: ASK })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "지우고 나가기" }));
+  // jsdom 의 뒤로 가기는 나중에 일어난다. 앞 기록까지 돌아가기를 기다린다
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(screen.getByRole("textbox")).toHaveValue("");
+
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "저녁 바람" } });
+  window.history.back();
+  expect(await screen.findByRole("dialog", { name: ASK })).toBeInTheDocument();
+});
+
+it("적은 뒤 요약을 다시 받지 못한 화면에서도 떠날 때 묻는다", async () => {
+  vi.mocked(summariesAPI.detail).mockResolvedValueOnce(detail);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <SummaryDetailScreen id="one" />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "되새길 물음" }));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "아침 햇살" } });
+  vi.mocked(summariesAPI.detail).mockRejectedValue(new ApiError(404, { message: "gone" }));
+  await act(() => client.invalidateQueries());
+  fireEvent.click(await screen.findByRole("link", { name: "요약 목록" }));
+  expect(screen.getByRole("dialog", { name: ASK })).toBeInTheDocument();
+});
+
+it("넓은 화면에서 근거를 연 채 되새길 물음으로 가면 근거를 닫는다", async () => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }),
+  });
+  onTestFinished(() => void Reflect.deleteProperty(window, "matchMedia"));
+  vi.mocked(summariesAPI.detail).mockResolvedValue(PREVIEWABLE);
+  vi.mocked(summariesAPI.evidence).mockResolvedValue({ exact: true, paragraphs: ["5 첫 말씀"] });
+  wrap(<SummaryDetailScreen id="one" />);
+  fireEvent.click(await screen.findByRole("button", { name: "근거 확인하기" }));
+  fireEvent.click(screen.getByRole("link", { name: "말씀 5–7 원문에서 확인하기" }));
+  expect(await screen.findByRole("button", { name: "원문 미리보기 닫기" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "되새길 물음" }));
+  expect(screen.queryByRole("button", { name: "원문 미리보기 닫기" })).not.toBeInTheDocument();
+  await waitFor(() => expect(window.location.search).toBe(""));
+});
+
 it("그림은 개념/장면 토글로 바꾸고 대체 텍스트를 지킨다", async () => {
   vi.mocked(summariesAPI.detail).mockResolvedValue(detail);
   wrap(<SummaryDetailScreen id="one" />);
@@ -366,6 +449,9 @@ it("읽기 시간은 최소 1분이다", () => {
   ).toBe(3);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // 적던 글을 둔 채 끝난 시험은 화면이 내려가며 가드가 넣은 기록 칸을 되돌린다 — 다음 시험의 주소를 바꾸지 않게 기다린다
+  cleanup();
+  await waitFor(() => expect(window.history.state?.hoondokLeaveGuard).toBeUndefined());
   vi.clearAllMocks();
 });

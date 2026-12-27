@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -103,7 +103,11 @@ beforeEach(() => {
   });
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => {
+afterEach(async () => {
+  // 적던 한 줄을 둔 채 끝난 시험은 화면이 내려가며 가드가 넣은 기록 칸을 되돌린다 — 다음 시험의 주소를 바꾸지 않게 기다린다
+  cleanup();
+  await waitFor(() => expect(window.history.state?.hoondokLeaveGuard).toBeUndefined());
+  window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
 });
 
@@ -273,6 +277,35 @@ describe("정성 시작 시트 (시안 11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/onboarding?returnTo=%2F%3Fsheet%3Djeongseong"));
+  });
+
+  it("시작하는 중에는 닫기를 눌러도 묻지도 닫지도 않는다 — 지웠다고 고른 정성이 시작되지 않게", async () => {
+    let respond: (response: Response) => void = () => {};
+    const respondLater = new Promise<Response>((resolve) => {
+      respond = resolve;
+    });
+    render(wrap(<ThemeHomeSheets />));
+    await toStep2();
+    fireEvent.change(screen.getByLabelText(/한 줄/), { target: { value: "먼저 듣기" } });
+    fetchMock.mockImplementationOnce(() => respondLater);
+    fireEvent.click(screen.getByRole("button", { name: "오늘부터 시작" }));
+    await waitFor(() => expect(lastPost().body).toMatchObject({ resolution: "먼저 듣기" }));
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    for (let turn = 0; turn < 2; turn += 1) {
+      await act(async () => {
+        window.history.back();
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      });
+      expect(window.history.state?.hoondokLeaveGuard).toBeDefined();
+    }
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    respond(json({ period: PERIOD }, 201));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledExactlyOnceWith("/", { scroll: false }));
+    expect(screen.queryByRole("dialog", { name: "쓰던 한 줄을 지우고 나갈까요?" })).toBeNull();
+    // 뒤로 가기를 받으려고 넣은 기록을 치우고 다시 넣지 않는다
+    expect(window.history.state?.hoondokLeaveGuard).toBeUndefined();
   });
 
   it("비로그인이 시트를 열면 폼 대신 로그인 안내를 보여준다", async () => {
@@ -499,6 +532,31 @@ describe("정성 마치기 (시안 13)", () => {
     fireEvent.click(screen.getByRole("button", { name: "정성 마치기" }));
     expect(await screen.findByRole("heading", { name: "정성을 여기서 마쳤어요" })).toBeInTheDocument();
     localStorage.removeItem(CLOSINGS_KEY);
+  });
+
+  it("한 줄을 적은 뒤 정성을 다시 받지 못한 화면에서도 떠날 때 묻는다", async () => {
+    // 지금 주소로 가는 링크는 떠나는 것이 아니라 묻지 않는다 — 실제 화면 주소에 둔다
+    window.history.replaceState(null, "", "/jeongseong/close");
+    loggedIn();
+    jeongseong({ period: PERIOD, last_ended: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <JeongseongCloseScreen />
+      </QueryClientProvider>,
+    );
+    fireEvent.change(await screen.findByLabelText(/지금 마음 한 줄/), { target: { value: "고마웠어요" } });
+
+    on("GET", "/hoondok/me/jeongseong", () => json({ message: "잠시 뒤 다시" }, 503));
+    await act(() => client.invalidateQueries());
+    fireEvent.click(await screen.findByRole("link", { name: "홈으로" }));
+    expect(screen.getByRole("dialog", { name: "쓰던 한 줄을 지우고 나갈까요?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "계속 쓰기" }));
+
+    // 다시 받으면 적던 한 줄이 그대로 있다
+    on("GET", "/hoondok/me/jeongseong", () => json({ period: PERIOD, last_ended: null }));
+    await act(() => client.invalidateQueries());
+    expect(await screen.findByLabelText(/지금 마음 한 줄/)).toHaveValue("고마웠어요");
   });
 
   it("마지막 날 오늘 훈독 전이면 '정성 마치기' 대신 안내와 '오늘 훈독 하기'만 보인다", async () => {

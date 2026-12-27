@@ -36,6 +36,8 @@ function MenuSheet({ collection, onClose }: { collection: CollectionDetail; onCl
   const [isNameDirty, setIsNameDirty] = useState(false);
   const guard = useLeaveGuard({
     isDirty: isNameDirty,
+    isBusy: rename.isPending,
+    title: "쓰던 모음 이름을 지우고 나갈까요?",
     body: "아직 저장하지 않은 모음 이름이 사라져요. 되돌릴 수 없어요.",
     onBack: onClose,
   });

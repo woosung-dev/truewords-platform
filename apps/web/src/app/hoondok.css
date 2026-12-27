@@ -841,6 +841,10 @@
     border: 1px solid var(--line);
     background: var(--surface);
   }
+  /* 쓰던 것을 지우는 버튼 — 선 버튼에 글자색만 얹는다 */
+  .btn--discard {
+    color: var(--accent-strong);
+  }
   .btn[disabled] {
     background: var(--surface-2);
     color: var(--ink-3);
