@@ -19,6 +19,8 @@ type NumberInputProps = Omit<
 function NumberInput({ value, min, max, onCommit, ...props }: NumberInputProps) {
   // 고치는 중인 글자. 초점이 없을 때는 항상 null 이라 바깥 값을 그대로 보여 준다.
   const [text, setText] = React.useState<string | null>(null);
+  // 고치기 시작할 때의 값. "20" 을 한 글자씩 지우면 도중의 "2" 가 반영되므로, 비운 채 벗어나면 이 값으로 되돌린다.
+  const before = React.useRef(value);
 
   return (
     <Input
@@ -27,6 +29,9 @@ function NumberInput({ value, min, max, onCommit, ...props }: NumberInputProps) 
       min={min}
       max={max}
       value={text ?? value}
+      onFocus={() => {
+        before.current = value;
+      }}
       onChange={(e) => {
         const next = e.target.value;
         setText(next);
@@ -37,6 +42,8 @@ function NumberInput({ value, min, max, onCommit, ...props }: NumberInputProps) 
         if (text) {
           const n = Math.min(max, Math.max(min, Number(text)));
           if (n !== value) onCommit(n);
+        } else if (text === "" && before.current !== undefined && before.current !== value) {
+          onCommit(before.current);
         }
         setText(null);
       }}
