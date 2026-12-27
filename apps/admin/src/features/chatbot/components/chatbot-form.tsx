@@ -41,7 +41,7 @@ export interface ChatbotFormValues {
     multiturn_enabled: boolean;
     // 고민이 섞이지 않은 질문에 《참부모론 해설》 문단을 근거로 더한다. 기본 false.
     doctrine_slot_enabled: boolean;
-    // 비중 검색 전용. 소스마다 20개씩 뽑아 질문과 가까운 순서(× 비중 배율)로 줄 세운다. 기본 false.
+    // 비중 검색 전용. 소스마다 20개까지만 남기고 뜻·낱말 등수를 합친 점수(× 비중)로 줄 세운다. 기본 false.
     equal_slots_enabled: boolean;
     // 레드팀 시연 — RAG-only 대조군 봇. true 면 시스템 프롬프트 전부 우회.
     raw_rag_only: boolean;
@@ -281,7 +281,7 @@ export function ChatbotForm({
                   소스마다 20개씩 고르게 찾기
                 </Label>
                 <span id="equal-slots-enabled-hint" className="col-start-2 text-xs text-muted-foreground">
-                  소스마다 문단을 20개까지 뽑고, 질문과 가까운 점수에 배율을 곱해 순서를 정합니다
+                  소스마다 문단을 20개까지만 남기고, 뜻과 낱말 순위를 합친 점수에 비중을 곱해 순서를 정합니다
                 </span>
               </div>
               <WeightedSourceEditor

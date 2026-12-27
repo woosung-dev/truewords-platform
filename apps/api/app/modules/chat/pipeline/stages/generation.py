@@ -19,6 +19,7 @@ import logging
 import re
 import unicodedata
 
+from app.core.common.gemini import MODEL_GENERATE, answer_model
 from app.modules.chat.generator import generate_answer
 from app.modules.chat.history import select_history_window
 from app.modules.chat.pipeline.context import ChatContext
@@ -266,6 +267,9 @@ def prompt_version(config: ChatbotRuntimeConfig) -> str:
         RERANK_SYSTEM_PROMPT,
         CARE_RERANK_SYSTEM_PROMPT,
     ]
+    # 답 쓰는 모델이 기본과 다를 때만 넣어, 기본 모델로 저장한 답은 그대로 쓴다.
+    if answer_model() != MODEL_GENERATE:
+        parts.append(answer_model())
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]
 
 

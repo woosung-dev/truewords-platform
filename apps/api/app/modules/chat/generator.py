@@ -1,4 +1,4 @@
-from app.core.common.gemini import generate_text
+from app.core.common.gemini import answer_model, generate_text
 from app.modules.chat.prompt import build_context_prompt
 from app.modules.chatbot.runtime_config import GenerationConfig
 from app.modules.search.hybrid import SearchResult
@@ -19,4 +19,5 @@ async def generate_answer(
     return await generate_text(
         prompt,
         system_instruction=generation_config.system_prompt,
+        model=answer_model(),
     )

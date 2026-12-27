@@ -3,7 +3,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
-from app.core.common.gemini import generate_text_stream
+from app.core.common.gemini import answer_model, generate_text_stream
 from app.modules.chat.pipeline.context import ChatContext
 from app.modules.chat.pipeline.stages.generation import ensure_counsel_in_answer
 from app.modules.chat.pipeline.state import PipelineState
@@ -22,7 +22,9 @@ async def generate_answer_stream(
 ) -> AsyncGenerator[str, None]:
     """검색 결과 기반 스트리밍 답변 생성. R2 — GenerationConfig 단일 인자."""
     prompt = build_context_prompt(query, results, history=history)
-    async for chunk in generate_text_stream(prompt, system_instruction=generation_config.system_prompt):
+    async for chunk in generate_text_stream(
+        prompt, system_instruction=generation_config.system_prompt, model=answer_model()
+    ):
         yield chunk
 
 

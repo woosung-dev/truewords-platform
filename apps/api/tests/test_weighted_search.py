@@ -234,62 +234,63 @@ async def test_non_integer_weights():
     assert results[1].source == "B"
 
 
-@pytest.mark.asyncio
-async def test_equal_slots_takes_20_per_source_and_ranks_by_similarity_times_boost():
-    """고르게 찾기: 소스마다 20건만 cosine 점수로 받아 비중^0.04 를 곱한 순서로 세운다."""
+def _hit(name, score, *tags):
+    return SearchResult(
+        text=name, volume=f"vol-{name}", chunk_index=0, score=score, source=tags[0], tags=tags, chunk_id=name
+    )
+
+
+async def _equal_slots(branches, weights, top_k=50):
+    """소스별 (뜻, 낱말) 결과를 주고 고르게 찾기를 돌린다. 값이 예외면 그 소스 검색이 실패한다."""
     from app.modules.search.weighted import WeightedConfig, WeightedSource, weighted_search
 
+    async def fake_branches(client, *, source_filter, **kwargs):
+        found = branches[source_filter[0]]
+        if isinstance(found, Exception):
+            raise found
+        return found
+
     config = WeightedConfig(
-        sources=[
-            # 임계값은 RRF 점수용이라 쓰이지 않아야 한다.
-            WeightedSource(source="A", weight=1.0, score_threshold=0.9),
-            WeightedSource(source="B", weight=5.0, score_threshold=0.9),
-        ],
+        # 임계값은 Qdrant RRF 점수용이라 쓰이지 않아야 한다.
+        sources=[WeightedSource(source=s, weight=w, score_threshold=0.9) for s, w in weights.items()],
         equal_slots=True,
     )
-    calls = []
-
-    async def fake_hybrid(client, query, top_k, source_filter, score_by_similarity, **kwargs):
-        calls.append((source_filter[0], top_k, score_by_similarity))
-        if source_filter[0] == "A":
-            return [_make_result("a_top", 0.80, "A"), _make_result("a_mid", 0.70, "A")]
-        return [_make_result("b_top", 0.72, "B"), _make_result("b_low", 0.60, "B")]
-
-    with patch("app.modules.search.weighted.hybrid_search", side_effect=fake_hybrid):
-        results = await weighted_search(client=AsyncMock(), query="test", config=config, top_k=50)
-
-    assert sorted(calls) == [("A", 20, True), ("B", 20, True)]
-    # 배율 ×1.07 은 비슷한 점수만 뒤집는다: b_top 0.768 > a_mid 0.70, 그래도 a_top 0.80 이 먼저다.
-    assert [r.text for r in results] == ["a_top", "b_top", "a_mid", "b_low"]
-    assert results[1].score == 0.72
+    with patch("app.modules.search.weighted.search_branches", side_effect=fake_branches):
+        return await weighted_search(client=AsyncMock(), query="test", config=config, top_k=top_k)
 
 
-@pytest.mark.asyncio
-async def test_score_by_similarity_rescores_only_rrf_winners():
-    """RRF 앞 top_k 건을 안쪽에서 고른 뒤 바깥 dense 질의가 cosine 점수를 매긴다."""
-    from app.modules.search.hybrid import hybrid_search
-
-    client = AsyncMock()
-    client.query_points.return_value = []
-    await hybrid_search(
-        client,
-        "질문",
-        top_k=20,
-        source_filter=["A"],
-        dense_embedding=MOCK_DENSE,
-        sparse_embedding=MOCK_SPARSE,
-        collection_name="c",
-        score_by_similarity=True,
+async def test_equal_slots_keeps_20_per_source_then_ranks_all_together():
+    """소스 안 RRF 앞 20건만 남기고, 남은 문단 전체의 뜻·낱말 등수로 다시 줄 세운다."""
+    many = [_hit(f"a{i:02d}", 0.9 - i * 0.01, "A") for i in range(30)]
+    # b1 은 뜻 점수가 가장 낮지만 낱말 갈래에서 전체 1등이라 두 등수의 합으로 맨 앞에 선다.
+    results = await _equal_slots(
+        {"A": (many, []), "B": ([_hit("b1", 0.3, "B")], [_hit("b1", 7.0, "B")])}, {"A": 1, "B": 1}
     )
 
-    kwargs = client.query_points.call_args.kwargs
-    assert kwargs["query"] == MOCK_DENSE
-    assert kwargs["using"] == "dense"
-    [fused] = kwargs["prefetch"]
-    assert fused["query"] == {"fusion": "rrf"}
-    assert fused["limit"] == 20
-    assert [p["using"] for p in fused["prefetch"]] == ["dense", "sparse"]
-    assert all(p["filter"] == kwargs["query_filter"] for p in fused["prefetch"])
+    assert [r.text for r in results] == ["b1", *(f"a{i:02d}" for i in range(20))]
+    assert results[0].score == pytest.approx(1 / (60 + 21) + 1 / (60 + 1))
+    assert results[1].score == pytest.approx(1 / (60 + 1))
+
+
+async def test_equal_slots_multiplies_weight_and_uses_largest_tag_weight():
+    """비중을 그대로 곱한다. 두 소스에 속한 문단은 큰 비중을, 낮은 비중 소스만 찾았어도 쓴다."""
+    dense_o = [_hit("o1", 0.9, "O"), _hit("both", 0.8, "O", "B")]
+    results = await _equal_slots({"O": (dense_o, []), "B": ([_hit("b1", 0.7, "B")], [])}, {"O": 0.9, "B": 1})
+
+    assert [r.text for r in results] == ["both", "b1", "o1"]
+    assert results[0].matched_sources == ("O",)
+
+
+async def test_equal_slots_returns_shared_chunk_once_and_survives_failed_source():
+    shared = _hit("both", 0.8, "A", "B")
+    results = await _equal_slots(
+        {"A": ([shared], []), "B": ([shared, _hit("b1", 0.7, "B")], []), "C": ConnectionError("down")},
+        {"A": 1, "B": 1, "C": 1},
+        top_k=1,
+    )
+
+    assert [r.text for r in results] == ["both"]
+    assert results[0].matched_sources == ("A", "B")
 
 
 @pytest.mark.parametrize("enabled", [True, False])
