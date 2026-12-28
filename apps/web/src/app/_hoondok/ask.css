@@ -333,8 +333,7 @@
     color: var(--ink-2);
   }
   .ask-pick__ic,
-  .ask-opt__ic,
-  .ask-model__ic {
+  .ask-opt__ic {
     display: grid;
     place-items: center;
     width: 36px;
@@ -650,49 +649,6 @@
     font-size: var(--fs-xs);
     color: var(--ink-2);
   }
-  /* 답한 모델 — 카드 대신 위아래 선 사이의 얇은 줄. 답 위에서 자리를 덜 차지한다 */
-  .ask-model {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 16px;
-    padding: 8px 0;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .ask-model__bd {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    line-height: 1.4;
-  }
-  .ask-model__k {
-    font-size: var(--fs-xs);
-    color: var(--ink-3);
-  }
-  .ask-model__name {
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-  .ask-model__name b {
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .ask-model__go {
-    min-width: 44px;
-    min-height: 44px;
-    margin-right: -8px;
-    padding: 0 12px;
-    border-radius: var(--r-full);
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--accent-strong);
-  }
-  .ask-model__go:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
   .ask-wait {
     margin: 20px 0 0;
     padding: 18px;
@@ -838,24 +794,44 @@
 
   /* 근거 색인 — 질문 아래에 근거 이름만 먼저 보인다. 말씀 본문은 목록·시트에서 한 번만 읽는다 */
   .ask-idx {
-    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
   }
   .ask-idx__k {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 5px;
-    margin: 0 0 6px;
+    margin: 0;
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--ink-2);
   }
+  /* 칩은 한 줄 — 넘치면 옆으로 민다(모바일은 화면 오른쪽 끝까지 흘린다). 안쪽 3px 는 초점 테두리가 잘리지 않을 자리다 */
   .ask-idx__chips {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1;
     gap: 6px;
+    min-width: 0;
+    margin: -3px calc(var(--gutter) * -1) -3px -3px;
+    padding: 3px var(--gutter) 3px 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ask-idx__chips::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .ask-idx__chips {
+      margin-right: -3px;
+      padding-right: 3px;
+    }
   }
   .ask-idx__chip {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 7px;
     max-width: 100%;
@@ -875,7 +851,7 @@
     white-space: nowrap;
   }
 
-  /* 답 끝 근거 번호 — 보이는 꼬리표는 22px, 누르는 칸은 44px */
+  /* 답 끝 근거 번호(이어서 한 답) — 보이는 꼬리표는 22px, 누르는 칸은 44px */
   .ask-refs {
     display: flex;
     flex-wrap: wrap;
@@ -1197,23 +1173,41 @@
     justify-content: flex-start;
     gap: 4px;
   }
+  /* 답 아래 행동 한 줄 — 다시 묻기(왼쪽)와 공개 상태(오른쪽). 문장이 길면 아래 줄로 내려간다 */
+  .ask-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  /* 공개 상태 — 문장 한 줄 + 밑줄 글 버튼(누르는 칸 44px) */
   .ask-public {
-    margin: 12px 0 0;
-    padding: 12px 14px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    font-size: var(--fs-sm);
-    line-height: 1.55;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 2px;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
     color: var(--ink-2);
   }
   .ask-public p {
     margin: 0;
   }
-  .ask-public p + p {
-    margin-top: 8px;
+  .ask-public__go {
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .ask-public .btn {
-    margin-top: 10px;
+  /* 답 면 다음 구역(근거 말씀)은 면의 테두리와 붙어 보이지 않게 조금 더 띄운다 */
+  .sect:has(> .ai-note) + .sect {
+    margin-top: 32px;
   }
 
   /* 이어서 한 질문 — 내 질문은 오른쪽 말풍선, 답은 아래 같은 패널 */
@@ -1234,10 +1228,8 @@
     font-weight: 600;
     line-height: 1.5;
   }
-  .ask-turn__by {
-    margin: 14px 0 8px;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
+  .ask-turn .ai-note {
+    margin-top: 14px;
   }
   .ask-turn__ev {
     margin-top: 10px;

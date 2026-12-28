@@ -104,7 +104,8 @@ test("로그인 → 질문 → 답 → 이어서 질문 → 저장 → 다시 �
   // 답이 끝나면 계정 대화 주소로 바뀐다
   await expect(page).toHaveURL(SESSION_URL);
   await expect(page.getByText(ANSWER).first()).toBeVisible();
-  await expect(page.getByText("이 모델이 답변했어요")).toBeVisible();
+  // 답 머리줄 — 답한 모델 옆에 다른 모델로 다시 묻는 버튼이 있다
+  await expect(page.getByRole("button", { name: "다른 모델로 듣기" })).toBeVisible();
   await expect(page.getByText(EVIDENCE).first()).toBeVisible();
   // 보내기 한 번 = 요청 한 번(dev StrictMode 에서도) — 하루 횟수를 두 번 쓰지 않는다
   expect(requests).toEqual([{ query: QUESTION }]);

@@ -1,7 +1,7 @@
 "use client";
 
-// 근거 말씀 — 질문 아래 색인 칩, 답 끝 근거 번호, 근거 카드 목록, 전문 시트. 질문 상세·공개 질문이 같이 쓴다.
-// 공식 원문은 흰 카드·실선 인용·검은 사각 번호, AI 설명은 점선(.ai-note)이라 색이 아닌 모양으로 갈린다 (DES §3.3).
+// 근거 말씀 — 질문 아래 색인 칩, 답 끝 근거 번호(이어서 한 답만), 근거 카드 목록, 전문 시트. 질문 상세·공개 질문이 같이 쓴다.
+// 공식 원문은 명조·실선 인용·검은 사각 번호, AI 설명은 머리줄이 붙은 고딕 글(.ai-note)이라 색이 아닌 모양으로 갈린다 (DES §3.3).
 // 카드마다 출처 줄이 말씀보다 먼저 오고 모르는 칸은 생략하지 않는다 (REQ-PWA-012).
 // 색인 칩·근거 번호·카드 어느 것을 눌러도 화면을 떠나지 않고 같은 전문 시트가 열린다. 근거 글은 답과 함께 이미 받았으므로
 // 시트는 따로 불러오지 않는다. 열림 상태는 지역 상태다.
@@ -105,7 +105,7 @@ function Words({ read }: { read: EvidenceText }) {
   ));
 }
 
-/** 질문 아래 근거 색인 — 근거 이름만 먼저 보이고 전문은 목록·시트에서 읽는다. */
+/** 질문 아래 근거 색인 — 근거 이름만 한 줄로 먼저 보이고(넘치면 옆으로 민다) 전문은 목록·시트에서 읽는다. */
 export function EvidenceIndex({ items, onOpen }: { items: RailItem[]; onOpen: (index: number) => void }) {
   if (items.length === 0) return null;
   return (
@@ -132,7 +132,7 @@ export function EvidenceIndex({ items, onOpen }: { items: RailItem[]; onOpen: (i
   );
 }
 
-/** 답 끝 근거 번호. 숫자가 의미를 담으므로 색만으로 구분하지 않는다 (DES §2.2). */
+/** 답 끝 근거 번호 — 근거 목록이 접혀 있는 이어서 한 답에 둔다. 숫자가 의미를 담으므로 색만으로 구분하지 않는다 (DES §2.2). */
 export function EvidenceRefs({ items, onOpen }: { items: RailItem[]; onOpen: (index: number) => void }) {
   if (items.length === 0) return null;
   return (

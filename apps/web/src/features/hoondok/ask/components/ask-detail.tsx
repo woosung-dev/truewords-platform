@@ -1,6 +1,7 @@
 "use client";
 
-// 질문·답변 상세 — 제목·날짜(+ 오른쪽 저장·공유) → 답한 모델(변경) → 근거 색인 → 답 → 근거 말씀 → 다시 묻기 → 공개
+// 질문·답변 상세 — 제목·날짜(+ 오른쪽 저장·공유) → 근거 색인 → 답(머리줄에 답한 모델·다른 모델로 듣기) → 근거 말씀
+// → 다시 묻기 · 공개 한 줄
 // → 이어서 한 질문들 → 관련 질문 → 하단 고정 "이어서 질문하기"(같은 session_id 로 잇는다).
 // 저장은 계정 기록의 saved 다(화면 이름도 저장). 앱바에 행동 자리가 없어 본문 메타 줄 오른쪽에 둔다.
 // 원본은 계정에 보관된 대화(`GET /hoondok/me/asks/{session_id}`)다. 지금 답을 받는 중인 질문만 메모리(live.ts)에서 그린다 —
@@ -10,11 +11,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
 import type { MyAskDetail, MyAskTurn, Source } from "@truewords/api-client-ts/types";
-import { MessageCircleQuestion, RotateCcw, Share2, Sparkles } from "lucide-react";
-import dynamic from "next/dynamic";
+import { MessageCircleQuestion, RotateCcw, Share2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HoondokButton, HoondokMascot } from "@/components/hoondok";
 import { isHoondokMascotEnabled } from "@/features/hoondok/flag";
 import { wordsHref } from "@/features/hoondok/library/api";
@@ -49,8 +49,9 @@ import {
   stopLiveAsk,
   subscribeLiveAsks,
 } from "../live";
-import { type AnswerChoice, answeredByLabel, answerModeInfo } from "../modes";
+import type { AnswerChoice } from "../modes";
 import { PUBLIC_STATUS_LABEL, publicQuestionsAPI } from "../public-api";
+import { AnswerNote, type AnswerSwap } from "./answer-note";
 import { AskLoginGate, DAILY_LIMIT_DONE, useAskQuota } from "./ask-gate";
 import { askNewReturnHref, keepDraft } from "./ask-new";
 import { BookmarkButton } from "./bookmark-button";
@@ -65,15 +66,11 @@ import {
 import { FollowupSection, type RequestLeave } from "./followup-section";
 import { ModeSheet } from "./mode-sheet";
 
-// react-markdown(unified·micromark) 은 답이 있을 때만 받는다 — 대기·근거 없음 화면의 첫 로드 JS 에서 뺀다.
-const AnswerMarkdown = dynamic(() => import("./answer-markdown").then((module) => module.AnswerMarkdown));
-
 // 서버가 관련 질문을 주지 않을 때의 고정 문장 `[가정]`. 누르면 이어서 질문하기 칸을 채우기만 하고 보내지 않는다.
 const FOLLOWUPS = ["이 말씀의 배경이 궁금해요", "오늘 어떻게 실천할 수 있나요", "비슷한 말씀이 더 있나요"] as const;
 
 const GATE_MESSAGE = "근거 말씀을 찾지 못했어요. 다른 표현으로 물어봐 주세요";
 // 사용자가 스스로 멈춘 것은 실패가 아니지만, 다시 물어볼 길은 오류 카드(입력 보존 + 다시 시도)와 같다.
-const DOCTRINE_LABEL = "해설 기준으로 답했어요 · 찾은 말씀이 없어 출처가 없어요";
 const STOPPED_MESSAGE = "질문을 그만뒀어요. 다시 시도하면 처음부터 찾아요";
 const BLOCKED_MESSAGE = "이 답은 공개할 수 없어요. 마음 돌봄·위기 안내로 답했거나 근거를 다시 확인할 수 없는 답이에요.";
 /** 횟수를 다 써서 막힌 버튼이 이유를 가리키는 안내 id. */
@@ -247,36 +244,6 @@ function useOriginalLink(enabled: boolean) {
   };
 }
 
-function AnswerNote({
-  answer,
-  disclaimer,
-  refs,
-  isDoctrine = false,
-  citeCount,
-  onCite,
-}: {
-  answer: string;
-  disclaimer?: string;
-  refs?: ReactNode;
-  isDoctrine?: boolean;
-  citeCount?: number;
-  onCite?: (index: number) => void;
-}) {
-  return (
-    <div className="ai-note">
-      <div className="ai-note__lab">
-        <Sparkles size={14} aria-hidden="true" />
-        AI 설명 · 공식 해설 아님
-      </div>
-      {isDoctrine && <p className="ask-basis">{DOCTRINE_LABEL}</p>}
-      <AnswerMarkdown answer={answer} citeCount={citeCount} onCite={onCite} />
-      {/* 근거 번호는 답 끝에 한 번만 붙인다 `[가정]` — 문장 단위 인용 위치는 모델이 주지 않는다 */}
-      {refs}
-      {disclaimer && <p className="ai-note__micro">{disclaimer}</p>}
-    </div>
-  );
-}
-
 /**
  * 근거 목록 한 줄. 말씀보다 출처가 먼저 온다. `/chat/stream` 은 화자·판본·공식성을 주지 않으므로 지어내지 않고,
  * "확인되지 않음" 으로 채우지도 않고 그 줄을 뺀다 (REQ-PWA-012).
@@ -297,14 +264,16 @@ function railItems(
 }
 
 /**
- * 답 + 근거 말씀. 색인 칩·답 끝 근거 번호·목록 카드가 같은 전문 시트를 연다(턴마다 따로).
- * 첫 답은 답 위에 근거 색인을, 아래에 제목 있는 근거 목록을 둔다. 이어서 한 답은 접힌 목록만 둔다.
+ * 답 + 근거 말씀. 색인 칩·답 속 근거 줄·목록 카드가 같은 전문 시트를 연다(턴마다 따로).
+ * 첫 답은 답 위에 근거 색인을, 아래에 제목 있는 근거 목록을 둔다. 이어서 한 답은 목록이 접혀 있어 답 끝에 근거 번호를 둔다.
  */
 function SourcedAnswer({
   answer,
   sources,
   unsourced,
   disclaimer,
+  mode,
+  swap,
   original,
   layout,
 }: {
@@ -312,21 +281,29 @@ function SourcedAnswer({
   sources: Source[];
   unsourced?: UnsourcedKind;
   disclaimer?: string;
+  mode?: AnswerMode;
+  /** 첫 답에만 준다 — 다른 모델로 다시 묻는 시트를 연다. */
+  swap?: AnswerSwap;
   original: ReturnType<typeof useOriginalLink>;
   layout: "section" | "folded";
 }) {
   const sheet = useEvidenceSheet();
+  const head = { mode, swap, verb: layout === "folded" ? "이어서 답했어요" : undefined };
   if (sources.length === 0) {
-    const plain = <AnswerNote answer={answer} disclaimer={disclaimer} isDoctrine={unsourced === "doctrine"} />;
+    const plain = (
+      <AnswerNote {...head} answer={answer} disclaimer={disclaimer} isDoctrine={unsourced === "doctrine"} />
+    );
     return layout === "section" ? <div className="sect">{plain}</div> : plain;
   }
   const shown = renumberCitations(answer, sources);
   const items = railItems(sources, original, citedLines(shown));
   const note = (
     <AnswerNote
+      {...head}
       answer={shown}
       disclaimer={disclaimer}
-      refs={<EvidenceRefs items={items} onOpen={sheet.show} />}
+      // 첫 답은 위 색인 칩과 바로 아래 목록이 같은 일을 한다. 이어서 한 답은 목록이 접혀 있어 번호 줄을 남긴다
+      refs={layout === "folded" ? <EvidenceRefs items={items} onOpen={sheet.show} /> : undefined}
       citeCount={items.length}
       onCite={sheet.show}
     />
@@ -481,8 +458,6 @@ export function AskDetail({ id }: { id: string }) {
   const followups = lastAnswered?.followups ?? [];
   // 고정 문장은 "이 말씀의…"처럼 근거 말씀이 있을 때만 맞는다
   const related = followups.length > 0 ? followups : lastAnswered?.sources.length ? FOLLOWUPS : [];
-  const modeInfo = first.resolvedMode ? answerModeInfo(first.resolvedMode) : null;
-  const ModeIcon = modeInfo?.icon;
   const isAnswered = first.status === "answered";
   const canFollowUp = isSession && Boolean(first.messageId);
   const saved = detail.data?.saved ?? false;
@@ -567,36 +542,11 @@ export function AskDetail({ id }: { id: string }) {
         )}
       </div>
 
-      {/* 횟수를 다 썼으면 막힌 버튼(변경·다시 묻기) 가까이에 이유를 둔다 — 버튼이 aria-describedby 로 가리킨다 */}
+      {/* 횟수를 다 썼으면 막힌 버튼(다른 모델로 듣기·다시 묻기) 가까이에 이유를 둔다 — 버튼이 aria-describedby 로 가리킨다 */}
       {quota.isExhausted && (
         <p id={QUOTA_REASON_ID} className="ask-quota ask-quota--out">
           {DAILY_LIMIT_DONE}
         </p>
-      )}
-
-      {isAnswered && modeInfo && ModeIcon && (
-        <div className="ask-model">
-          <span className="ask-model__ic" aria-hidden="true">
-            <ModeIcon size={18} />
-          </span>
-          <span className="ask-model__bd">
-            <span className="ask-model__k">이 모델이 답변했어요</span>
-            <span className="ask-model__name">
-              <b>{modeInfo.label}</b> · {modeInfo.description}
-            </span>
-          </span>
-          <button
-            className="ask-model__go"
-            type="button"
-            aria-haspopup="dialog"
-            aria-label="답변 모델 변경"
-            aria-describedby={quota.isExhausted ? QUOTA_REASON_ID : undefined}
-            disabled={quota.isExhausted}
-            onClick={() => setIsModeSheetOpen(true)}
-          >
-            변경
-          </button>
-        </div>
       )}
 
       {first.status === "pending" && (
@@ -628,26 +578,32 @@ export function AskDetail({ id }: { id: string }) {
             sources={first.sources}
             unsourced={first.unsourced}
             disclaimer={first.disclaimer}
+            mode={first.resolvedMode}
+            swap={
+              first.resolvedMode && {
+                onOpen: () => setIsModeSheetOpen(true),
+                isDisabled: quota.isExhausted,
+                reasonId: QUOTA_REASON_ID,
+              }
+            }
             original={original}
             layout="section"
           />
 
-          <div className="sect">
-            <div className="ask-acts">
-              <HoondokButton
-                variant="line"
-                isSmall
-                disabled={quota.isExhausted}
-                aria-describedby={quota.isExhausted ? QUOTA_REASON_ID : undefined}
-                onClick={() => askAgain(first.resolvedMode)}
-              >
-                <RotateCcw size={18} aria-hidden="true" />
-                다시 묻기
-              </HoondokButton>
-            </div>
-            <p className="hint ask-hint-line">내 계정에만 보관돼요</p>
+          {/* 답 아래 행동 한 줄 — 다시 묻기(왼쪽)와 공개 상태(오른쪽) */}
+          <div className="sect ask-end">
+            <HoondokButton
+              variant="line"
+              isSmall
+              disabled={quota.isExhausted}
+              aria-describedby={quota.isExhausted ? QUOTA_REASON_ID : undefined}
+              onClick={() => askAgain(first.resolvedMode)}
+            >
+              <RotateCcw size={18} aria-hidden="true" />
+              다시 묻기
+            </HoondokButton>
             {/* 출처가 없는 답은 공개 신청 대상이 아니다(서버도 거절한다) */}
-            {first.messageId && first.sources.length > 0 && (
+            {first.messageId && first.sources.length > 0 ? (
               <PublicSection
                 turn={first}
                 outcome={liveOfFirst?.publicOutcome}
@@ -662,6 +618,8 @@ export function AskDetail({ id }: { id: string }) {
                   settle();
                 }}
               />
+            ) : (
+              <p className="ask-public">내 계정에만 보관돼요</p>
             )}
           </div>
         </>
@@ -681,19 +639,15 @@ export function AskDetail({ id }: { id: string }) {
           {turn.status === "error" && <AskFailed turn={turn} onRetry={() => retry(turn)} returnTo={returnTo} />}
           {turn.status === "no-sources" && <AskNoSources />}
           {turn.status === "answered" && (
-            <>
-              {turn.resolvedMode && (
-                <p className="ask-turn__by">{answeredByLabel(turn.resolvedMode, "이어서 답했어요")}</p>
-              )}
-              <SourcedAnswer
-                answer={turn.answer}
-                sources={turn.sources}
-                unsourced={turn.unsourced}
-                disclaimer={turn.disclaimer}
-                original={original}
-                layout="folded"
-              />
-            </>
+            <SourcedAnswer
+              answer={turn.answer}
+              sources={turn.sources}
+              unsourced={turn.unsourced}
+              disclaimer={turn.disclaimer}
+              mode={turn.resolvedMode}
+              original={original}
+              layout="folded"
+            />
           )}
         </section>
       ))}
@@ -746,7 +700,7 @@ function patchPublicState(
 }
 
 /**
- * 첫 답의 공개 상태와 신청·내리기. 추천 질문은 식구가 공개를 허용한 답 중 관리자가 고른 것이다(DEC-PWA-025 2차).
+ * 첫 답의 공개 상태와 신청·내리기 — 문장 한 줄과 밑줄 글 버튼. 추천 질문은 식구가 공개를 허용한 답 중 관리자가 고른 것이다(DEC-PWA-025 2차).
  * 내리기는 서버 복사본을 바로 지워 되돌릴 수 없으므로 확인을 받고, 내린 뒤에는 다시 신청할 수 있다.
  */
 function PublicSection({
@@ -798,14 +752,19 @@ function PublicSection({
       <div className="ask-public">
         <p>
           {isPublished
-            ? "추천 질문에 이름 없이 올라가 있어요."
+            ? "추천 질문에 이름 없이 올라가 있어요"
             : turn.publicStatus === "hidden"
-              ? "관리자가 추천 질문으로 올리지 않기로 했어요."
-              : "공개를 허용했어요. 관리자가 골라 추천 질문으로 올릴 수 있어요."}
+              ? "관리자가 추천 질문으로 올리지 않기로 했어요"
+              : "추천 질문 공개를 허용했어요"}
         </p>
-        <HoondokButton variant="line" isSmall onClick={() => setIsConfirming(true)}>
-          {isPublished ? "추천에서 내리기" : "공개 허용 취소"}
-        </HoondokButton>
+        <button
+          className="ask-public__go"
+          type="button"
+          aria-label={isPublished ? "추천에서 내리기" : "공개 허용 취소"}
+          onClick={() => setIsConfirming(true)}
+        >
+          {isPublished ? "내리기" : "취소"}
+        </button>
         {isConfirming && (
           <ReaderSheet
             title={isPublished ? "추천에서 내릴까요?" : "공개 허용을 취소할까요?"}
@@ -835,7 +794,7 @@ function PublicSection({
       </p>
     );
   }
-  if (isSubmitting) {
+  if (isSubmitting || submit.isPending) {
     return (
       <p className="ask-public" role="status" aria-busy="true">
         공개 신청을 보내고 있어요
@@ -851,11 +810,11 @@ function PublicSection({
             ? "공개 허용을 취소했어요. 내 계정에서만 볼 수 있어요."
             : outcome === "failed" || submit.isError
               ? "공개 신청을 보내지 못했어요."
-              : "비공개 · 내 계정에서만 볼 수 있어요."}
+              : "내 계정에만 보관돼요"}
       </p>
-      <HoondokButton variant="line" isSmall isLoading={submit.isPending} onClick={() => submit.mutate()}>
+      <button className="ask-public__go" type="button" onClick={() => submit.mutate()}>
         {notice || outcome === "failed" || submit.isError ? "다시 공개 허용하기" : "공개 허용하기"}
-      </HoondokButton>
+      </button>
     </div>
   );
 }

@@ -1333,25 +1333,148 @@
     color: var(--ink-3);
   }
 
-  /* ---------- AI 설명 패널 (DES §2.9) : ask · library. 원래 _hoondok/ask.css ---------- */
-  /* 공식 원문(흰 카드 + 실선 인용)과 AI 글을 색이 아닌 모양으로 가른다 — 카드 없이 열린 글 + 왼쪽 2px 점선 + 점선 라벨 알약.
-     예전 8px 점 격자는 본문 뒤에서 읽기 소음이 돼 걷어냈다 (DES §2.1 AI 설명 박스) */
+  /* ---------- AI 설명 면 (DES §2.9) : ask. 원래 _hoondok/ask.css ---------- */
+  /* AI 답은 흰 면 한 장에 올린다 — 모바일은 화면 끝에서 끝까지(위아래 선), 768px 부터는 테두리와 둥근 모서리.
+     공식 원문(근거 카드: 명조 + 실선 인용 + 검은 번호)과는 색이 아닌 모양으로 갈린다 — 이 면은 고딕 본문 위에
+     머리줄("○○이 답했어요" · "AI 설명 · 공식 해설 아님")이 붙고 그림자가 없다.
+     예전 왼쪽 점선과 점선 라벨 알약은 2026-12-29 걷어냈다 (DES §2.1 AI 설명 박스) */
   .ai-note {
-    padding: 2px 0 2px 16px;
-    border-left: 2px dashed var(--line);
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 0 var(--gutter) 18px;
+    border-block: 1px solid var(--line-2);
+    background: var(--surface);
+  }
+  /* 답 끝 한 줄(.ai-note__more)이 있으면 그 줄이 면의 아래 여백을 맡는다 */
+  .ai-note--more {
+    padding-bottom: 0;
+  }
+  /* 머리줄 — 왼쪽에 답한 모델과 AI 설명 안내, 오른쪽에 버튼. 아주 좁으면(약 330px 아래) 버튼이 아래 줄로 내려간다 */
+  .ai-note__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 10px;
+    margin-bottom: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  /* 모바일은 아이콘을 이름 앞 글자 크기로 둔다 — 36px 원을 두면 360px 폰에서 안내 글이 세 줄로 접힌다 */
+  .ai-note__who {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    flex: 1 1 160px;
+    align-items: center;
+    gap: 1px 6px;
+    min-width: 0;
+    line-height: 1.4;
+  }
+  .ai-note__ic {
+    display: grid;
+    place-items: center;
+    color: var(--accent-strong);
+  }
+  .ai-note__by {
+    margin: 0;
+    font-size: var(--fs-md);
+    color: var(--ink-2);
+  }
+  .ai-note__by b {
+    font-weight: 700;
+    color: var(--ink);
   }
   .ai-note__lab {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .ai-note__lab svg,
+  .ai-note__swap svg,
+  .ai-note__more svg {
+    flex: none;
+  }
+  /* 다른 모델로 듣기 — 누르는 것임이 보이게 테두리 버튼(44px)으로 둔다. 근거 칩(옅은 선)보다 선이 진하다 */
+  .ai-note__swap {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 6px;
-    min-height: 28px;
-    margin-bottom: 8px;
-    padding: 0 10px 0 8px;
-    border: 1px dashed var(--ink-3);
-    border-radius: var(--r-full);
-    font-size: var(--fs-xs);
+    min-height: 44px;
+    padding: 0 14px 0 12px;
+    border: 1px solid var(--line-3);
+    border-radius: var(--r-sm);
+    background: var(--surface);
+    font-size: var(--fs-sm);
     font-weight: 600;
+    color: var(--ink);
+  }
+  .ai-note__swap:disabled {
+    border-color: var(--line);
+    color: var(--ink-3);
+    cursor: default;
+  }
+  /* 답 끝 한 줄 — 답을 다 읽은 자리에서 같은 시트를 연다 */
+  .ai-note__more {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    margin-top: 22px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+    text-align: left;
     color: var(--ink-2);
+  }
+  .ai-note__more-bd {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    line-height: 1.45;
+    font-size: var(--fs-xs);
+  }
+  .ai-note__more-bd b {
+    font-size: var(--fs-md);
+    font-weight: 700;
+    color: var(--ink);
+  }
+  @media (hover: hover) {
+    .ai-note__swap:not(:disabled):hover {
+      background: var(--surface-2);
+    }
+    .ai-note__more:hover b {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  .ai-note__swap:not(:disabled):active {
+    background: var(--surface-2);
+  }
+  @media (min-width: 768px) {
+    .ai-note {
+      margin-inline: -24px;
+      padding-inline: 24px;
+      border: 1px solid var(--line-2);
+      border-radius: var(--r);
+    }
+    /* 자리가 넉넉하면 모델 아이콘을 두 줄 높이의 원으로 둔다(모델 고르기 시트와 같은 모양) */
+    .ai-note__who {
+      column-gap: 10px;
+    }
+    .ai-note__ic {
+      grid-row: 1 / span 2;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+    }
+    .ai-note__ic ~ .ai-note__lab {
+      grid-column: 2;
+    }
   }
   .ai-note__body {
     margin: 0;
@@ -1382,14 +1505,12 @@
   .ai-note__body + .ai-note__list {
     margin-top: 6px;
   }
-  /* done 이벤트의 고지 — 본문보다 한 단계 작은 소문 */
+  /* 답의 고지(done 이벤트, 또는 보관된 답 끝에서 뗀 한 줄) — 본문보다 작은 글 */
   .ai-note__micro {
-    margin: 12px 0 0;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-    font-size: var(--fs-2xs);
+    margin: 16px 0 0;
+    font-size: var(--fs-xs);
     line-height: 1.5;
-    color: var(--ink-3);
+    color: var(--ink-2);
   }
 
   /* ---------- 칩 줄 · 칩 버튼 (DES §2.11) : jeongseong · library · worship.

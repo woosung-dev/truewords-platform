@@ -5,8 +5,7 @@
 // 열면 조회 1회를 기록한다(탭마다 질문당 한 번, 실패는 조용히). 조회수는 화면에 보이지 않는다 — 관리자 추천 순서에만 쓴다.
 import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@truewords/api-client-ts";
-import { MessageCircleQuestion, Sparkles } from "lucide-react";
-import dynamic from "next/dynamic";
+import { MessageCircleQuestion } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
@@ -14,12 +13,10 @@ import { publicQuestionKey } from "../../query-keys";
 import { useBookmarkToggle } from "../bookmarks";
 import { citedLines } from "../evidence-text";
 import { askFullDate, renumberCitations, sourceLabel } from "../format";
-import { answerModeInfo } from "../modes";
 import { publicQuestionsAPI } from "../public-api";
+import { AnswerNote } from "./answer-note";
 import { BookmarkButton } from "./bookmark-button";
 import { EvidenceIndex, EvidenceRail, EvidenceSheet, type RailItem, useEvidenceSheet } from "./evidence-rail";
-
-const AnswerMarkdown = dynamic(() => import("./answer-markdown").then((module) => module.AnswerMarkdown));
 
 // 이 탭에서 이미 센 공개 질문 id(sessionStorage). 저장소가 막힌 환경(사생활 모드)에서는 메모리로만 막는다. 질문 문장은 담지 않는다.
 const VIEWED_PREFIX = "hoondok:ask-viewed:";
@@ -93,8 +90,6 @@ export function AskPublic({ id }: { id: string }) {
   }
 
   const question = detail.data;
-  const mode = answerModeInfo(question.answer_mode);
-  const ModeIcon = mode.icon;
   const isBookmarked = question.bookmarked ?? false;
   // 공개 근거는 원문 위치가 없어 원문 링크를 달지 않는다(파일 머리말). 같은 권이 겹칠 수 있어 순번을 키에 넣는다.
   const answer = renumberCitations(question.answer_md, question.sources);
@@ -122,28 +117,10 @@ export function AskPublic({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="ask-model">
-        <span className="ask-model__ic" aria-hidden="true">
-          <ModeIcon size={18} />
-        </span>
-        <span className="ask-model__bd">
-          <span className="ask-model__k">이 모델이 답변했어요</span>
-          <span className="ask-model__name">
-            <b>{mode.label}</b> · {mode.description}
-          </span>
-        </span>
-      </div>
-
       <EvidenceIndex items={items} onOpen={sheet.show} />
 
       <div className="sect">
-        <div className="ai-note">
-          <div className="ai-note__lab">
-            <Sparkles size={14} aria-hidden="true" />
-            AI 설명 · 공식 해설 아님
-          </div>
-          <AnswerMarkdown answer={answer} citeCount={items.length} onCite={sheet.show} />
-        </div>
+        <AnswerNote answer={answer} mode={question.answer_mode} citeCount={items.length} onCite={sheet.show} />
       </div>
 
       {items.length > 0 && (
