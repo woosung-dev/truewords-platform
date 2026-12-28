@@ -146,7 +146,8 @@ describe("HomeGreeting 오늘의 하늘", () => {
     loggedOut();
     const { container } = render(wrap(<HomeGreeting serverSlot="day" />));
     expect(await screen.findByText("11월 9일 월요일")).toBeInTheDocument();
-    expect(screen.getByText(pickGreeting("night", "2026-11-09"))).toBeInTheDocument();
+    // 두 줄 인사의 줄바꿈은 화면 글자에서 띄어쓰기로 읽힌다
+    expect(screen.getByText(pickGreeting("night", "2026-11-09").replace("\n", " "))).toBeInTheDocument();
     expect(container.querySelector(".sky")).toHaveAttribute("data-sky", "night");
     expect(container.querySelector("img")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
@@ -167,7 +168,9 @@ describe("HomeGreeting 오늘의 하늘", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToString(wrap(<HomeGreeting serverSlot="day" />));
     document.body.appendChild(container);
-    expect(container.querySelector(".sky__greet")).toHaveTextContent(pickGreeting("day", "2026-11-12"));
+    expect(container.querySelector(".sky__greet")).toHaveTextContent(
+      pickGreeting("day", "2026-11-12").replace("\n", " "),
+    );
     const onRecoverableError = vi.fn();
     const root = await act(async () =>
       hydrateRoot(container, wrap(<HomeGreeting serverSlot="day" />), { onRecoverableError }),

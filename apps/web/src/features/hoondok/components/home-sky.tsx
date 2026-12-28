@@ -128,8 +128,21 @@ function useReturningDay(date: string): boolean {
   return isReturning;
 }
 
+/** 인사 문장에 적힌 화면별 줄바꿈 자리(greeting.ts)를 <br> 로 바꾼다. "\n" 은 CSS(pre-line)가 끊는다 */
+function greetingNodes(text: string): ReactNode {
+  if (!text.includes("{")) return text;
+  const nodes: ReactNode[] = [];
+  let offset = 0;
+  for (const part of text.split(/(\{m\}|\{pc\})/)) {
+    if (part === "{m}" || part === "{pc}") nodes.push(<br key={offset} data-on={part === "{m}" ? "m" : "pc"} />);
+    else if (part) nodes.push(part);
+    offset += part.length;
+  }
+  return nodes;
+}
+
 /**
- * 히어로 하늘 + 인사. 이 화면에서 가장 큰 글자다. 날짜 · 한 줄 인사뿐이고 이름 인사 줄은 두지 않는다(D13 — 하늘 안 글자는 칩 하나까지).
+ * 히어로 하늘 + 인사. 이 화면에서 가장 큰 글자다. 날짜 · 인사(시간대 기본 문장은 두 줄)뿐이고 이름 인사 줄은 두지 않는다(D13 — 하늘 안 글자는 칩 하나까지).
  * children 은 인사 바로 아래 정성 칩과 오른쪽 위 고정 자리의 별(HomeWeek)이다. 부엉이는 시간대 자세만 쓴다(완료·연속일로 바꾸지 않는다).
  */
 export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; children?: ReactNode }) {
@@ -144,7 +157,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   // 신호는 마운트 뒤에야 걸리고 서버 스냅숏은 비어 있어 hydration 동안은 마치기 전 문장이다
   const { signal } = useNoticeState();
   const isDone = signal?.placement === "home" && signal.isReadDone;
-  // 1일이 토요일 밤이면 별자리 옆에 맞춘 짧은 문장 — HomeWeek 의 별자리와 같은 판정(홈 배경 편성의 밤 시간대)이다
+  // 토요일 밤이면 별자리 옆에 맞춘 짧은 한 줄 문장 — HomeWeek 의 별자리와 같은 판정(홈 배경 편성의 밤 시간대)이다
   const isClosingNight = slot === "night";
   const greeting = pickGreeting(slot, date, { isReturning, isDone, isClosingNight });
   // 처음 그린 문장(서버 렌더와 같다)에서 바뀔 때만 짧게 나타난다 — 첫 그림은 움직이지 않는다(움직임 줄이기면 hoondok.css 가 끈다)
@@ -179,7 +192,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
         <div className="sky__tx">
           <p className="sky__date">{lineDateLabel(date)}</p>
           <p key={greeting} className="sky__greet" data-swap={greeting === firstGreeting ? undefined : ""}>
-            {greeting}
+            {greetingNodes(greeting)}
           </p>
         </div>
         {children}
