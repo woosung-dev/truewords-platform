@@ -157,7 +157,7 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     tabId: "today",
     variant: "app",
   },
-  // 맞춤 말씀 (기본값 9·10). 관심사는 설정 "나에게 맞추기"·홈 책갈피에서, 마음 한 장은 전체 메뉴 말씀 묶음에서 들어온다.
+  // 맞춤 말씀 (기본값 9·10). 관심사는 설정 "나에게 맞추기"·홈 책갈피에서, 마음 한 장은 메뉴에서 뺐고 주소로만 열린다.
   // 본문은 설정형 560 (personal.css `.ps-form`)
   {
     match: "/garden/interests",
