@@ -5,11 +5,14 @@
 // 카드마다 출처 줄이 말씀보다 먼저 오고 모르는 칸은 생략하지 않는다 (REQ-PWA-012).
 // 색인 칩·근거 번호·카드 어느 것을 눌러도 화면을 떠나지 않고 같은 전문 시트가 열린다. 근거 글은 답과 함께 이미 받았으므로
 // 시트는 따로 불러오지 않는다. 열림 상태는 지역 상태다.
+// 근거 글은 PDF 줄바꿈이 든 청크라 문단으로 다시 이어 명조·양쪽 맞춤으로 읽히게 한다(evidence-text.ts). 형광펜은 답이
+// 그 근거를 설명한 줄과 가장 가까운 문장이다 — 카드는 그 문장만, 시트는 전체 글에 표시해 보인다.
 // 문장마다 근거 번호를 다는 것은 API 가 문장별 인용을 주지 않아 하지 않는다 — 지어낸 연결은 근거 신뢰를 깬다.
 import { BookOpen, ChevronLeft, ChevronRight, Info, Lock, Star } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import { ReaderSheet } from "@/features/hoondok/library/components/reader-sheet";
+import { type EvidenceText, readEvidence } from "../evidence-text";
 
 export type RailItem = {
   key: string;
@@ -22,6 +25,8 @@ export type RailItem = {
   href?: string;
   /** href 가 없을 때 원문 링크 자리에 둘 안내. */
   notice?: string;
+  /** 답이 이 근거를 설명한 줄 — 형광펜 문장을 고르는 데 쓴다. */
+  hint?: string;
 };
 
 /** 열린 근거 번호(0부터)를 들고 있다. 색인 칩·근거 번호·목록이 같은 시트를 연다. */
@@ -31,7 +36,7 @@ export function useEvidenceSheet() {
 }
 
 /** 공식 원문 번호 꼬리표. 답 끝 번호·칩·카드·시트가 같은 모양이라 짝이 바로 보인다. */
-function Num({ n, size }: { n: number; size?: "sm" | "lg" }) {
+function Num({ n, size }: { n: number; size?: "sm" }) {
   return (
     <span className={`ask-num${size ? ` ask-num--${size}` : ""}`} aria-hidden="true">
       {n}
@@ -39,10 +44,10 @@ function Num({ n, size }: { n: number; size?: "sm" | "lg" }) {
   );
 }
 
-function SourceHead({ item, index, size }: { item: RailItem; index: number; size?: "lg" }) {
+function SourceHead({ item, index }: { item: RailItem; index: number }) {
   return (
     <div className="ask-src">
-      <Num n={index + 1} size={size} />
+      <Num n={index + 1} />
       <div className="ask-src__t">
         <p className="ask-src__name">{item.label}</p>
         {item.meta && (
@@ -54,6 +59,50 @@ function SourceHead({ item, index, size }: { item: RailItem; index: number; size
       </div>
     </div>
   );
+}
+
+const CUT = "…";
+
+/** 카드 발췌 — 형광펜 문장이 있으면 그 문장만, 없으면 글 첫머리를 보인다(4줄까지). */
+function Excerpt({ read }: { read: EvidenceText }) {
+  if (read.marked.length === 0) {
+    return (
+      <>
+        {read.isCutBefore && <span className="ask-word__cut">{`${CUT} `}</span>}
+        {read.paras.map((para) => para.parts.map((part) => part.text).join("")).join(" ")}
+      </>
+    );
+  }
+  return read.marked.map((sentence, order) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: 문장 순서가 곧 글 순서다
+    <Fragment key={order}>
+      {order > 0 && <span className="ask-word__cut">{` ${CUT} `}</span>}
+      <mark>{sentence}</mark>
+    </Fragment>
+  ));
+}
+
+/** 전문 — 문단마다 절 번호·말씀·출처 괄호를 나눠 그린다. */
+function Words({ read }: { read: EvidenceText }) {
+  return read.paras.map((para, order) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: 문단 순서가 곧 글 순서다
+    <p key={order}>
+      {order === 0 && read.isCutBefore && <span className="ask-word__cut">{`${CUT} `}</span>}
+      {para.verse && <span className="ask-word__vn">{para.verse}</span>}
+      {para.parts.map((part, at) => {
+        if (part.kind === "text") return part.text;
+        const body = part.text.trimEnd();
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: 조각 순서가 곧 글 순서다
+          <Fragment key={at}>
+            {part.kind === "mark" ? <mark>{body}</mark> : <span className="ask-word__rf">{body}</span>}
+            {part.text.slice(body.length)}
+          </Fragment>
+        );
+      })}
+      {order === read.paras.length - 1 && read.isCutAfter && <span className="ask-word__cut">{` ${CUT}`}</span>}
+    </p>
+  ));
 }
 
 /** 질문 아래 근거 색인 — 근거 이름만 먼저 보이고 전문은 목록·시트에서 읽는다. */
@@ -123,22 +172,21 @@ export function EvidenceRail({ items, onOpen }: { items: RailItem[]; onOpen: (in
               </span>
             )}
             <SourceHead item={item} index={index} />
-            <span className="scripture ask-ev__t">{item.text}</span>
+            <span className="ask-word ask-ev__t">
+              <Excerpt read={readEvidence(item.text, item.hint)} />
+            </span>
             <span className="ask-ev__foot">
-              {item.href ? (
-                <span className="ask-ev__more">
-                  원문 보기
-                  <ChevronRight size={16} aria-hidden="true" />
+              {!item.href && item.notice && (
+                <span className="ask-ev__notice">
+                  <Lock size={14} aria-hidden="true" />
+                  {item.notice}
                 </span>
-              ) : (
-                <>
-                  <span className="ask-ev__notice">
-                    {item.notice && <Lock size={14} aria-hidden="true" />}
-                    {item.notice}
-                  </span>
-                  <ChevronRight className="ask-ev__chev" size={16} aria-hidden="true" />
-                </>
               )}
+              {/* 카드는 전문 시트를 연다 — 원문(책) 링크는 시트 안에 있다 */}
+              <span className="ask-ev__more">
+                전문 보기
+                <ChevronRight size={16} aria-hidden="true" />
+              </span>
             </span>
           </button>
         </li>
@@ -161,61 +209,72 @@ export function EvidenceSheet({
   const bodyRef = useRef<HTMLDivElement>(null);
   const item = items[index];
   if (!item) return null;
+  const read = readEvidence(item.text, item.hint);
   // 문단이 길어 끝까지 내려 읽고 넘기므로, 새 근거는 첫 줄부터 보이게 시트를 맨 위로 올린다.
-  // 누른 아래 버튼은 화면 밖으로 나가므로 포커스도 위쪽 그 근거 번호로 옮긴다(화면 낭독기가 새 근거 이름을 읽는다).
+  // 포커스도 위쪽 그 근거 번호로 옮긴다(화면 낭독기가 새 근거 이름을 읽는다).
   function move(next: number) {
     const panel = bodyRef.current?.closest(".sheet__panel");
     if (panel) panel.scrollTop = 0;
-    bodyRef.current?.querySelectorAll<HTMLElement>(".ask-evs__go")[next]?.focus({ preventScroll: true });
+    panel?.querySelectorAll<HTMLElement>(".ask-evs__go")[next]?.focus({ preventScroll: true });
     onMove(next);
   }
+  const pager = items.length > 1 && (
+    // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
+    <div className="ask-evs__pos" role="group" aria-label="근거 고르기">
+      {items.map((other, i) => (
+        <button
+          type="button"
+          key={other.key}
+          className="ask-evs__go"
+          onClick={() => move(i)}
+          aria-current={i === index ? "true" : undefined}
+          aria-label={`근거 ${i + 1} ${other.label}`}
+        >
+          <span>{i + 1}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
-    <ReaderSheet title={`근거 ${index + 1} · ${item.label}`} onClose={onClose}>
+    <ReaderSheet title={`근거 ${index + 1} · ${item.label}`} onClose={onClose} head={pager}>
       <div className="ask-evs" ref={bodyRef}>
-        {items.length > 1 && (
-          // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
-          <div className="ask-evs__pos" role="group" aria-label="근거 고르기">
-            {items.map((other, i) => (
-              <button
-                type="button"
-                key={other.key}
-                className="ask-evs__go"
-                onClick={() => move(i)}
-                aria-current={i === index ? "true" : undefined}
-                aria-label={`근거 ${i + 1} ${other.label}`}
-              >
-                <span>{i + 1}</span>
-              </button>
-            ))}
-          </div>
-        )}
         <div className="ask-evs__card">
-          <SourceHead item={item} index={index} size="lg" />
-          <p className="scripture ask-evs__t">{item.text}</p>
-        </div>
-        {item.href ? (
-          <Link className="ask-evs__orig" href={item.href}>
-            원문 보기
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>
-        ) : (
-          item.notice && (
-            <p className="ask-evs__note">
-              <Lock size={14} aria-hidden="true" />
-              {item.notice}
+          {read.marked.length > 0 && (
+            <p className="ask-evs__cap">
+              <span className="ask-evs__sw" aria-hidden="true" />
+              답과 가장 가까운 부분
             </p>
-          )
+          )}
+          <div className="ask-word">
+            <Words read={read} />
+          </div>
+        </div>
+        {!item.href && item.notice && (
+          <p className="ask-evs__note">
+            <Lock size={14} aria-hidden="true" />
+            {item.notice}
+          </p>
         )}
-        {items.length > 1 && (
-          <nav className="ask-evs__nav" aria-label="근거 넘기기">
-            <button type="button" onClick={() => move(index - 1)} disabled={index === 0}>
-              <ChevronLeft size={18} aria-hidden="true" />
-              이전 근거
-            </button>
-            <button type="button" onClick={() => move(index + 1)} disabled={index === items.length - 1}>
-              다음 근거
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
+        {(items.length > 1 || item.href) && (
+          <nav className="ask-evs__foot" aria-label="근거 넘기기">
+            {items.length > 1 && (
+              <button type="button" onClick={() => move(index - 1)} disabled={index === 0}>
+                <ChevronLeft size={18} aria-hidden="true" />
+                이전 근거
+              </button>
+            )}
+            {item.href && (
+              <Link className="ask-evs__orig" href={item.href}>
+                원문 보기
+                <ChevronRight size={16} aria-hidden="true" />
+              </Link>
+            )}
+            {items.length > 1 && (
+              <button type="button" onClick={() => move(index + 1)} disabled={index === items.length - 1}>
+                다음 근거
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            )}
           </nav>
         )}
       </div>

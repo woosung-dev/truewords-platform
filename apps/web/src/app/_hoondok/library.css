@@ -1588,6 +1588,31 @@
   .rd-sheet__close {
     margin-top: 10px;
   }
+  /* 제목 위 줄(ReaderSheet head) — 글을 내려 읽어도 닫기가 시트 위에 남는다 */
+  .rd-sheet__top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    min-height: 44px;
+    background: var(--paper);
+  }
+  .rd-sheet__top > :first-child:not(.rd-sheet__x) {
+    margin-right: auto;
+  }
+  .rd-sheet__x {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 2px 0 10px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--ink-2);
+  }
   /* 확인 시트 버튼 줄 — 닫기(보조, 왼쪽 1)와 주 행동(오른쪽 2)을 같은 높이로 한 줄에 둔다 */
   .rd-sheet__acts {
     display: flex;

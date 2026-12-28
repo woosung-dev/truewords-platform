@@ -847,6 +847,27 @@ describe("질문·답변 상세", () => {
     expect(screen.getByRole("dialog", { name: "근거 1 · 천성경 1편 3장" })).toBeInTheDocument();
   });
 
+  it("답 속 `[n] 출처 — 설명` 줄을 누르면 그 근거의 전문 시트가 열리고, 설명과 가장 가까운 문장에 형광펜이 쳐진다", async () => {
+    currentUser = { id: "u1" };
+    const text = "가정은 사랑을 배우는 첫 학교입니다. 부모의 사랑을 받고 자란 자녀가 형제를 사랑하게 됩니다.";
+    const second = { volume: "평화경", text, score: 0.6, source: "B", citation_number: 4 };
+    const answer_md = "가정이 먼저입니다.\n\n- [4] 평화경 — 가정은 사랑을 배우는 첫 학교라고 하십니다.";
+    vi.mocked(asksAPI.detail).mockResolvedValue(
+      detail([turn({ sources: [{ ...SOURCE, citation_number: 1 }, second], answer_md })]),
+    );
+    render(<AskDetail id={SID} />);
+    // 카드 발췌는 형광펜 문장만 보인다
+    const card = await screen.findByRole("button", { name: "근거 2 평화경 말씀 전문 보기" });
+    expect(within(card).getByText("가정은 사랑을 배우는 첫 학교입니다.").tagName).toBe("MARK");
+    expect(within(card).queryByText(/형제를 사랑하게/)).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: /^근거 2 ?평화경 — 가정은/ }));
+    const sheet = screen.getByRole("dialog", { name: "근거 2 · 평화경" });
+    expect(within(sheet).getByText("가정은 사랑을 배우는 첫 학교입니다.").tagName).toBe("MARK");
+    expect(within(sheet).getByText(/형제를 사랑하게 됩니다\./)).toBeInTheDocument();
+    expect(within(sheet).getByText("답과 가장 가까운 부분")).toBeInTheDocument();
+  });
+
   it("답이 [2]·[5] 만 인용하면 본문과 카드 번호를 1·2 로 이어 보인다 — 계정 기록과 공개 질문이 같다", async () => {
     currentUser = { id: "u1" };
     const cited = [

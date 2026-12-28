@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { ReaderToast, useReaderToast } from "@/features/hoondok/library/components/reader-toast";
 import { publicQuestionKey } from "../../query-keys";
 import { useBookmarkToggle } from "../bookmarks";
+import { citedLines } from "../evidence-text";
 import { askFullDate, renumberCitations, sourceLabel } from "../format";
 import { answerModeInfo } from "../modes";
 import { publicQuestionsAPI } from "../public-api";
@@ -96,8 +97,11 @@ export function AskPublic({ id }: { id: string }) {
   const ModeIcon = mode.icon;
   const isBookmarked = question.bookmarked ?? false;
   // 공개 근거는 원문 위치가 없어 원문 링크를 달지 않는다(파일 머리말). 같은 권이 겹칠 수 있어 순번을 키에 넣는다.
+  const answer = renumberCitations(question.answer_md, question.sources);
+  const hints = citedLines(answer);
   const items: RailItem[] = question.sources.map((source, order) => ({
     key: `${order}-${source.volume}`,
+    hint: hints.get(order + 1),
     label: sourceLabel({ volume: source.volume, display_name: null }),
     text: source.text,
   }));
@@ -138,7 +142,7 @@ export function AskPublic({ id }: { id: string }) {
             <Sparkles size={14} aria-hidden="true" />
             AI 설명 · 공식 해설 아님
           </div>
-          <AnswerMarkdown answer={renumberCitations(question.answer_md, question.sources)} />
+          <AnswerMarkdown answer={answer} citeCount={items.length} onCite={sheet.show} />
         </div>
       </div>
 

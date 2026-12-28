@@ -33,6 +33,7 @@ import {
 } from "../ask-stream";
 import { ASKS_KEY, askDetailKey, asksAPI, isSessionId } from "../asks-api";
 import { useBookmarkToggle } from "../bookmarks";
+import { citedLines } from "../evidence-text";
 import { askFullDate, renumberCitations, sourceLabel } from "../format";
 import { useClearLegacyAskItems } from "../legacy";
 import {
@@ -251,11 +252,15 @@ function AnswerNote({
   disclaimer,
   refs,
   isDoctrine = false,
+  citeCount,
+  onCite,
 }: {
   answer: string;
   disclaimer?: string;
   refs?: ReactNode;
   isDoctrine?: boolean;
+  citeCount?: number;
+  onCite?: (index: number) => void;
 }) {
   return (
     <div className="ai-note">
@@ -264,7 +269,7 @@ function AnswerNote({
         AI 설명 · 공식 해설 아님
       </div>
       {isDoctrine && <p className="ask-basis">{DOCTRINE_LABEL}</p>}
-      <AnswerMarkdown answer={answer} />
+      <AnswerMarkdown answer={answer} citeCount={citeCount} onCite={onCite} />
       {/* 근거 번호는 답 끝에 한 번만 붙인다 `[가정]` — 문장 단위 인용 위치는 모델이 주지 않는다 */}
       {refs}
       {disclaimer && <p className="ai-note__micro">{disclaimer}</p>}
@@ -276,8 +281,13 @@ function AnswerNote({
  * 근거 목록 한 줄. 말씀보다 출처가 먼저 온다. `/chat/stream` 은 화자·판본·공식성을 주지 않으므로 지어내지 않고,
  * "확인되지 않음" 으로 채우지도 않고 그 줄을 뺀다 (REQ-PWA-012).
  */
-function railItems(sources: Source[], original: ReturnType<typeof useOriginalLink>): RailItem[] {
+function railItems(
+  sources: Source[],
+  original: ReturnType<typeof useOriginalLink>,
+  hints: Map<number, string>,
+): RailItem[] {
   return sources.map((source, order) => ({
+    hint: hints.get(order + 1),
     key: source.chunk_id || `${order}-${source.volume}`,
     label: sourceLabel(source),
     text: source.text,
@@ -310,12 +320,15 @@ function SourcedAnswer({
     const plain = <AnswerNote answer={answer} disclaimer={disclaimer} isDoctrine={unsourced === "doctrine"} />;
     return layout === "section" ? <div className="sect">{plain}</div> : plain;
   }
-  const items = railItems(sources, original);
+  const shown = renumberCitations(answer, sources);
+  const items = railItems(sources, original, citedLines(shown));
   const note = (
     <AnswerNote
-      answer={renumberCitations(answer, sources)}
+      answer={shown}
       disclaimer={disclaimer}
       refs={<EvidenceRefs items={items} onOpen={sheet.show} />}
+      citeCount={items.length}
+      onCite={sheet.show}
     />
   );
   return (

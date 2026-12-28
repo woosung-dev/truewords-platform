@@ -1363,11 +1363,12 @@
     margin-top: 10px;
   }
   /* 답 본문의 마크다운 소제목·목록 (AnswerMarkdown) */
+  /* 소제목은 본문과 같은 크기·색에 굵기와 위 여백으로 가른다 — 본문보다 작고 흐리면 단락 사이에 묻힌다 */
   .ai-note__head {
-    margin: 20px 0 4px;
-    font-size: var(--fs-md);
+    margin: 28px 0 6px;
+    font-size: var(--fs-lg);
     font-weight: 700;
-    color: var(--ink-2);
+    color: var(--ink);
   }
   .ai-note__list {
     margin: 6px 0 0;
