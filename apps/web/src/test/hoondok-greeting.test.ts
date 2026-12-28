@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CLOSING_NIGHT_GREETINGS,
   DONE_GREETINGS,
   NEW_MONTH_GREETING,
   NEW_MONTH_NIGHT_GREETING,
@@ -19,17 +20,28 @@ const FIRST_DAY = "2026-12-01";
 const FIRST_SUNDAY = "2026-11-01";
 const ALL_MOMENTS = { isReturning: true, isDone: true };
 
-// 하늘 인사는 390px 화면에서 별·부엉이를 비켜 한 줄에 들어가야 한다(결정 5).
-// 밤은 토요일 별자리(150px)가 오른쪽 위를 차지해 글자 칸이 더 좁다.
-describe("하늘 한 줄 인사", () => {
-  it("모든 인사가 짧은 한 줄이다(밤은 더 짧다)", () => {
+// 시간대 기본 인사는 두 줄이고, 한 줄은 360px 화면에서 별·부엉이를 비킨 글자 칸에 들어가야 한다.
+// 토요일 밤은 별자리(150px)가 오른쪽 위를 차지해 글자 칸이 더 좁아 짧은 한 줄을 쓴다.
+describe("하늘 인사", () => {
+  it("시간대 기본 인사는 두 줄이고 줄마다 글자 칸에 들어가는 길이다", () => {
+    for (const slot of SLOTS) {
+      for (const text of SKY_GREETINGS[slot]) {
+        const lines = text.split(/\n|\{m\}/);
+        expect(lines, text).toHaveLength(2);
+        for (const line of lines) expect(line.replace("{pc}", "").trim().length, text).toBeLessThanOrEqual(17);
+      }
+    }
+  });
+
+  it("그 밖의 인사는 짧은 한 줄이다(밤은 더 짧다)", () => {
     for (const slot of SLOTS) {
       const limit = slot === "night" ? 12 : 16;
-      for (const line of [...SKY_GREETINGS[slot], ...DONE_GREETINGS[slot]]) {
+      for (const line of DONE_GREETINGS[slot]) {
         expect(line.length, line).toBeLessThanOrEqual(limit);
         expect(line).not.toContain("\n");
       }
     }
+    for (const line of CLOSING_NIGHT_GREETINGS) expect(line.length, line).toBeLessThanOrEqual(12);
     for (const line of RETURN_GREETINGS) expect(line.length, line).toBeLessThanOrEqual(12);
     expect(SUNDAY_GREETING.length).toBeLessThanOrEqual(16);
     expect(NEW_MONTH_GREETING.length).toBeLessThanOrEqual(16);
@@ -52,6 +64,14 @@ describe("하늘 한 줄 인사", () => {
     expect(pickGreeting("night", FIRST_DAY, { isReturning: false, isDone: false, isClosingNight: true })).toBe(
       NEW_MONTH_GREETING,
     );
+  });
+
+  it("토요일 밤(별자리가 보이는 때)에는 짧은 한 줄 인사를 쓴다", () => {
+    // 2026-12-19 는 토요일
+    const closing = { isReturning: false, isDone: false, isClosingNight: true };
+    expect(CLOSING_NIGHT_GREETINGS).toContain(pickGreeting("night", "2026-12-19", closing));
+    expect(SKY_GREETINGS.night).toContain(pickGreeting("night", THURSDAY, closing));
+    expect(SKY_GREETINGS.day).toContain(pickGreeting("day", "2026-12-19"));
   });
 
   it("일요일에는 시간대·돌아온 날·마친 뒤와 상관없이 주일 인사를 쓴다", () => {
