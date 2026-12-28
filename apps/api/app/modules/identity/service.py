@@ -82,7 +82,7 @@ class IdentityService:
     async def delete_account(self, user: User, purgers: Sequence[UserDataPurger]) -> None:
         """API-HD-011 "내 데이터 삭제 — 기록을 모두 지워요".
 
-        훈독 기록은 하드 삭제, 계정은 deleted_at 소프트 삭제 + 이메일을 `deleted:{id}` 로 익명화해 같은 주소로
+        훈독 기록은 하드 삭제, 계정은 deleted_at 소프트 삭제 + 이메일을 `deleted:{id}` 로 익명화하고 이름을 비워 같은 주소로
         다시 가입할 수 있게 한다(unique 인덱스 충돌 없음). 발급된 쿠키는 get_optional_user 가 deleted_at 으로 거른다.
         """
         # 잠금 순서는 사용자 → 정성 기간이다. 지연된 오류 저장과 삭제를 직렬화한다.
@@ -94,6 +94,7 @@ class IdentityService:
             await purger.delete_for_user(user.id)
         user.deleted_at = utcnow()
         user.email = f"deleted:{user.id}"
+        user.display_name = ""
         # 로그인 수단도 같은 트랜잭션에서 지운다 — 같은 구글 계정으로 다시 가입할 수 있어야 한다.
         await self.identities.delete_for_user(user.id)
         user.password_hash = None

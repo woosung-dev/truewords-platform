@@ -127,7 +127,6 @@
   "apps/api/tests/test_suggested_questions_privacy.py": 1,
   "apps/web/src/app/(hoondok)/c/[id]/page.tsx": 3,
   "apps/web/src/app/(hoondok)/onboarding/name/page.tsx": 1,
-  "apps/web/src/app/(hoondok)/privacy/page.tsx": 2,
   "apps/web/src/components/hoondok/app-shell.tsx": 1,
   "apps/web/src/components/hoondok/dialog-sheet.tsx": 1,
   "apps/web/src/components/hoondok/mascot.tsx": 1,

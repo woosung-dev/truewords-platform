@@ -352,7 +352,7 @@ DELETE /hoondok/auth/me
 204 + `Set-Cookie: hoondok_token=; Max-Age=0`. 서버는 한 트랜잭션으로:
 
 1. 본인 `mission_logs` · `jeongseong_periods` **하드 삭제**
-2. `users.deleted_at = now`, `users.email = "deleted:{id}"` 로 익명화 — 같은 주소로 다시 가입할 수 있다(unique 인덱스 충돌 없음). `display_name` 은 그대로 둔다
+2. `users.deleted_at = now`, `users.email = "deleted:{id}"` 로 익명화 — 같은 주소로 다시 가입할 수 있다(unique 인덱스 충돌 없음). `display_name` 은 빈 문자열로 비운다
 3. 본인 `user_identities` **하드 삭제**, `users.password_hash = NULL` — 같은 구글 계정으로 다시 가입할 수 있고 비밀번호 해시가 남지 않는다
 
 이후 `GET /hoondok/auth/me` 는 401(`get_optional_user` 가 `deleted_at` 사용자를 거른다), 이미 발급된 토큰도 같은 이유로 무효다. 로그인은 익명화된 이메일로 찾을 수 없어 401. 401 미인증 · 403 CSRF. 물리 삭제 주기(`[가정: 30일]`)는 비범위.
