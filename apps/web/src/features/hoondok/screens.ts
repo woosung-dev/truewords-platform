@@ -78,6 +78,13 @@ export const HOONDOK_SCREENS: readonly HoondokScreen[] = [
     hideSearchLink: true,
   },
   {
+    match: "/privacy/vendors",
+    title: "업체와 국외 이전 현황",
+    backHref: "/privacy",
+    variant: "read",
+    hideSearchLink: true,
+  },
+  {
     match: "/offline",
     title: "오프라인",
     backHref: "/",

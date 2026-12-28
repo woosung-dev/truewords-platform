@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.core.common.clock import utcnow
 from app.core.common.middleware import HoondokAccessLogFilter
 from app.main import app
 from app.modules.hoondok.dependencies import get_journey_service
@@ -319,6 +320,19 @@ async def test_error_saves_only_safe_fields(setup):
     )
     row = (await session.execute(select(ClientErrorEvent))).scalar_one()
     assert row.path == "/words/:id" and row.message == "API 서비스 오류" and row.user_id is None
+
+
+@pytest.mark.asyncio
+async def test_error_save_removes_rows_past_retention(setup):
+    session, svc, _, _ = setup
+    for days in (91, 89):
+        session.add(
+            ClientErrorEvent(kind="unhandled", message=str(days), path="/", occurred_at=utcnow() - timedelta(days=days))
+        )
+    await session.commit()
+    await ClientErrorService(svc.repo).record(ClientErrorInput(kind="api_5xx", path="/"), None)
+    left = (await session.execute(select(ClientErrorEvent.message))).scalars().all()
+    assert sorted(left) == ["89", "API 서비스 오류"]
 
 
 @pytest.mark.parametrize(

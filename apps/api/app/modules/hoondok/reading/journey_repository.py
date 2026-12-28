@@ -1,12 +1,14 @@
 """권리와 정성 원문 저장소. DB 접근과 동시 생성 제약을 한곳에 둔다."""
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
+from app.core.common.clock import utcnow
 from app.modules.hoondok.models import (
     ClientErrorEvent,
     ContentRight,
@@ -14,6 +16,9 @@ from app.modules.hoondok.models import (
     JeongseongReading,
 )
 from app.modules.identity.models import User
+
+# 앱 오류 기록 보관 기간. 개인정보 처리방침(/privacy)의 "오류 기록 최대 90일"과 같은 값이다
+ERROR_RETENTION_DAYS = 90
 
 
 class JourneyRepository:
@@ -104,4 +109,10 @@ class JourneyRepository:
                 await self.session.rollback()
                 return
         self.session.add(event)
+        # 처리방침에 적은 보관 기간. 새 오류를 넣을 때 지난 행을 함께 지운다
+        await self.session.execute(
+            delete(ClientErrorEvent)
+            .where(col(ClientErrorEvent.occurred_at) < utcnow() - timedelta(days=ERROR_RETENTION_DAYS))
+            .execution_options(synchronize_session=False)
+        )
         await self.session.commit()

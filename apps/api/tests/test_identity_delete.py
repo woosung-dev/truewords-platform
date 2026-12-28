@@ -102,6 +102,7 @@ async def test_delete_account_sets_deleted_at_anonymizes_email_and_blocks_login(
     fetched = await users.get_by_id(user.id)
     assert fetched is not None and fetched.deleted_at is not None
     assert fetched.email == f"deleted:{user.id}"
+    assert fetched.display_name == ""
     assert fetched.password_hash is None
     assert (await session.execute(select(UserIdentity))).first() is None  # 같은 구글 계정으로 다시 가입할 수 있다
     assert await users.get_by_email("del@example.com") is None

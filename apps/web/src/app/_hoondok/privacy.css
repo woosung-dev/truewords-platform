@@ -1,5 +1,5 @@
-/* 개인정보 처리방침 (/privacy). 조문형 안내문이라 장식 없이 굵기·간격·가는 선으로만 구분한다.
-   색은 토큰(var())만 쓴다. 2열 표는 좁은 화면에 맞추고, 넓은 표만 감싼 상자 안에서 가로로 밀어 본다. */
+/* 개인정보 처리방침 (/privacy). 짧은 안내문이라 장식 없이 굵기·간격·가는 선으로만 구분한다.
+   색은 토큰(var())만 쓴다. 넓은 업체 표만 감싼 상자 안에서 가로로 밀어 본다. */
 .hd-app {
   .pv {
     line-height: 1.65;
@@ -35,14 +35,35 @@
     font-size: var(--fs-md);
   }
 
-  .pv-list {
-    list-style: disc;
-    margin: 0 0 10px;
-    padding-left: 1.2em;
+  /* 처리 항목 — 목적은 굵게, 항목은 아래 줄에 */
+  .pv-items {
+    margin: 0 0 14px;
     font-size: var(--fs-md);
   }
-  .pv-list li + li {
-    margin-top: 4px;
+  .pv-items div + div {
+    margin-top: 10px;
+  }
+  .pv-items dt {
+    font-weight: 600;
+  }
+  .pv-items dd {
+    margin: 0;
+    color: var(--ink-2);
+  }
+
+  /* 업체 현황으로 가는 버튼 모양 링크 */
+  .pv-go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    text-align: center;
   }
 
   /* 표 — 가는 선, 머리칸만 옅은 바탕 */
@@ -79,48 +100,19 @@
     margin: 0;
   }
   .pv-table--wide {
-    min-width: 560px;
+    min-width: 600px;
   }
-
-  /* 제3조 — 맡기는 일로 묶고 업체는 작은 글씨로 단다 */
-  .pv-task {
-    padding: 16px 0;
-    border-top: 1px solid var(--line);
+  /* 나라 칸이 한 글자씩 꺾이지 않게 한다 */
+  .pv-table--wide td:nth-child(3),
+  .pv-table--wide th:nth-child(3) {
+    white-space: nowrap;
   }
-  .pv-task__title {
-    margin: 0 0 4px;
-    font-size: var(--fs-md);
-    font-weight: 600;
-  }
-  .pv-task .pv-task__desc {
-    margin: 0;
-    color: var(--ink-2);
-    font-size: var(--fs-sm);
-  }
-  .pv-task__list {
-    list-style: none;
-    margin: 8px 0 0;
-    padding: 0;
+  .pv-table__contact {
+    display: block;
+    white-space: nowrap;
     color: var(--ink-3);
     font-size: var(--fs-xs);
-    overflow-wrap: anywhere;
-  }
-  .pv-task__list li + li {
-    margin-top: 6px;
-  }
-  .pv-task__list li:has(.pv-task__desc) + li {
-    margin-top: 12px;
-  }
-  /* 이메일은 중간에서 끊지 않고 통째로 다음 줄로 보낸다 */
-  .pv-task__contact {
-    display: inline-block;
-    max-width: 100%;
-  }
-  .pv-sect .pv-task__basis {
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-    color: var(--ink-2);
-    font-size: var(--fs-sm);
+    font-weight: 400;
   }
 
   .pv-link {
