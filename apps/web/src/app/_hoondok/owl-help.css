@@ -361,48 +361,17 @@
   }
 }
 
-/* 정원과 설정에서는 고정 도움 버튼이 기록·알림 시각을 가리지 않게 본문 끝에 둔다. */
+/* 떠 있는 도움 버튼이 화면 끝의 기록·설정 줄을 가리지 않게 그만큼 아래 여백을 둔다 */
 .hd-app {
-  .oh-launch[data-footer] {
-    position: static;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0;
-    margin: 0 auto 14px;
-    z-index: auto;
+  .gd-screen,
+  .ra-settings,
+  .bks,
+  .bkc-detail {
+    padding-bottom: 96px;
   }
-  .oh-beta {
-    padding-inline: 12px;
-    border-left: 1px solid var(--line-2);
-    color: var(--ink-2);
-    font-size: var(--fs-xs);
-    line-height: 1.2;
-  }
-  .oh-launch[data-footer] .oh-face {
-    width: auto;
-    height: 44px;
-    padding: 0 12px;
-    border: none;
-    border-radius: var(--r-sm);
-    background: transparent;
-    box-shadow: none;
-    color: var(--ink-2);
-  }
-  .oh-launch[data-footer] .oh-face img {
-    width: 26px;
-    height: 26px;
-    clip-path: circle(50%);
-  }
-  .oh-launch[data-footer] .oh-face span {
-    position: static;
-    padding: 0;
-    background: transparent;
-    color: inherit;
-    font-size: var(--fs-sm);
-  }
-  @media (max-width: 1023.98px) {
-    &:has(.oh-launch[data-footer]) > .nav {
-      order: 1;
-    }
+  /* AI 질문은 질문하기 버튼 위에 한 칸 더 올라앉고, 훈독 표지·마침은 하단 탭이 없어 그만큼 더 비운다 */
+  .snowpage:has(.ask-fab),
+  .md-screen:has(> .pagesky--md) {
+    padding-bottom: 136px;
   }
 }

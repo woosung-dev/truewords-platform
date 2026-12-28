@@ -130,14 +130,3 @@ export function SkyCabin() {
     </svg>
   );
 }
-
-/** 화면 맨 끝의 흰 눈밭 — 완만한 언덕 한 줄 아래로 흰 바닥이 이어진다. 집·나무는 두지 않는다 */
-export function SceneEnd() {
-  return (
-    <div className="scene scene--end" aria-hidden="true">
-      <svg aria-hidden="true" viewBox="0 0 1280 40" preserveAspectRatio="none">
-        <path className="sc-front" d="M0 30 C 260 8 500 20 700 18 S 1100 36 1280 12 L1280 40 L0 40Z" />
-      </svg>
-    </div>
-  );
-}
