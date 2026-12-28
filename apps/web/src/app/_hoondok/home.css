@@ -907,29 +907,6 @@
   .home__ground .sect__meta {
     color: var(--ink-2);
   }
-  .scene {
-    position: relative;
-    pointer-events: none;
-    line-height: 0;
-  }
-  .scene svg {
-    display: block;
-    width: 100%;
-    height: 32px;
-  }
-  /* 맨 끝은 흰 바닥이다. 언덕 곡선 아래로 흰 면이 조금 자리를 차지한다 */
-  .scene--end {
-    padding-top: 72px;
-  }
-  .scene--end::after {
-    content: "";
-    display: block;
-    height: 88px;
-    background: var(--surface);
-  }
-  .sc-front {
-    fill: var(--surface);
-  }
   .sc-pine {
     fill: var(--pine);
     transition: fill 1.1s;
@@ -979,11 +956,8 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
+    padding-bottom: 72px; /* 떠 있는 도움 버튼이 마지막 줄을 가리지 않게 */
     background: var(--quiet);
-  }
-  .snowpage > .scene--end {
-    margin-top: auto;
-    padding-top: 20px;
   }
   .snowpage .notice,
   .snowpage .sect__meta {

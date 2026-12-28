@@ -24,7 +24,7 @@ import { ChevronRight, Quote } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ConfirmSheet, HoondokButton, HoondokMascot, type MascotPose, SceneEnd, SkyStars } from "@/components/hoondok";
+import { ConfirmSheet, HoondokButton, HoondokMascot, type MascotPose, SkyStars } from "@/components/hoondok";
 import { isHoondokCardsEnabled } from "@/features/hoondok/flag";
 import type { SkySlot } from "@/features/hoondok/sky";
 import { onboardingHref } from "@/features/identity/gate";
@@ -218,16 +218,14 @@ function Notice({ notice, onRetry }: { notice: Exclude<HandoffNotice, null>; onR
   );
 }
 
-/** 화면 하나의 틀. 표지·마침은 위에 하늘 머리(sky), 맨 끝에 눈 풍경(hasEnd)을 둔다 */
+/** 화면 하나의 틀. 표지·마침은 위에 하늘 머리(sky)를 둔다 */
 function Frame({
   sky,
-  hasEnd = false,
   children,
   confirm,
   prefs,
 }: {
   sky?: ReactNode;
-  hasEnd?: boolean;
   children: ReactNode;
   /** 확인 창. `.md` 의 큰 버튼 값이 닿지 않게 밖에 그려 다른 화면의 확인 창과 같은 모양으로 둔다 */
   confirm?: ReactNode;
@@ -242,7 +240,6 @@ function Frame({
     >
       {sky}
       <section className="col col--read md">{children}</section>
-      {hasEnd && <SceneEnd />}
       {confirm}
     </div>
   );
@@ -443,7 +440,6 @@ function Flow({
   if (screen === "cover") {
     return (
       <Frame
-        hasEnd
         confirm={restartSheet}
         sky={
           <SkyHead
@@ -503,7 +499,6 @@ function Flow({
     return (
       <Frame
         prefs={settings.prefs}
-        hasEnd
         confirm={restartSheet}
         sky={
           <SkyHead

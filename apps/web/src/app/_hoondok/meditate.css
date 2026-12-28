@@ -49,17 +49,13 @@
   .pagesky--md .pagesky__t:focus {
     outline: none;
   }
-  /* 화면 셋(표지·단계·마침)의 틀: 하늘 머리 → 본문 → 맨 끝 눈 풍경. 바탕은 조용한 단색 */
+  /* 화면 셋(표지·단계·마침)의 틀: 하늘 머리 → 본문. 바탕은 조용한 단색 */
   .md-screen {
     display: flex;
     flex-direction: column;
     flex: 1;
     min-width: 0;
     background: var(--quiet);
-  }
-  .md-screen > .scene--end {
-    margin-top: auto;
-    padding-top: 20px;
   }
   .md-screen > .col {
     width: 100%;
