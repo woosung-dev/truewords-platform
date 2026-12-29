@@ -310,12 +310,8 @@ describe("서고 저작물 계층", () => {
   // 결정 16 — 핀은 전체 메뉴와 같은 즐겨찾기 저작물이고, 누르면 즐겨찾기 필터에 바로 모인다
   it("책 핀을 누르면 즐겨찾기 필터에 그 책이 모인다", async () => {
     loggedIn();
-    // 칩 줄은 분류가 1개 이상일 때만 보인다(결정 10차)
-    vi.mocked(libraryAPI.list).mockResolvedValue({
-      items: [ITEM, OTHER],
-      works: [WORK],
-      categories: [{ id: "k1", name: "선집", series: [SERIES] }],
-    });
+    // 관리자 분류가 0개여도 로그인하면 전체·즐겨찾기 칩이 보인다
+    vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM, OTHER], works: [WORK], categories: [] });
     show(LibraryPage());
     await screen.findByRole("article", { name: "문선명선생 말씀선집" });
     fireEvent.click(screen.getByRole("button", { name: /^즐겨찾기\s*0$/ }));
@@ -393,7 +389,7 @@ describe("서고 분류 칩", () => {
     expect(shelfCategories(WORKS, [{ id: "k3", name: "빈 분류", series: ["gone"] }])).toEqual([]);
   });
 
-  it("분류가 0개면 전체·즐겨찾기까지 칩 줄째 숨긴다", async () => {
+  it("비로그인은 분류가 0개면 칩 줄째 숨긴다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: [] });
     show(LibraryPage());
     await screen.findByRole("article", { name: "평화경" });

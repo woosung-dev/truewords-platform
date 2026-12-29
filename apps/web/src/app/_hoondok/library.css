@@ -30,7 +30,8 @@
   button.sect__meta::after {
     content: "";
     position: absolute;
-    inset: -13px -14px;
+    /* 오른쪽으로 넓히면 검색 창 본문이 가로로 넘쳐 스크롤 막대가 생긴다 — 왼쪽·위아래로만 넓힌다 */
+    inset: -13px 0 -13px -14px;
   }
 
   /* ---------- 007 서고 : 이어 읽기 · 저작물 선반 ---------- */

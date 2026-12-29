@@ -316,10 +316,11 @@ export function LibraryScreen() {
   const isPinned = (series: string) => isLoggedIn && favorites.works.some((saved) => saved.series === series);
   // 즐겨찾기 수는 지금 서고에 있는 책만 센다 — 공개가 닫힌 저작물의 옛 핀은 세지 않는다
   const pinned = works.filter((work) => isPinned(work.series));
-  // 관리자 서고 분류 칩. 분류가 0개면(빈 상태로 시작) 전체·즐겨찾기까지 칩 줄째 숨긴다.
+  // 관리자 서고 분류 칩. 로그인하면 분류가 0개여도 전체·즐겨찾기를 보인다 — 핀으로 고른 책만 모아 볼 자리가 있어야 한다.
+  // 비로그인은 즐겨찾기 칩이 없으므로 분류가 0개면 칩 줄째 숨긴다.
   // 다시 읽기가 실패하면 React Query 가 옛 data 를 남긴 채 오류가 되므로 칩 줄은 query.isSuccess 로 가린다
   const categories = shelfCategories(works, query.data?.categories);
-  const showFilter = query.isSuccess && works.length > 0 && categories.length > 0;
+  const showFilter = query.isSuccess && works.length > 0 && (isLoggedIn || categories.length > 0);
   const category = categories.find((item) => item.key === filter) ?? null;
   // 칩 줄이 숨거나 고른 분류가 새로 불러온 목록에서 사라지면 전체로 돌아간다
   const active = showFilter && ((filter === "fav" && isLoggedIn) || category) ? filter : "all";
