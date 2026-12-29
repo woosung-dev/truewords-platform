@@ -21,6 +21,13 @@
   &:has(.notice-slot) .oh-launch {
     bottom: calc(184px + env(safe-area-inset-bottom));
   }
+  /* 질문·답변 상세(모바일)에서는 감춘다 — 긴 답 글과 아래 "이어서 질문하기" 칸 위에 떠서 읽기를 가린다.
+     도움말은 다른 화면에서 연다. 768px 부터는 읽기 폭 바깥 여백에 놓여 글을 가리지 않는다 */
+  @media (max-width: 767.98px) {
+    &:has(.ask-detail) .oh-launch {
+      display: none;
+    }
+  }
   .oh-launch button,
   .oh-dialog button,
   .oh-coach button {

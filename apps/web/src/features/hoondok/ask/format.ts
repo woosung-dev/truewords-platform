@@ -58,3 +58,12 @@ export function renumberCitations(answer: string, sources: readonly { citation_n
     return `[${numbers.join(", ")}]`;
   });
 }
+
+/**
+ * 답 끝의 고지(가로줄 `---` + 기울임 한 줄)를 본문에서 떼어 낸다. 보관된 답은 서버가 고지를 본문에 붙여 두는데, 그대로
+ * 그리면 가로줄과 기울임 문단이 답의 일부처럼 보인다. 고지는 지우지 않고 답 아래 작은 글로 따로 보인다.
+ */
+export function splitDisclaimer(answer: string): { body: string; disclaimer?: string } {
+  const tail = /\n+-{3,}[ \t]*\n+_([^_\n]+)_\s*$/.exec(answer);
+  return tail ? { body: answer.slice(0, tail.index), disclaimer: tail[1] } : { body: answer };
+}

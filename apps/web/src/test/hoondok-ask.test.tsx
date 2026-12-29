@@ -800,17 +800,30 @@ describe("질문·답변 상세", () => {
     vi.mocked(asksAPI.detail).mockResolvedValue(detail());
     render(<AskDetail id={SID} />);
     expect(await screen.findByText("정성은 기간을 정해 드리는 실천입니다.")).toBeInTheDocument();
-    expect(screen.getByText("이 모델이 답변했어요")).toBeInTheDocument();
-    expect(screen.getByText("깊은 해설")).toBeInTheDocument();
-    // 답 위 근거 색인 — 이름만 보이고 말씀 본문은 목록에서 한 번만 나온다
-    // (색인 칩 + 답 끝 번호 = 2)
-    expect(screen.getAllByRole("button", { name: "근거 1 천성경 1편 3장 말씀 보기" })).toHaveLength(2);
+    // 답 머리줄 — 답한 모델과 AI 설명임을 함께 적는다
+    expect(screen.getByText("깊은 해설").parentElement).toHaveTextContent("깊은 해설이 답했어요");
+    expect(screen.getByText("AI 설명 · 공식 해설 아님")).toBeInTheDocument();
+    // 답 위 근거 색인 — 이름만 보이고 말씀 본문은 목록에서 한 번만 나온다. 첫 답 끝에는 근거 번호를 다시 두지 않는다
+    expect(screen.getAllByRole("button", { name: "근거 1 천성경 1편 3장 말씀 보기" })).toHaveLength(1);
     expect(screen.getAllByText(SOURCE.text)).toHaveLength(1);
-    expect(screen.getByText("내 계정에만 보관돼요")).toBeInTheDocument();
-    expect(screen.getByText("비공개 · 내 계정에서만 볼 수 있어요.")).toBeInTheDocument();
+    // 보관 안내는 한 번만, 공개 허용은 같은 줄의 글 버튼이다
+    expect(screen.getAllByText("내 계정에만 보관돼요")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "공개 허용하기" })).toBeInTheDocument();
   });
 
-  it('근거는 모르는 칸을 "확인되지 않음" 으로 채우지 않고, 색인 칩·답 끝 번호·카드를 누르면 같은 전문 시트가 열려 근거를 넘긴다', async () => {
+  it("보관된 답 끝의 고지(가로줄 + 기울임 한 줄)는 본문에서 떼어 작은 글로 한 번 보인다", async () => {
+    currentUser = { id: "u1" };
+    const notice = "이 답변은 AI가 생성한 참고 자료이며, 신앙 지도자의 조언을 대체하지 않습니다.";
+    vi.mocked(asksAPI.detail).mockResolvedValue(
+      detail([turn({ answer_md: `정성은 기간을 정해 드리는 실천입니다.\n\n---\n_${notice}_` })]),
+    );
+    const { container } = render(<AskDetail id={SID} />);
+    await screen.findByText("정성은 기간을 정해 드리는 실천입니다.");
+    expect(container.querySelector(".ai-note hr")).toBeNull();
+    expect(screen.getByText(notice)).toHaveClass("ai-note__micro");
+  });
+
+  it('근거는 모르는 칸을 "확인되지 않음" 으로 채우지 않고, 색인 칩·카드를 누르면 같은 전문 시트가 열려 근거를 넘긴다', async () => {
     currentUser = { id: "u1" };
     const second = { volume: "평화경", text: "두 번째 근거 말씀입니다.", score: 0.6, source: "B" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail([turn({ sources: [SOURCE, second] })]));
@@ -819,10 +832,7 @@ describe("질문·답변 상세", () => {
     // 화자·판본·공식성은 주어지지 않으므로 지어내지 않고 결측 문구도 적지 않는다 (REQ-PWA-012)
     expect(screen.queryByText(/확인되지 않음/)).toBeNull();
 
-    // 색인 칩과 답 끝 번호가 같은 근거를 가리킨다
-    const refs = screen.getAllByRole("button", { name: "근거 2 평화경 말씀 보기" });
-    expect(refs).toHaveLength(2);
-    fireEvent.click(refs[0]);
+    fireEvent.click(screen.getByRole("button", { name: "근거 2 평화경 말씀 보기" }));
     const sheet = screen.getByRole("dialog", { name: "근거 2 · 평화경" });
     expect(within(sheet).getByText("두 번째 근거 말씀입니다.")).toBeInTheDocument();
     expect(within(sheet).getByRole("button", { name: "근거 2 평화경" })).toHaveAttribute("aria-current", "true");
@@ -839,12 +849,29 @@ describe("질문·답변 상세", () => {
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    fireEvent.click(refs[1]);
-    expect(screen.getByRole("dialog", { name: "근거 2 · 평화경" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-
     fireEvent.click(screen.getByRole("button", { name: "근거 1 천성경 1편 3장 말씀 전문 보기" }));
     expect(screen.getByRole("dialog", { name: "근거 1 · 천성경 1편 3장" })).toBeInTheDocument();
+  });
+
+  it("답 속 `[n] 출처 — 설명` 줄을 누르면 그 근거의 전문 시트가 열리고, 설명과 가장 가까운 문장에 형광펜이 쳐진다", async () => {
+    currentUser = { id: "u1" };
+    const text = "가정은 사랑을 배우는 첫 학교입니다. 부모의 사랑을 받고 자란 자녀가 형제를 사랑하게 됩니다.";
+    const second = { volume: "평화경", text, score: 0.6, source: "B", citation_number: 4 };
+    const answer_md = "가정이 먼저입니다.\n\n- [4] 평화경 — 가정은 사랑을 배우는 첫 학교라고 하십니다.";
+    vi.mocked(asksAPI.detail).mockResolvedValue(
+      detail([turn({ sources: [{ ...SOURCE, citation_number: 1 }, second], answer_md })]),
+    );
+    render(<AskDetail id={SID} />);
+    // 카드 발췌는 형광펜 문장만 보인다
+    const card = await screen.findByRole("button", { name: "근거 2 평화경 말씀 전문 보기" });
+    expect(within(card).getByText("가정은 사랑을 배우는 첫 학교입니다.").tagName).toBe("MARK");
+    expect(within(card).queryByText(/형제를 사랑하게/)).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: /^근거 2 ?평화경 — 가정은/ }));
+    const sheet = screen.getByRole("dialog", { name: "근거 2 · 평화경" });
+    expect(within(sheet).getByText("가정은 사랑을 배우는 첫 학교입니다.").tagName).toBe("MARK");
+    expect(within(sheet).getByText(/형제를 사랑하게 됩니다\./)).toBeInTheDocument();
+    expect(within(sheet).getByText("답과 가장 가까운 부분")).toBeInTheDocument();
   });
 
   it("답이 [2]·[5] 만 인용하면 본문과 카드 번호를 1·2 로 이어 보인다 — 계정 기록과 공개 질문이 같다", async () => {
@@ -904,19 +931,20 @@ describe("질문·답변 상세", () => {
     expect(screen.queryByText(/해설 기준으로 답했어요/)).toBeNull();
   });
 
-  it("모델 변경 시트는 카드의 모델을 미리 고르고, 그대로 확정하면 닫기만 한다. 다른 모델이면 새로 묻는다", async () => {
+  it("다른 모델로 듣기 시트는 답한 모델을 미리 고르고, 그대로 확정하면 닫기만 한다. 다른 모델이면 새로 묻는다", async () => {
     currentUser = { id: "u1" };
     vi.mocked(asksAPI.detail).mockResolvedValue(detail());
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(sseResponse(sseBody([SOURCE]))));
     render(<AskDetail id={SID} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "답변 모델 변경" }));
+    fireEvent.click(await screen.findByRole("button", { name: "다른 모델로 듣기" }));
     expect(screen.getByRole("radio", { name: /깊은 해설/ })).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "이 모델로 다시 묻기" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(globalThis.fetch).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "답변 모델 변경" }));
+    // 답 끝 한 줄도 같은 시트를 연다
+    fireEvent.click(screen.getByRole("button", { name: /다른 모델의 답도 들어 보세요/ }));
     fireEvent.click(screen.getByRole("radio", { name: /처음 믿는 분/ }));
     fireEvent.click(screen.getByRole("button", { name: "이 모델로 다시 묻기" }));
     expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/ask\/live-/));
@@ -941,7 +969,7 @@ describe("질문·답변 상세", () => {
     expect(mockPush).not.toHaveBeenCalled();
 
     // 다른 모델로 다시 묻는 길도 같은 질문을 거친다. 계속 쓰면 시트와 고른 모델이 남고 초점도 누른 버튼으로 돌아온다
-    fireEvent.click(screen.getByRole("button", { name: "답변 모델 변경" }));
+    fireEvent.click(screen.getByRole("button", { name: "다른 모델로 듣기" }));
     fireEvent.click(screen.getByRole("radio", { name: /처음 믿는 분/ }));
     const pick = screen.getByRole("button", { name: "이 모델로 다시 묻기" });
     pick.focus();
@@ -1032,9 +1060,11 @@ describe("질문·답변 상세", () => {
     expect(screen.getByRole("button", { name: /다시 묻기/ })).toHaveAccessibleDescription(
       "오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요",
     );
-    expect(screen.getByRole("button", { name: "답변 모델 변경" })).toHaveAccessibleDescription(
+    expect(screen.getByRole("button", { name: "다른 모델로 듣기" })).toHaveAccessibleDescription(
       "오늘 질문을 모두 썼어요. 새벽 5시에 다시 물어볼 수 있어요",
     );
+    // 답 끝 한 줄("오늘 질문 1회를 써요")은 쓸 횟수가 없으면 두지 않는다
+    expect(screen.queryByRole("button", { name: /다른 모델의 답도 들어 보세요/ })).toBeNull();
   });
 
   it("이어 묻기가 1000자를 넘으면 자르지 않고 알리며 보내기를 잠근다", async () => {

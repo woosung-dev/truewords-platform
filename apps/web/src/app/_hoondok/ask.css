@@ -333,8 +333,7 @@
     color: var(--ink-2);
   }
   .ask-pick__ic,
-  .ask-opt__ic,
-  .ask-model__ic {
+  .ask-opt__ic {
     display: grid;
     place-items: center;
     width: 36px;
@@ -650,49 +649,6 @@
     font-size: var(--fs-xs);
     color: var(--ink-2);
   }
-  /* 답한 모델 — 카드 대신 위아래 선 사이의 얇은 줄. 답 위에서 자리를 덜 차지한다 */
-  .ask-model {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 16px;
-    padding: 8px 0;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-  }
-  .ask-model__bd {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    line-height: 1.4;
-  }
-  .ask-model__k {
-    font-size: var(--fs-xs);
-    color: var(--ink-3);
-  }
-  .ask-model__name {
-    font-size: var(--fs-sm);
-    color: var(--ink-2);
-  }
-  .ask-model__name b {
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .ask-model__go {
-    min-width: 44px;
-    min-height: 44px;
-    margin-right: -8px;
-    padding: 0 12px;
-    border-radius: var(--r-full);
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    color: var(--accent-strong);
-  }
-  .ask-model__go:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
   .ask-wait {
     margin: 20px 0 0;
     padding: 18px;
@@ -767,32 +723,115 @@
     border-radius: 6px;
     font-size: var(--fs-2xs);
   }
-  .ask-num--lg {
-    width: 30px;
-    height: 30px;
-    font-size: var(--fs-sm);
+
+  /* 말씀 글 — 원문 읽기 화면과 같은 명조·양쪽 맞춤. 줄은 evidence-text.ts 가 문단으로 다시 이어 화면 폭대로 흐른다 */
+  .ask-word {
+    font-family: var(--font-word);
+    font-size: var(--fs-lg);
+    line-height: 1.85;
+    color: var(--ink);
+    text-align: justify;
+    /* 글자 사이로 고르게 벌린다 — 낱말 사이만 벌리면 출처 괄호 앞 줄이 성기게 보인다 */
+    text-justify: inter-character;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+  .ask-word p {
+    margin: 0;
+  }
+  .ask-word p + p {
+    margin-top: 14px;
+  }
+  .ask-word mark {
+    padding: 3px 0;
+    background: var(--hl-1);
+    color: inherit;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  /* 절 번호·출처 괄호·잘린 자리 표시는 말씀이 아니므로 고딕으로 작고 흐리게 둔다 */
+  .ask-word__vn,
+  .ask-word__rf {
+    font-family: var(--sans);
+    font-size: var(--fs-xs);
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .ask-word__vn {
+    margin-right: 7px;
+    font-weight: 700;
+  }
+  .ask-word__rf {
+    margin-left: 0.25em;
+    white-space: nowrap;
+  }
+  .ask-word__cut {
+    color: var(--ink-3);
+  }
+
+  /* 답 속 근거 줄(`[n] 출처 — 설명`) — 번호 꼬리표 + 굵은 출처 이름, 줄 전체가 그 근거의 전문 시트를 연다 */
+  .ask-cite {
+    margin: 0 -10px 0 -30px;
+    list-style: none;
+  }
+  .ask-cite__b {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    column-gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: var(--r-xs);
+    line-height: 1.75;
+    text-align: left;
+    user-select: text;
+  }
+  .ask-cite__b .ask-num {
+    margin-top: 4px;
+  }
+  .ask-cite__b b {
+    font-weight: 700;
   }
 
   /* 근거 색인 — 질문 아래에 근거 이름만 먼저 보인다. 말씀 본문은 목록·시트에서 한 번만 읽는다 */
   .ask-idx {
-    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
   }
   .ask-idx__k {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 5px;
-    margin: 0 0 6px;
+    margin: 0;
     font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--ink-2);
   }
+  /* 칩은 한 줄 — 넘치면 옆으로 민다(모바일은 화면 오른쪽 끝까지 흘린다). 안쪽 3px 는 초점 테두리가 잘리지 않을 자리다 */
   .ask-idx__chips {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1;
     gap: 6px;
+    min-width: 0;
+    margin: -3px calc(var(--gutter) * -1) -3px -3px;
+    padding: 3px var(--gutter) 3px 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ask-idx__chips::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 768px) {
+    .ask-idx__chips {
+      margin-right: -3px;
+      padding-right: 3px;
+    }
   }
   .ask-idx__chip {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 7px;
     max-width: 100%;
@@ -812,7 +851,7 @@
     white-space: nowrap;
   }
 
-  /* 답 끝 근거 번호 — 보이는 꼬리표는 22px, 누르는 칸은 44px */
+  /* 답 끝 근거 번호(이어서 한 답) — 보이는 꼬리표는 22px, 누르는 칸은 44px */
   .ask-refs {
     display: flex;
     flex-wrap: wrap;
@@ -895,7 +934,8 @@
     font-size: var(--fs-xs);
     color: var(--ink-3);
   }
-  /* 인용은 실선 2px — AI 설명의 점선과 모양으로 갈린다. 목록에서는 4줄까지, 나머지는 시트에서 */
+  /* 인용은 실선 2px — AI 설명의 점선과 모양으로 갈린다. 목록에서는 4줄까지, 나머지는 시트에서.
+     좁은 카드의 짧은 발췌는 양쪽 맞춤이 성기므로 왼쪽 맞춤·어절 단위로 둔다 */
   .ask-ev__t {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -903,7 +943,16 @@
     line-clamp: 4;
     overflow: hidden;
     margin: 12px 0 0;
-    border-left-width: 2px;
+    padding: 2px 0 2px 14px;
+    border-left: 2px solid var(--ink);
+    line-height: 1.8;
+    text-align: left;
+    word-break: keep-all;
+  }
+  /* 발췌는 형광펜 문장뿐이라 면으로 칠하면 카드 전체가 노랗다 — 아래쪽 밑줄형으로 낮춘다 */
+  .ask-ev__t mark {
+    padding: 0;
+    background: linear-gradient(transparent 58%, var(--hl-1) 58%);
   }
   .ask-ev__foot {
     display: flex;
@@ -933,19 +982,23 @@
     flex: none;
     margin-top: 1px;
   }
-  .ask-ev__chev {
-    flex: none;
-    color: var(--ink-3);
-  }
 
-  /* 근거 전문 시트 — 위 번호로 바로 건너뛰고, 말씀을 끝까지 읽고, 아래 버튼으로 넘긴다 */
+  /* 근거 전문 시트 — 위 번호로 바로 건너뛰고(ReaderSheet head), 말씀을 끝까지 읽고, 아래 한 줄(이전 · 원문 · 다음)로 넘긴다.
+     위 줄과 아래 줄은 시트에 붙어 있어 긴 글을 읽는 중에도 닫기·넘기기가 보인다 */
+  .sheet__panel:has(.ask-evs) {
+    --ask-evs-pad: var(--gutter);
+  }
+  .sheet__panel:has(.ask-evs__foot) {
+    padding-bottom: 0;
+  }
   .ask-evs {
     display: grid;
-    gap: 12px;
+    gap: 10px;
+    margin-top: 12px;
   }
   .ask-evs__pos {
     display: flex;
-    margin: -4px 0 0 -8px;
+    margin-left: -8px;
   }
   .ask-evs__go {
     display: grid;
@@ -971,59 +1024,58 @@
     color: var(--surface);
   }
   .ask-evs__card {
-    padding: 18px;
+    padding: 20px 20px 22px;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
     background: var(--surface);
   }
-  .ask-evs__card .ask-src__name {
-    font-size: var(--fs-xl);
-  }
-  .ask-evs__t {
-    margin: 16px 0 0;
-    border-left-width: 2px;
-    line-height: 1.85;
-  }
-  .ask-evs__orig {
+  .ask-evs__cap {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 48px;
-    border: 1px solid var(--accent-strong);
-    border-radius: var(--r-sm);
-    font-size: var(--fs-md);
-    font-weight: 700;
-    color: var(--accent-strong);
-    text-decoration: none;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: -4px 0 12px;
+    font-size: var(--fs-xs);
+    color: var(--ink-2);
+  }
+  .ask-evs__sw {
+    flex: none;
+    width: 20px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--hl-1);
+    box-shadow: inset 0 0 0 1px var(--umber-7);
   }
   .ask-evs__note {
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    margin: 0;
-    padding: 12px 14px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
+    margin: 0 2px;
     font-size: var(--fs-xs);
     line-height: 1.45;
-    color: var(--ink-2);
+    color: var(--ink-3);
   }
   .ask-evs__note svg {
     flex: none;
     margin-top: 1px;
   }
-  .ask-evs__nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding-top: 4px;
-  }
-  .ask-evs__nav button {
+  .ask-evs__foot {
+    position: sticky;
+    bottom: 0;
     display: flex;
+    gap: 8px;
+    margin: 4px calc(var(--ask-evs-pad) * -1) 0;
+    padding: 10px var(--ask-evs-pad) calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .ask-evs__foot > * {
+    display: flex;
+    flex: 1 1 0;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 2px;
+    min-width: 0;
     min-height: 48px;
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
@@ -1031,15 +1083,38 @@
     font-size: var(--fs-md);
     font-weight: 600;
     color: var(--ink);
+    white-space: nowrap;
+    text-decoration: none;
   }
-  .ask-evs__nav button:disabled {
+  .ask-evs__foot > .ask-evs__orig {
+    flex-grow: 1.35;
+    border-color: var(--accent-strong);
+    font-weight: 700;
+    color: var(--accent-strong);
+  }
+  .ask-evs__foot > button:disabled {
+    border-color: transparent;
     background: var(--surface-2);
     color: var(--ink-3);
     cursor: default;
   }
+  @media (min-width: 1024px) {
+    .sheet__panel:has(.ask-evs) {
+      --ask-evs-pad: 24px;
+      width: 640px;
+    }
+    .ask-evs__card {
+      padding: 24px 28px 26px;
+    }
+    .ask-evs__foot {
+      padding-bottom: 16px;
+    }
+  }
   @media (hover: hover) {
     .ask-idx__chip:hover,
-    .ask-evs__nav button:not(:disabled):hover {
+    .ask-cite__b:hover,
+    .ask-evs__go:not([aria-current]):hover span,
+    .ask-evs__foot > button:not(:disabled):hover {
       background: var(--surface-2);
     }
     .ask-ev:hover {
@@ -1052,6 +1127,7 @@
     }
   }
   .ask-idx__chip:active,
+  .ask-cite__b:active,
   .ask-ev:active {
     background: var(--surface-2);
   }
@@ -1097,23 +1173,41 @@
     justify-content: flex-start;
     gap: 4px;
   }
+  /* 답 아래 행동 한 줄 — 다시 묻기(왼쪽)와 공개 상태(오른쪽). 문장이 길면 아래 줄로 내려간다 */
+  .ask-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  /* 공개 상태 — 문장 한 줄 + 밑줄 글 버튼(누르는 칸 44px) */
   .ask-public {
-    margin: 12px 0 0;
-    padding: 12px 14px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    font-size: var(--fs-sm);
-    line-height: 1.55;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 2px;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--fs-xs);
+    line-height: 1.5;
     color: var(--ink-2);
   }
   .ask-public p {
     margin: 0;
   }
-  .ask-public p + p {
-    margin-top: 8px;
+  .ask-public__go {
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
-  .ask-public .btn {
-    margin-top: 10px;
+  /* 답 면 다음 구역(근거 말씀)은 면의 테두리와 붙어 보이지 않게 조금 더 띄운다 */
+  .sect:has(> .ai-note) + .sect {
+    margin-top: 32px;
   }
 
   /* 이어서 한 질문 — 내 질문은 오른쪽 말풍선, 답은 아래 같은 패널 */
@@ -1134,10 +1228,8 @@
     font-weight: 600;
     line-height: 1.5;
   }
-  .ask-turn__by {
-    margin: 14px 0 8px;
-    font-size: var(--fs-xs);
-    color: var(--ink-2);
+  .ask-turn .ai-note {
+    margin-top: 14px;
   }
   .ask-turn__ev {
     margin-top: 10px;
