@@ -44,6 +44,12 @@ services:
     # dense 벡터만 2.57GB(417,579 points × 1536 dim × 4 bytes)이며 sparse와 HNSW까지 더해 기존 3g로는 부족.
     # 12GB 배분은 qdrant 6g + backend 3g + cloudflared 0.5g + host/docker 약 0.8g = 10.3g. 헤드룸 1.7g와 swap 4G를 남긴다.
     mem_limit: 6g
+    # 오래 쉰 뒤 첫 검색이 느린 문제의 보호 장치다. 이 VM 은 다른 프로젝트와 메모리를 나눠 쓴다.
+    # memswap_limit = mem_limit 이면 Qdrant 는 스왑을 쓰지 않는다. 스왑에 나간 색인은 검색 때 조금씩 돌아와 초 단위로 느려진다.
+    # mem_reservation 은 cgroup memory.low 다. 메모리가 모자랄 때 Qdrant 의 이만큼은 가장 나중에 회수한다.
+    # 호스트 system.slice 에 같은 MemoryLow 가 없으면 효과가 없다(setup-vm.sh, README §Qdrant 메모리 보호).
+    memswap_limit: 6g
+    mem_reservation: 4500m
     stop_grace_period: 60s
     # RocksDB 가 segment SST 파일을 mmap 으로 열어두며 운영 시간 누적에 따라
     # open fd 가 컨테이너 default soft limit (1024) 에 도달 → "Too many open
