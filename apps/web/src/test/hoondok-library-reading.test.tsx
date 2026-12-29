@@ -318,7 +318,7 @@ describe("서고 저작물 계층", () => {
     expect(screen.getByText("아직 즐겨찾기한 책이 없어요.")).toBeInTheDocument();
     expect(screen.queryByRole("article", { name: "문선명선생 말씀선집" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    fireEvent.click(screen.getByRole("button", { name: /^전체 책/ }));
     const pin = screen.getByRole("button", { name: "문선명선생 말씀선집 즐겨찾기" });
     expect(pin).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(pin);
@@ -389,11 +389,12 @@ describe("서고 분류 칩", () => {
     expect(shelfCategories(WORKS, [{ id: "k3", name: "빈 분류", series: ["gone"] }])).toEqual([]);
   });
 
-  it("비로그인은 분류가 0개면 칩 줄째 숨긴다", async () => {
+  it("비로그인은 분류가 0개면 탭 줄 없이 제목만 보인다", async () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: [] });
     show(LibraryPage());
     await screen.findByRole("article", { name: "평화경" });
     expect(screen.queryByRole("group", { name: "책 필터" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /책\s*4/ })).not.toHaveClass("sr-only");
     expect(shelfTitles()).toEqual(["문선명선생 말씀선집", "참부모경", "천성경", "평화경"]);
   });
 
@@ -402,20 +403,20 @@ describe("서고 분류 칩", () => {
     vi.mocked(libraryAPI.list).mockResolvedValue({ items: [ITEM], works: WORKS, categories: CATEGORIES });
     show(LibraryPage());
     await screen.findByRole("article", { name: "평화경" });
-    expect(chipNames()).toEqual(["전체", "즐겨찾기 0", "경전", "선집", "기타"]);
+    expect(chipNames()).toEqual(["전체 책 4", "즐겨찾기 0", "경전", "선집", "기타"]);
     expect(shelfTitles()).toEqual(["문선명선생 말씀선집", "참부모경", "천성경", "평화경"]);
 
     const chip = screen.getByRole("button", { name: "경전" });
     fireEvent.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "전체" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: /^전체 책/ })).toHaveAttribute("aria-pressed", "false");
     expect(shelfTitles()).toEqual(["천성경", "참부모경"]);
     expect(screen.getByRole("heading", { name: /책\s*2/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "기타" }));
     expect(shelfTitles()).toEqual(["평화경"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    fireEvent.click(screen.getByRole("button", { name: /^전체 책/ }));
     expect(shelfTitles()).toHaveLength(4);
   });
 

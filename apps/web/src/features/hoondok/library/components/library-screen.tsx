@@ -194,7 +194,7 @@ function RecentReadings({ positions }: { positions: readonly ReadingPositionItem
 }
 
 /**
- * 책 카드(결정 15·16). 원문 읽기는 허용 권이 하나뿐이면 바로 원문, 아니면 권 목록으로 간다.
+ * 책 한 칸(결정 15·16). 테두리는 책 판(.lib-shelf)이 가진다. 원문 읽기는 허용 권이 하나뿐이면 바로 원문, 아니면 권 목록으로 간다.
  * AI 요약 수는 요약 목록을 book_series 로 센 값이고, 목록을 받아 0건임을 알 때만 "아직 없어요"를 쓴다.
  */
 function BookCard({
@@ -275,7 +275,7 @@ export function LibraryScreen() {
     .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""))
     .slice(0, 3);
   const favorites = useFavorites();
-  // "all"·"fav" 또는 분류 칩 key("c:{id}"·"etc"). 한 번에 하나만 고른다
+  // "all"·"fav" 또는 분류 탭 key("c:{id}"·"etc"). 한 번에 하나만 고른다
   const [filter, setFilter] = useState("all");
   // 책 핀은 로그인해야 켠다 — 비로그인이 누르면 로그인 시트를 연다
   const [isAskingLogin, setAskingLogin] = useState(false);
@@ -316,15 +316,22 @@ export function LibraryScreen() {
   const isPinned = (series: string) => isLoggedIn && favorites.works.some((saved) => saved.series === series);
   // 즐겨찾기 수는 지금 서고에 있는 책만 센다 — 공개가 닫힌 저작물의 옛 핀은 세지 않는다
   const pinned = works.filter((work) => isPinned(work.series));
-  // 관리자 서고 분류 칩. 로그인하면 분류가 0개여도 전체·즐겨찾기를 보인다 — 핀으로 고른 책만 모아 볼 자리가 있어야 한다.
-  // 비로그인은 즐겨찾기 칩이 없으므로 분류가 0개면 칩 줄째 숨긴다.
-  // 다시 읽기가 실패하면 React Query 가 옛 data 를 남긴 채 오류가 되므로 칩 줄은 query.isSuccess 로 가린다
+  // 관리자 서고 분류 탭. 로그인하면 분류가 0개여도 전체·즐겨찾기를 보인다 — 핀으로 고른 책만 모아 볼 자리가 있어야 한다.
+  // 비로그인은 즐겨찾기 탭이 없으므로 분류가 0개면 탭 줄째 숨기고 제목만 보인다.
+  // 다시 읽기가 실패하면 React Query 가 옛 data 를 남긴 채 오류가 되므로 탭 줄은 query.isSuccess 로 가린다
   const categories = shelfCategories(works, query.data?.categories);
   const showFilter = query.isSuccess && works.length > 0 && (isLoggedIn || categories.length > 0);
   const category = categories.find((item) => item.key === filter) ?? null;
-  // 칩 줄이 숨거나 고른 분류가 새로 불러온 목록에서 사라지면 전체로 돌아간다
+  // 탭 줄이 숨거나 고른 분류가 새로 불러온 목록에서 사라지면 전체로 돌아간다
   const active = showFilter && ((filter === "fav" && isLoggedIn) || category) ? filter : "all";
   const books = active === "fav" ? pinned : (category?.works ?? works);
+  // 책 영역의 제목. 책이 있으면 책 판 안 머리 줄에, 불러오는 중·오류·빈 서고면 안내 위에 그린다.
+  // 탭이 보이면 탭이 제목 자리를 대신하고 제목은 화면 읽기에만 남긴다
+  const booksTitle = (
+    <h2 id="lib-books-h" className={showFilter ? "sr-only" : "sect__title"}>
+      책{query.isSuccess && <span className="lib-books-head__n">{works.length > 0 ? books.length : items.length}</span>}
+    </h2>
+  );
 
   return (
     <section className="col lib">
@@ -369,38 +376,7 @@ export function LibraryScreen() {
         </div>
       </div>
       <section className="sect" aria-labelledby="lib-books-h">
-        <div className="sect__head lib-books-head">
-          <h2 id="lib-books-h" className="sect__title">
-            책
-            {query.isSuccess && (
-              <span className="lib-books-head__n">{works.length > 0 ? books.length : items.length}</span>
-            )}
-          </h2>
-          {showFilter && (
-            // biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다
-            <div className="lib-seg" role="group" aria-label="책 필터">
-              <button type="button" aria-pressed={active === "all"} onClick={() => setFilter("all")}>
-                전체
-              </button>
-              {isLoggedIn && (
-                <button type="button" aria-pressed={active === "fav"} onClick={() => setFilter("fav")}>
-                  즐겨찾기 <span className="num">{pinned.length}</span>
-                </button>
-              )}
-              {categories.map((item) => (
-                <button
-                  key={item.key}
-                  type="button"
-                  data-cat=""
-                  aria-pressed={active === item.key}
-                  onClick={() => setFilter(item.key)}
-                >
-                  {item.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {!(query.isSuccess && works.length > 0) && <div className="sect__head">{booksTitle}</div>}
         {query.isPending ? (
           <p className="sf-status" role="status" aria-busy="true">
             서고를 불러오고 있어요
@@ -428,25 +404,55 @@ export function LibraryScreen() {
             </Link>
           </div>
         ) : works.length > 0 ? (
-          books.length > 0 ? (
-            <div className="lib-books">
-              {books.map((work) => (
-                <BookCard
-                  key={work.series}
-                  work={work}
-                  volumes={items.filter((item) => item.book_series === work.series)}
-                  summaryCount={summaryCountOf(work.series)}
-                  isPinned={isPinned(work.series)}
-                  onTogglePin={() => togglePin(work)}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="lib-empty">
-              <b>아직 즐겨찾기한 책이 없어요.</b>
-              <br />책 카드 오른쪽 위 핀을 누르면 여기에 모여요.
-            </p>
-          )
+          <div className="lib-shelf">
+            {showFilter ? (
+              <>
+                {booksTitle}
+                {/* biome-ignore lint/a11y/useSemanticElements: fieldset 은 기본 테두리·여백·min-width 가 생겨 배치가 바뀌므로 div 에 묶음 역할과 이름만 준다 */}
+                <div className="lib-tabs" role="group" aria-label="책 필터">
+                  <button type="button" aria-pressed={active === "all"} onClick={() => setFilter("all")}>
+                    전체 책 <span className="num">{works.length}</span>
+                  </button>
+                  {isLoggedIn && (
+                    <button type="button" aria-pressed={active === "fav"} onClick={() => setFilter("fav")}>
+                      즐겨찾기 <span className="num">{pinned.length}</span>
+                    </button>
+                  )}
+                  {categories.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-pressed={active === item.key}
+                      onClick={() => setFilter(item.key)}
+                    >
+                      {item.name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="lib-shelf__hd">{booksTitle}</div>
+            )}
+            {books.length > 0 ? (
+              <div className="lib-books">
+                {books.map((work) => (
+                  <BookCard
+                    key={work.series}
+                    work={work}
+                    volumes={items.filter((item) => item.book_series === work.series)}
+                    summaryCount={summaryCountOf(work.series)}
+                    isPinned={isPinned(work.series)}
+                    onTogglePin={() => togglePin(work)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <p className="lib-shelf__empty">
+                <b>아직 즐겨찾기한 책이 없어요.</b>
+                <br />책 오른쪽 위 핀을 누르면 여기에 모여요.
+              </p>
+            )}
+          </div>
         ) : (
           // 원장에 book_series 가 없는 행만 있는 경우. 저작물로 묶지 못하므로 권 목록 그대로 보인다
           <div className="shelf">
