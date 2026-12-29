@@ -129,13 +129,13 @@ describe("로그인 수단 카드", () => {
     expect(await screen.findByLabelText("비밀번호 확인")).toHaveValue("");
   });
 
-  it("비밀번호 수단이 없는 계정은 확인 입력 없이 바로 start 를 부른다", async () => {
+  it("카카오로만 가입한 계정은 카카오 한 줄만 보이고, 비밀번호 안내와 구글 연결 버튼이 없다", async () => {
     renderCard({ ...base, login_methods: [{ provider: "kakao", identity_id: "k1", email: "k@kakao.com" }] });
-    vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({ authorization_url: "https://g.example/link" });
-    fireEvent.click(await screen.findByRole("button", { name: "구글 계정 연결" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://g.example/link"));
-    expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", { intent: "link", return_to: "/settings" });
-    expect(screen.queryByLabelText("비밀번호 확인")).toBeNull();
+    expect(await screen.findByText("카카오")).toBeInTheDocument();
+    expect(screen.getByText("k@kakao.com · 지금 로그인된 계정")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "카카오 연결 해제" })).toBeDisabled();
+    expect(screen.queryByText("이메일·비밀번호")).toBeNull();
+    expect(screen.queryByRole("button", { name: "구글 계정 연결" })).toBeNull();
   });
 
   it("비로그인이면 아무것도 그리지 않는다", async () => {

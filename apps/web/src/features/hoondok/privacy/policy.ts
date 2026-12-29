@@ -3,13 +3,14 @@
 // 바뀌면 이 파일과 화면 본문을 함께 고치고 시행일을 올린다. 법적 운영 주체는 아직 정해지지 않았다(docs/TODO.md) — 정해지면 바꾼다.
 
 /** 화면에 보이는 시행일. 내용을 바꾸면 새 날짜로 올리고 PRIVACY_HISTORY 에 이전 날짜를 남긴다. */
-export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 29일";
+export const PRIVACY_EFFECTIVE_DATE = "2026년 12월 30일";
 
 /** 처리방침 버전. 문구·형식만 바꿔도 올린다. */
-export const PRIVACY_VERSION = "3.0";
+export const PRIVACY_VERSION = "3.1";
 
 /** 이전 시행일 (최신이 앞). 화면에는 싣지 않고 기록으로만 남긴다. */
 export const PRIVACY_HISTORY: readonly string[] = [
+  "2026년 12월 29일",
   "2026년 12월 26일",
   "2026년 12월 22일",
   "2026년 12월 21일",
@@ -31,7 +32,10 @@ export const PRIVACY_CONTACT = {
 
 /** 처리 목적과 항목. 기간을 따로 적지 않은 것은 계정을 삭제할 때까지 보관한다 */
 export const PRIVACY_ITEMS: readonly { purpose: string; items: string }[] = [
-  { purpose: "로그인", items: "이름, 이메일, 구글 계정 식별번호 (예전 이메일 가입자는 암호화한 비밀번호)" },
+  {
+    purpose: "로그인",
+    items: "이름(카카오는 닉네임), 이메일, 구글·카카오 계정 식별번호 (예전 이메일 가입자는 암호화한 비밀번호)",
+  },
   {
     purpose: "훈독 기록과 맞춤 말씀",
     items:

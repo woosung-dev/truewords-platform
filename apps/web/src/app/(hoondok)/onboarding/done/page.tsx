@@ -1,6 +1,6 @@
 "use client";
 
-// 구글 콜백 도착 페이지 — 서버가 /onboarding/done?status=…|error=… 로 302 한다. 화면은 잠깐 안내만 보이고 곧 이동한다.
+// 구글·카카오 콜백 도착 페이지 — 서버가 /onboarding/done?status=…|error=… 로 302 한다. 화면은 잠깐 안내만 보이고 곧 이동한다.
 // code·state 는 서버가 처리하고 이 주소에 담기지 않는다. returnTo 는 safeReturnTo 로 다시 검증한다.
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -73,7 +73,7 @@ function DoneRunner({ searchParams }: { searchParams: Promise<SearchParams> }) {
         }
         // 기기에 남은 앞 사람의 기록 정리까지 비밀번호 로그인과 같은 함수가 맡는다
         completeSignIn(queryClient, user, status === "created");
-        // 새 계정은 구글 이름을 그대로 쓰므로 먼저 이름 확인 화면을 거친다. 가입 직후 이동 규칙(afterSignupHref)은 그 화면이 맡는다
+        // 새 계정은 구글·카카오 이름을 그대로 쓰므로 먼저 이름 확인 화면을 거친다. 가입 직후 이동 규칙(afterSignupHref)은 그 화면이 맡는다
         router.replace(status === "created" ? nameConfirmHref(returnTo) : returnTo);
       } catch {
         router.replace(onboardingErrorHref("failed", returnTo));

@@ -1,6 +1,6 @@
 """외부 로그인 제공자(OIDC) 추상화 — Authorization Code + PKCE, ID token 은 JWKS 로 서명 검증한다.
 
-제공자 하나를 붙이는 일은 `OidcConfig` + claims 매핑 함수 하나다(구글: `map_google_claims`).
+제공자 하나를 붙이는 일은 `OidcConfig` + claims 매핑 함수 하나다(구글: `map_google_claims`, 카카오: `map_kakao_claims`).
 Authlib 대신 python-jose + httpx 로 구현한다(앱에 SessionMiddleware 가 없다).
 로그에는 예외 타입만 남기고 코드·토큰·이메일 원문은 남기지 않는다.
 """
@@ -22,6 +22,8 @@ from app.core.config import Settings
 
 GOOGLE_PROVIDER = "google"
 GOOGLE_ISSUER = "https://accounts.google.com"
+KAKAO_PROVIDER = "kakao"
+KAKAO_ISSUER = "https://kauth.kakao.com"
 
 JWKS_TTL_SECONDS = 3600.0
 HTTP_TIMEOUT_SECONDS = 10.0
@@ -58,9 +60,10 @@ class OidcConfig:
     authorization_endpoint: str
     token_endpoint: str
     jwks_uri: str
-    scope: str
+    scope: str  # 비우면 보내지 않는다(카카오는 콘솔의 동의항목 설정을 따른다)
     extra_authorization_params: Mapping[str, str] = field(default_factory=dict)
     subject_scope: str = ""  # sub 가 앱 단위인 제공자(카카오 등)만 채운다
+    userinfo_endpoint: str | None = None  # ID token 에 email_verified 가 없는 제공자(카카오)만 채운다
 
 
 ClaimsMapper = Callable[[Mapping[str, Any], OidcConfig], ExternalIdentity]
@@ -103,21 +106,47 @@ class OidcProvider:
             "response_type": "code",
             "client_id": self.config.client_id,
             "redirect_uri": redirect_uri,
-            "scope": self.config.scope,
             "state": state,
             "nonce": nonce,
             "code_challenge": code_challenge,
             "code_challenge_method": "S256",
+            **({"scope": self.config.scope} if self.config.scope else {}),
             **self.config.extra_authorization_params,
         }
         return f"{self.config.authorization_endpoint}?{urlencode(params)}"
 
     async def complete(self, *, code: str, redirect_uri: str, code_verifier: str, nonce: str) -> ExternalIdentity:
-        id_token = await self._exchange_code(code=code, redirect_uri=redirect_uri, code_verifier=code_verifier)
+        id_token, access_token = await self._exchange_code(
+            code=code, redirect_uri=redirect_uri, code_verifier=code_verifier
+        )
         claims = await self._verify_id_token(id_token, nonce=nonce)
+        if self.config.userinfo_endpoint is not None:
+            userinfo = await self._fetch_userinfo(self.config.userinfo_endpoint, access_token)
+            if userinfo.get("sub") != claims["sub"]:
+                raise OidcError("userinfo sub mismatch")  # OIDC Core 5.3.2: ID token 과 같은 사용자여야 한다
+            # 이메일과 인증 여부는 한 응답에서 함께 가져온다(서로 다른 시점의 값을 섞지 않는다)
+            claims = {**claims, **{k: userinfo.get(k) for k in ("email", "email_verified")}}
         return self._map_claims(claims, self.config)
 
-    async def _exchange_code(self, *, code: str, redirect_uri: str, code_verifier: str) -> str:
+    async def _fetch_userinfo(self, endpoint: str, access_token: Any) -> dict[str, Any]:
+        if not isinstance(access_token, str) or not access_token:
+            raise OidcError("access_token missing")
+        try:
+            async with self._client() as http:
+                response = await http.get(endpoint, headers={"Authorization": f"Bearer {access_token}"})
+            if response.status_code != 200:
+                raise OidcError("userinfo rejected the request")
+            userinfo = response.json()
+        except httpx.HTTPError:
+            raise OidcError("userinfo unreachable") from None
+        except ValueError:
+            raise OidcError("userinfo malformed") from None
+        if not isinstance(userinfo, dict):
+            raise OidcError("userinfo malformed")
+        return userinfo
+
+    async def _exchange_code(self, *, code: str, redirect_uri: str, code_verifier: str) -> tuple[str, Any]:
+        """(id_token, access_token). access_token 은 userinfo 를 쓰는 제공자에서만 검사한다."""
         data = {
             "grant_type": "authorization_code",
             "code": code,
@@ -131,14 +160,15 @@ class OidcProvider:
                 response = await http.post(self.config.token_endpoint, data=data)
             if response.status_code != 200:
                 raise OidcError("token endpoint rejected the request")
-            id_token = response.json().get("id_token")
+            payload = response.json()
+            id_token, access_token = payload.get("id_token"), payload.get("access_token")
         except httpx.HTTPError:
             raise OidcError("token endpoint unreachable") from None
         except ValueError, AttributeError:
             raise OidcError("token response malformed") from None
         if not isinstance(id_token, str) or not id_token:
             raise OidcError("id_token missing")
-        return id_token
+        return id_token, access_token
 
     async def _fetch_jwks(self) -> list[dict[str, Any]]:
         try:
@@ -194,7 +224,7 @@ class OidcProvider:
                     "verify_aud": True,
                     "verify_exp": True,
                     "verify_iss": False,  # 허용 목록 검사는 아래에서 직접 한다
-                    "verify_at_hash": False,  # access_token 을 쓰지 않는다
+                    "verify_at_hash": False,  # access_token 은 userinfo 조회에만 쓰고 sub 일치로 확인한다
                     "require_exp": True,
                     "require_aud": True,
                     "require_iss": True,
@@ -273,6 +303,41 @@ def google_config(client_id: str, client_secret: SecretStr) -> OidcConfig:
     )
 
 
+def map_kakao_claims(claims: Mapping[str, Any], config: OidcConfig) -> ExternalIdentity:
+    raw_email = claims.get("email")
+    email = raw_email.strip().lower() if isinstance(raw_email, str) and raw_email.strip() else None
+    nickname = claims.get("nickname")
+    return ExternalIdentity(
+        provider=config.provider,
+        issuer=config.issuer,
+        subject_scope=config.subject_scope,
+        subject=str(claims["sub"]),
+        client_id=config.client_id,
+        email=email,
+        email_verified=email is not None and _claim_true(claims.get("email_verified")),
+        email_authoritative=False,  # 카카오계정 이메일은 다른 회사 메일일 수 있어 소유를 보증하지 않는다
+        display_name=nickname.strip() or None if isinstance(nickname, str) else None,
+    )
+
+
+def kakao_config(client_id: str, client_secret: SecretStr, app_id: str) -> OidcConfig:
+    # 엔드포인트는 https://kauth.kakao.com/.well-known/openid-configuration 값이다(2026-12-29 확인).
+    return OidcConfig(
+        provider=KAKAO_PROVIDER,
+        issuer=KAKAO_ISSUER,
+        accepted_issuers=frozenset({KAKAO_ISSUER}),
+        client_id=client_id,
+        client_secret=client_secret,
+        authorization_endpoint="https://kauth.kakao.com/oauth/authorize",
+        token_endpoint="https://kauth.kakao.com/oauth/token",
+        jwks_uri="https://kauth.kakao.com/.well-known/jwks.json",
+        scope="",
+        extra_authorization_params={"prompt": "select_account"},
+        subject_scope=app_id,  # 회원번호는 앱마다 다르다. REST API 키를 재발급해도 바뀌지 않는 앱 ID 로 묶는다
+        userinfo_endpoint="https://kapi.kakao.com/v1/oidc/userinfo",
+    )
+
+
 def build_login_providers(
     app_settings: Settings, *, transport: httpx.AsyncBaseTransport | None = None
 ) -> dict[str, LoginProvider]:
@@ -287,6 +352,18 @@ def build_login_providers(
                 SecretStr(app_settings.hoondok_google_client_secret.get_secret_value().strip()),
             ),
             map_google_claims,
+            transport=transport,
+        )
+    if app_settings.is_hoondok_kakao_enabled():
+        assert app_settings.hoondok_kakao_client_id is not None
+        assert app_settings.hoondok_kakao_client_secret is not None
+        providers[KAKAO_PROVIDER] = OidcProvider(
+            kakao_config(
+                app_settings.hoondok_kakao_client_id.strip(),
+                SecretStr(app_settings.hoondok_kakao_client_secret.get_secret_value().strip()),
+                app_settings.hoondok_kakao_app_id,
+            ),
+            map_kakao_claims,
             transport=transport,
         )
     return providers
