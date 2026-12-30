@@ -13,8 +13,8 @@ type AccountSectionProps = {
 };
 
 export function AccountSection({ user, logout }: AccountSectionProps) {
-  // 구글이 연결돼 있으면 로그인 수단의 구글 줄이 이메일을 함께 보인다 — 같은 이메일을 두 번 쓰지 않는다
-  const hasGoogleRow = (user.login_methods ?? []).some((method) => method.provider === "google");
+  // 구글·카카오가 연결돼 있으면 로그인 수단의 그 줄이 이메일을 함께 보인다 — 같은 이메일을 두 번 쓰지 않는다
+  const hasSocialRow = (user.login_methods ?? []).some((method) => method.provider !== "password");
   const [isConfirming, setIsConfirming] = useState(false);
 
   return (
@@ -25,7 +25,7 @@ export function AccountSection({ user, logout }: AccountSectionProps) {
         </div>
       ) : (
         <>
-          {!hasGoogleRow && (
+          {!hasSocialRow && (
             <div className="ra-row">
               <span className="ra-chip" aria-hidden="true">
                 <Mail size={20} />

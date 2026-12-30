@@ -330,14 +330,6 @@
     border-color: var(--line-3);
     box-shadow: none;
   }
-  .entry-screen .btn-social--kakao[disabled] {
-    background: var(--surface-2);
-    color: var(--ink-2);
-    opacity: 1;
-    .btn-social__badge {
-      background: var(--hl-1);
-    }
-  }
   /* 안내 카드에서 색을 채운 버튼이 본문 바로 아래 오면 4px 로는 붙어 보인다(밑줄 글자 버튼은 안쪽 빈자리가 간격 노릇을 한다) */
   .entry-screen .card > .field__help + .onb-cta:has(> .btn-primary) {
     margin-top: 12px;

@@ -1,5 +1,4 @@
-// 온보딩 소셜 로그인 버튼 — 카카오(준비 중, 비활성) + 구글.
-// 카카오 로그인은 서버 공급자가 아직 없어 누를 수 없는 버튼으로만 보여 준다. 열리면 disabled 를 풀고 startOAuth({ provider: "kakao" }) 로 잇는다.
+// 온보딩 소셜 로그인 버튼 — 구글 + 카카오. 누른 뒤 이동할 때까지 두 버튼을 함께 잠근다.
 // 브랜드 아이콘은 장식이라 aria-hidden 이고, 버튼 이름은 글자("Google로 계속하기")만으로 정해진다.
 
 function KakaoSymbol() {
@@ -36,24 +35,35 @@ function GoogleG() {
   );
 }
 
-export function SocialLoginButtons({ onGoogle, isGoogleLoading }: { onGoogle: () => void; isGoogleLoading: boolean }) {
+export type SocialProvider = "google" | "kakao";
+
+const BUTTONS = [
+  { provider: "google", label: "Google로 계속하기", Icon: GoogleG },
+  { provider: "kakao", label: "카카오로 계속하기", Icon: KakaoSymbol },
+] as const;
+
+export function SocialLoginButtons({
+  onSelect,
+  pending,
+}: {
+  onSelect: (provider: SocialProvider) => void;
+  pending: SocialProvider | null;
+}) {
   return (
     <div className="onb-cta onb-social">
-      <button
-        type="button"
-        className="btn btn-social btn-social--google"
-        onClick={onGoogle}
-        disabled={isGoogleLoading}
-        aria-busy={isGoogleLoading || undefined}
-      >
-        {isGoogleLoading ? <span className="btn__spinner" aria-hidden="true" /> : <GoogleG />}
-        Google로 계속하기
-      </button>
-      <button type="button" className="btn btn-social btn-social--kakao" disabled>
-        <KakaoSymbol />
-        <span>카카오로 계속하기</span>
-        <span className="btn-social__badge">준비 중</span>
-      </button>
+      {BUTTONS.map(({ provider, label, Icon }) => (
+        <button
+          key={provider}
+          type="button"
+          className={`btn btn-social btn-social--${provider}`}
+          onClick={() => onSelect(provider)}
+          disabled={pending !== null}
+          aria-busy={pending === provider || undefined}
+        >
+          {pending === provider ? <span className="btn__spinner" aria-hidden="true" /> : <Icon />}
+          {label}
+        </button>
+      ))}
     </div>
   );
 }

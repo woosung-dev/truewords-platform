@@ -49,6 +49,7 @@ API 문서는 http://localhost:8000/docs, 헬스는 http://localhost:8000/health
 | `NEXT_PUBLIC_API_URL` | 두 Next 앱의 API rewrite 목적지 | http://localhost:8000; **build 시 고정** |
 | `NEXT_PUBLIC_WEB_URL`, `NEXT_PUBLIC_ADMIN_URL` | 두 Next 앱의 앱 간 이동 | http://localhost:3000 / http://localhost:3001; **build 시 고정** |
 | `HOONDOK_GOOGLE_CLIENT_ID`, `HOONDOK_GOOGLE_CLIENT_SECRET` | API, 훈독 구글 로그인 | 둘 다 있어야 켜진다. 하나라도 비면 `/oauth/google/*` 가 404. 비밀 값은 VM `.env`에만 둔다. 운영에서 켜면 `WEB_FRONTEND_URL`이 `https://`여야 한다 |
+| `HOONDOK_KAKAO_CLIENT_ID`, `HOONDOK_KAKAO_CLIENT_SECRET` | API, 훈독 카카오 로그인 | 구글과 같은 규칙. 하나라도 비면 `/oauth/kakao/*` 가 404 |
 
 전체 필드의 원본은 `apps/api/app/core/config.py`와 앱별 `.env.example`이다. `NEXT_PUBLIC_*` 값은 비밀이 아니며 사용자에게 노출될 수 있으므로 토큰·비밀번호를 넣지 않는다. 운영 Next 빌드에서는 API 주소가 내부 `http://backend:8080`이 된다.
 
@@ -81,6 +82,19 @@ Google Cloud Console의 OAuth 클라이언트(유형: 웹 애플리케이션)를
 
 - 콜백은 web의 같은 origin 프록시(`/api/backend`)를 지나므로 API 호스트가 아니라 **web 호스트**를 등록한다.
 - 동의 화면을 프로덕션으로 게시하는 조건과 운영 전환 절차는 [TODO](../TODO.md)와 [훈독 롤아웃](hoondok-pwa-rollout.md#구글-로그인-전환-기존-가입자)을 따른다.
+
+## 카카오 로그인 설정 (훈독)
+
+카카오디벨로퍼스의 협회 소유 앱 "훈독"(ID 1716143)을 쓴다. 규칙은 위 구글 설정과 같고 다른 점만 적는다.
+
+| 항목 | 값 |
+|---|---|
+| 리다이렉트 URI | `https://<web 호스트>/api/backend/hoondok/auth/oauth/kakao/callback`. 앱 › 플랫폼 키 › REST API 키에 호스트마다 등록한다 |
+| 카카오 로그인 · OpenID Connect | 둘 다 ON |
+| 동의항목 | 닉네임 필수, 카카오계정(이메일) 필수. 이메일은 **비즈 앱 전환 뒤에만** 켤 수 있고, 없으면 모든 카카오 로그인이 `email_unverified`로 끝난다 |
+| 환경변수 | `HOONDOK_KAKAO_CLIENT_ID`(REST API 키), `HOONDOK_KAKAO_CLIENT_SECRET`("카카오 로그인" 클라이언트 시크릿) |
+
+- 회원번호는 앱 단위다. 앱을 바꾸면 같은 사람도 새 사용자가 되므로 앱을 옮기지 않는다. REST API 키 재발급은 괜찮다.
 
 ## DB 마이그레이션
 

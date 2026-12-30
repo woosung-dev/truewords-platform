@@ -361,7 +361,7 @@ DELETE /hoondok/auth/me
 
 ## API-HD-066 구글 로그인 시작과 콜백 — `POST · GET /hoondok/auth/oauth/{provider}/…` (구글 로그인)
 
-현재 `provider` 는 `google` 뿐이다(OIDC Authorization Code + PKCE S256, 범위 `openid email profile`). 제공자 client id·secret(`HOONDOK_GOOGLE_CLIENT_ID`·`HOONDOK_GOOGLE_CLIENT_SECRET`)이 **둘 다** 설정돼야 켜지고, 아니면 start 는 404 `OAUTH_PROVIDER_UNAVAILABLE`, callback 은 302 `error=failed` 이다. 운영(`ENVIRONMENT=production`)에서 구글이 켜져 있으면 `WEB_FRONTEND_URL` 은 `https://` 여야 기동한다. `redirect_uri` 는 `{WEB_FRONTEND_URL}/api/backend/hoondok/auth/oauth/{provider}/callback` 로 고정이다.
+`provider` 는 `google`·`kakao` 다(OIDC Authorization Code + PKCE S256). 구글 범위는 `openid email profile` 이고, 카카오는 콘솔의 동의항목을 따르며 이메일 인증 여부를 userinfo 로 확인한다. 두 제공자의 계정은 합치지 않는다. 제공자별 client id·secret(`HOONDOK_GOOGLE_CLIENT_ID`·`HOONDOK_GOOGLE_CLIENT_SECRET`, `HOONDOK_KAKAO_CLIENT_ID`·`HOONDOK_KAKAO_CLIENT_SECRET`)이 **둘 다** 설정돼야 켜지고, 아니면 start 는 404 `OAUTH_PROVIDER_UNAVAILABLE`, callback 은 302 `error=failed` 이다. 운영(`ENVIRONMENT=production`)에서 하나라도 켜져 있으면 `WEB_FRONTEND_URL` 은 `https://` 여야 기동한다. `redirect_uri` 는 `{WEB_FRONTEND_URL}/api/backend/hoondok/auth/oauth/{provider}/callback` 로 고정이다.
 
 ### `POST /hoondok/auth/oauth/{provider}/start`
 
@@ -500,6 +500,7 @@ AI 질문 화면은 로그인 필수다. 답은 훈독 전용 SSE `POST /hoondok
 | 2026-12-20 | API-HD-146·147 묵상 답 신설(ENT-HD-033 `kind = 'meditate'`). AI 요약 묵상 질문에 적은 답을 계정에 둔다 — (요약, 질문 번호)마다 한 건을 덮어쓰고 빈 글이면 지운다 `[가정]`. 날짜는 서버가 정한다(마지막으로 저장한 서비스 하루). 질문·권·장 위치는 클라이언트가 보낸 화면 값을 스냅숏으로 둔다. 삭제는 API-HD-117. daily·pray 응답(`Note`)은 바뀌지 않는다(계약은 추가만). 본인만 보고 관리자 API 없음 | 확정 · 구현(미머지) |
 | 2026-12-20 | 서고 분류 API-HD-148~151 신설(ENT-HD-041·042). API-HD-014 응답에 `categories[]`(보이는 분류만)와 `works[].category` 추가(기본값이 있어 하위 호환). 분류는 비어서 시작한다(시드 없음) | 확정 · 구현(미머지) |
 | 2026-12-26 | 낭독 제외 항목 API-HD-157~164 신설(ENT-HD-043·044). API-HD-016 `chunks[].skip_ranges` 추가(기본 빈 목록, 하위 호환). API-HD-045·072 는 그 글자를 빼고 합성한다. 모든 책이 "읽기"로 시작해 배포만으로 소리가 바뀌지 않는다 | 확정 · 구현(미머지) |
+| 2026-12-29 | API-HD-066 에 `provider=kakao` 추가. 이메일 인증 여부는 userinfo 로 확인하고 구글 계정과 합치지 않는다. 요청·응답 형식은 그대로 | 확정 |
 
 ---
 

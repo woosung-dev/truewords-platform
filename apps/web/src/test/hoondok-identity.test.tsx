@@ -97,7 +97,7 @@ describe("fetchCurrentUser", () => {
   });
 });
 
-describe("온보딩 (구글 로그인)", () => {
+describe("온보딩 (구글·카카오 로그인)", () => {
   const assign = vi.fn();
   const originalLocation = window.location;
   beforeEach(() => {
@@ -115,14 +115,14 @@ describe("온보딩 (구글 로그인)", () => {
   it("구글 버튼·첫 가입 안내·로그인 없이 돌아가기·저장 항목 안내를 보인다", async () => {
     render(wrap(<OnboardingPage />));
     expect(screen.getByRole("button", { name: "Google로 계속하기" })).toBeInTheDocument();
-    expect(screen.getByText("처음이시면 선택한 Google 계정으로 가입해요.")).toBeInTheDocument();
+    expect(screen.getByText("처음이시면 선택한 계정으로 가입해요.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "로그인 없이 돌아가기" })).toHaveAttribute("href", "/");
     expect(screen.queryByText("초대 코드가 있어요")).toBeNull();
     expect(screen.queryByRole("button", { name: "예전에 이메일로 가입했어요" })).toBeNull();
     expect(screen.getByRole("img", { name: "아침 햇살이 드는 창가에 펼쳐진 책과 붉은 책갈피" })).toBeInTheDocument();
     expect(screen.queryByLabelText(/이름/)).toBeNull();
     expect(screen.queryByRole("button", { name: "가입하기" })).toBeNull();
-    expect(screen.getByText(/구글 계정에서는 이름·이메일·식별번호만/)).toBeInTheDocument();
+    expect(screen.getByText(/구글·카카오 계정에서는 이름\(카카오는 닉네임\)·이메일·식별번호만/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "개인정보 처리방침" })).toHaveAttribute("href", "/privacy");
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
   });
@@ -149,9 +149,16 @@ describe("온보딩 (구글 로그인)", () => {
     expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", { intent: "login", return_to: "/read" });
   });
 
-  it("카카오 버튼은 준비 중이라 누를 수 없다", () => {
+  it("카카오 버튼은 kakao 로 start 를 부르고, 이동하는 동안 두 버튼을 함께 잠근다", async () => {
+    vi.mocked(identityAPI.oauthStart).mockResolvedValueOnce({
+      authorization_url: "https://kauth.kakao.com/oauth/authorize?x=1",
+    });
     render(wrap(<OnboardingPage />));
-    expect(screen.getByRole("button", { name: /카카오로 계속하기/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "카카오로 계속하기" }));
+    expect(screen.getByRole("button", { name: "카카오로 계속하기" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Google로 계속하기" })).toBeDisabled();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://kauth.kakao.com/oauth/authorize?x=1"));
+    expect(identityAPI.oauthStart).toHaveBeenCalledWith("kakao", { intent: "login", return_to: "/read" });
   });
 
   it("외부 returnTo 는 홈으로 바꾼다", async () => {
@@ -163,13 +170,13 @@ describe("온보딩 (구글 로그인)", () => {
     expect(identityAPI.oauthStart).toHaveBeenCalledWith("google", { intent: "login", return_to: "/" });
   });
 
-  it("start 실패(구글 미설정·네트워크)는 안내하고 이동하지 않는다", async () => {
+  it("start 실패(제공자 미설정·네트워크)는 안내하고 이동하지 않는다", async () => {
     vi.mocked(identityAPI.oauthStart).mockRejectedValueOnce(
       new ApiError(404, { error_code: "OAUTH_PROVIDER_UNAVAILABLE", message: "x" }),
     );
     render(wrap(<OnboardingPage />));
     fireEvent.click(screen.getByRole("button", { name: "Google로 계속하기" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("지금은 구글 로그인을 쓸 수 없어요");
+    expect(await screen.findByRole("alert")).toHaveTextContent("지금은 이 방법으로 로그인할 수 없어요");
     expect(assign).not.toHaveBeenCalled();
     vi.mocked(identityAPI.oauthStart).mockRejectedValueOnce(new TypeError("fetch failed"));
     fireEvent.click(screen.getByRole("button", { name: "Google로 계속하기" }));
@@ -179,7 +186,7 @@ describe("온보딩 (구글 로그인)", () => {
   it("?error=email_exists 면 안내 문구만 보이고 비밀번호 폼은 없다", () => {
     errorParam = "email_exists";
     render(wrap(<OnboardingPage />));
-    expect(screen.getByRole("alert")).toHaveTextContent("이 이메일로 가입한 예전 계정이 있어");
+    expect(screen.getByRole("alert")).toHaveTextContent("이 이메일로 이미 가입한 계정이 있어요");
     expect(screen.queryByRole("form", { name: "이메일 로그인" })).toBeNull();
     expect(screen.queryByLabelText("비밀번호")).toBeNull();
   });
@@ -192,7 +199,7 @@ describe("온보딩 (구글 로그인)", () => {
     first.unmount();
     errorParam = "weird";
     render(wrap(<OnboardingPage />));
-    expect(screen.getByRole("alert")).toHaveTextContent("구글 로그인을 마치지 못했어요");
+    expect(screen.getByRole("alert")).toHaveTextContent("로그인을 마치지 못했어요");
   });
 
   it("카카오톡 인앱은 구글 버튼 대신 '기본 브라우저로 열기'와 주소 복사를 보인다", async () => {

@@ -167,7 +167,7 @@ test("구글 로그인을 취소하면 온보딩에 안내가 뜨고 로그인�
   await page.goto("/onboarding");
   await page.getByRole("button", { name: "Google로 계속하기" }).click();
   // Next 라우트 안내(__next-route-announcer)도 role=alert 라 문구로 좁힌다
-  await expect(page.getByRole("alert").filter({ hasText: "구글 로그인을 취소했어요" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "로그인을 취소했어요" })).toBeVisible();
   await expect(page).toHaveURL(/\/onboarding\?error=cancelled/);
   expect((await page.request.get("/api/backend/hoondok/auth/me")).status()).toBe(401);
 });

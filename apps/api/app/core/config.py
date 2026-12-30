@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     hoondok_google_client_id: str | None = None
     hoondok_google_client_secret: SecretStr | None = None
 
+    # 훈독 카카오 로그인(OIDC). 켜지는 조건·redirect URI 규칙은 구글과 같다(경로만 oauth/kakao/callback).
+    hoondok_kakao_client_id: str | None = None  # 카카오 앱의 REST API 키
+    hoondok_kakao_client_secret: SecretStr | None = None
+    # 협회 소유 카카오 앱 "훈독" ID(공개 값). 회원번호가 앱 단위라 계정 키에 들어간다 — 바꾸면 기존 카카오 가입자를 못 찾는다.
+    hoondok_kakao_app_id: str = "1716143"
+
     # 훈독 Web Push (PLAN-HD-006). 3값이 모두 있어야 구독이 열린다 — 하나라도 비면 기능 OFF(구독 409 PUSH_DISABLED).
     # 공개 키만 클라이언트에 내려간다(API-HD-019). 비밀 키·subject 는 발송기(sub-PR B)만 쓴다.
     hoondok_vapid_public_key: str | None = None  # base64url (uncompressed P-256)
@@ -87,6 +93,13 @@ class Settings(BaseSettings):
             (self.hoondok_google_client_id or "").strip() and (secret.get_secret_value().strip() if secret else "")
         )
 
+    def is_hoondok_kakao_enabled(self) -> bool:
+        """카카오 REST API 키·client secret 이 모두 설정되고 공백이 아닐 때만 True."""
+        secret = self.hoondok_kakao_client_secret
+        return bool(
+            (self.hoondok_kakao_client_id or "").strip() and (secret.get_secret_value().strip() if secret else "")
+        )
+
     def is_hoondok_push_enabled(self) -> bool:
         """VAPID 3값이 모두 설정되고 공백이 아닐 때만 True. 미설정이면 구독 API 가 열리지 않는다."""
         private = self.hoondok_vapid_private_key
@@ -105,7 +118,7 @@ class Settings(BaseSettings):
     # 독립 web/admin origin (CORS). 쿠키의 host 범위는 포트로 분리되지 않는다.
     admin_frontend_url: str = "http://localhost:3001"
     web_frontend_url: str = "http://localhost:3000"
-    # 같은 웹을 함께 여는 추가 origin(쉼표 구분, 예: 협회 도메인). 구글 로그인 콜백은 요청이 들어온 주소를 쓴다.
+    # 같은 웹을 함께 여는 추가 origin(쉼표 구분, 예: 협회 도메인). 소셜 로그인 콜백은 요청이 들어온 주소를 쓴다.
     web_frontend_extra_urls: str = ""
 
     # Cookie 보안 (운영 환경에서 True)
@@ -176,8 +189,9 @@ class Settings(BaseSettings):
                 raise ValueError("ADMIN_JWT_SECRET must be at least 32 characters in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be True in production")
-            if self.is_hoondok_google_enabled() and not self.web_frontend_url.strip().lower().startswith("https://"):
-                raise ValueError("WEB_FRONTEND_URL must be https when Google login is enabled in production")
+            is_social_login_enabled = self.is_hoondok_google_enabled() or self.is_hoondok_kakao_enabled()
+            if is_social_login_enabled and not self.web_frontend_url.strip().lower().startswith("https://"):
+                raise ValueError("WEB_FRONTEND_URL must be https when Google or Kakao login is enabled in production")
         return self
 
     def web_frontend_origins(self) -> list[str]:

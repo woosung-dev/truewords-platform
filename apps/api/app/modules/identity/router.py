@@ -57,7 +57,9 @@ def _set_cookie(response: Response, token: str) -> None:
 async def signup(data: SignupRequest) -> UserEnvelope:
     """이메일·비밀번호 가입은 닫혔다 → 항상 410 PASSWORD_SIGNUP_CLOSED. 새 계정은 구글 로그인으로 만든다."""
     raise IdentityError(
-        status.HTTP_410_GONE, "PASSWORD_SIGNUP_CLOSED", "이메일 가입은 더 이상 열려 있지 않아요. Google로 시작해 주세요"
+        status.HTTP_410_GONE,
+        "PASSWORD_SIGNUP_CLOSED",
+        "이메일 가입은 더 이상 열려 있지 않아요. 구글이나 카카오로 시작해 주세요",
     )
 
 

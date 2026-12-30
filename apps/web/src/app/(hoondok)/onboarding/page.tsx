@@ -1,6 +1,6 @@
 "use client";
 
-// SCR-PWA-001 온보딩 — 로그인은 구글로 계속하기(가입·로그인 공통) 하나뿐이고, 카카오는 준비 중 비활성 버튼으로만 보인다.
+// SCR-PWA-001 온보딩 — 로그인은 구글·카카오로 계속하기(가입·로그인 공통) 둘이다. 두 계정을 하나로 합치지 않는다.
 // 비밀번호 가입은 서버가 닫았고(410), 예전 이메일 계정은 리셋하기로 해 화면의 비밀번호 로그인도 없앴다.
 // 교회 선택·약관 동의 체크는 비범위(DEC-PWA-001 확정 전).
 import { AlertCircle } from "lucide-react";
@@ -15,7 +15,7 @@ import { ReadingScene } from "@/features/hoondok/personal/components/reading-sce
 import { safeReturnTo } from "@/features/identity/gate";
 import { LogoutConfirmation } from "@/features/identity/logout-confirmation";
 import { isInAppBrowser, oauthErrorMessage, oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
-import { SocialLoginButtons } from "@/features/identity/social-login-buttons";
+import { SocialLoginButtons, type SocialProvider } from "@/features/identity/social-login-buttons";
 import { useCurrentUser } from "@/features/identity/use-current-user";
 import { useLogout } from "@/features/identity/use-logout";
 
@@ -91,20 +91,20 @@ function OnboardingBody() {
   const { user, isLoading } = useCurrentUser();
   const isInApp = useSyncExternalStore(subscribeNever, inAppSnapshot, () => false);
   const [oauthMessage, setOauthMessage] = useState("");
-  const [isStarting, setIsStarting] = useState(false);
+  const [pending, setPending] = useState<SocialProvider | null>(null);
   const [isConfirmingLogout, setIsConfirmingLogout] = useState(false);
   const logout = useLogout();
 
-  async function handleGoogle() {
+  async function handleSelect(provider: SocialProvider) {
     setOauthMessage("");
-    setIsStarting(true);
+    setPending(provider);
     // 간직하기는 늘 /meditate 로 돌아온다. 다른 곳에서 시작한 로그인이면 앞서 그만둔 간직 표시를 지운다(다른 사람일 수 있다)
     if (returnTo !== "/meditate") clearKeepIntent();
     try {
-      await startOAuth({ intent: "login", returnTo });
+      await startOAuth({ provider, intent: "login", returnTo });
     } catch (error) {
       setOauthMessage(oauthStartErrorMessage(error, "login"));
-      setIsStarting(false);
+      setPending(null);
     }
   }
 
@@ -137,8 +137,8 @@ function OnboardingBody() {
         <InAppBrowserNotice />
       ) : (
         <>
-          <p className="onb-why">처음이시면 선택한 Google 계정으로 가입해요.</p>
-          <SocialLoginButtons onGoogle={handleGoogle} isGoogleLoading={isStarting} />
+          <p className="onb-why">처음이시면 선택한 계정으로 가입해요.</p>
+          <SocialLoginButtons onSelect={handleSelect} pending={pending} />
           {oauthMessage && <ErrorHint message={oauthMessage} />}
         </>
       )}
@@ -170,7 +170,7 @@ export default function HoondokOnboardingPage() {
         <p className="notice">
           <strong>독립 운영 베타</strong>
           <br />
-          구글 계정에서는 이름·이메일·식별번호만 받고 다른 곳에 쓰지 않아요. 자세한 내용은{" "}
+          구글·카카오 계정에서는 이름(카카오는 닉네임)·이메일·식별번호만 받고 다른 곳에 쓰지 않아요. 자세한 내용은{" "}
           <Link className="pv-inline-link" href="/privacy">
             개인정보 처리방침
           </Link>

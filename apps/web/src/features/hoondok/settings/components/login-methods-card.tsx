@@ -9,9 +9,10 @@ import { identityAPI } from "@/features/identity/api";
 import { oauthStartErrorMessage, startOAuth } from "@/features/identity/oauth";
 import { CURRENT_USER_KEY, useCurrentUser } from "@/features/identity/use-current-user";
 
-// 로그인 수단 관리 — 연결된 수단을 보이고, 구글을 연결·해제한다. 마지막 수단은 해제할 수 없다(서버도 409 로 막는다).
+// 로그인 수단 관리 — 연결된 수단을 보이고 해제한다. 예전 비밀번호 계정만 구글을 연결할 수 있다. 마지막 수단은 해제할 수 없다(서버도 409 로 막는다).
 const SETTINGS_PATH = "/settings";
-const LAST_METHOD_TEXT = "마지막 로그인 수단은 해제할 수 없어요. 다른 수단을 먼저 연결해 주세요";
+const LAST_METHOD_TEXT = "마지막 로그인 수단은 해제할 수 없어요";
+const PROVIDER_LABELS: Record<string, string> = { google: "구글", kakao: "카카오" };
 const FAILURE_TEXT = "해제하지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
 export function LoginMethodsCard() {
@@ -38,7 +39,7 @@ export function LoginMethodsCard() {
   if (isLoading || !user) return null;
 
   const methods = user.login_methods ?? [];
-  const hasGoogle = methods.some((method) => method.provider === "google");
+  const hasSocial = methods.some((method) => method.provider !== "password");
   const isLastMethod = methods.length <= 1;
 
   const hasPassword = methods.some((method) => method.provider === "password");
@@ -83,9 +84,9 @@ export function LoginMethodsCard() {
             <KeyRound size={20} />
           </span>
           <span className="ra-row__bd">
-            {method.provider === "google" ? (
+            {method.provider !== "password" ? (
               <>
-                <b className="ra-row__t">구글</b>
+                <b className="ra-row__t">{PROVIDER_LABELS[method.provider] ?? method.provider}</b>
                 {/* 이메일 줄을 따로 두지 않고 이 줄이 "어느 계정으로 들어와 있는지" 를 함께 알린다 */}
                 <span className="ra-row__d gd-account__email">{method.email ?? user.email} · 지금 로그인된 계정</span>
               </>
@@ -102,22 +103,22 @@ export function LoginMethodsCard() {
               isSmall
               onClick={() => unlink.mutate(method.identity_id as string)}
               disabled={isLastMethod || unlink.isPending}
-              aria-label="구글 연결 해제"
+              aria-label={`${PROVIDER_LABELS[method.provider] ?? method.provider} 연결 해제`}
             >
               해제
             </HoondokButton>
           )}
         </div>
       ))}
-      {(isLastMethod && hasGoogle) || !hasGoogle || message ? (
+      {isLastMethod || !hasSocial || message ? (
         <div className="ra-sub">
-          {isLastMethod && hasGoogle && <p className="hint">{LAST_METHOD_TEXT}</p>}
-          {!hasGoogle && !askPassword && (
+          {isLastMethod && hasSocial && <p className="hint">{LAST_METHOD_TEXT}</p>}
+          {!hasSocial && !askPassword && (
             <HoondokButton onClick={handleLinkClick} isLoading={isLinking}>
               구글 계정 연결
             </HoondokButton>
           )}
-          {!hasGoogle && askPassword && (
+          {!hasSocial && askPassword && (
             <form className="form" onSubmit={handlePasswordSubmit} aria-label="구글 연결을 위한 비밀번호 확인">
               {/* 비밀번호 관리자가 어느 계정의 비밀번호인지 알도록 숨은 아이디 칸을 둔다 */}
               {user.email && (
