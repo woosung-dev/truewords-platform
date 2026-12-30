@@ -41,11 +41,14 @@ export function Verses({
   verses,
   marks,
   citation,
+  listening,
   onChange,
 }: {
   verses: Verse[];
   marks: string[];
   citation?: number;
+  /** 지금 소리 내어 읽는 절의 순번 */
+  listening?: number | null;
   onChange: (marks: string[]) => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -109,7 +112,12 @@ export function Verses({
       {verses.map((verse, vi) => {
         const text = verseText(verse);
         return (
-          <div key={verse.n ?? `i${vi}`} className="md-verse" data-citation={verse.n === citation || undefined}>
+          <div
+            key={verse.n ?? `i${vi}`}
+            className="md-verse"
+            data-citation={verse.n === citation || undefined}
+            data-listening={vi === listening || undefined}
+          >
             <span className="md-verse__n">{verse.n ?? ""}</span>
             <div className="md-verse__s">
               <p className="md-vtext" data-v={vi}>

@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ListenSource } from "./use-listen-queue";
 import type { SpeechRate, SpeechStatus } from "./use-speech-reader";
-import { type AiVoiceId, chunkSentenceAudioUrl, fetchVoiceAudio, VoiceAudioError } from "./voice-api";
+import { type AiVoiceId, fetchVoiceAudio, sentenceAudioUrl, VoiceAudioError } from "./voice-api";
 
 export type VoiceFailure = VoiceAudioError["reason"];
 
@@ -134,10 +134,10 @@ export function useVoiceReader({ source, resetKey, rate, onFailure }: Options) {
       if (!source.at(index + 1)) void source.extend();
       setCurrentIndex(index);
       currentSentence.current = sentence;
-      const url = chunkSentenceAudioUrl(paragraph.id, sentence, voice);
+      const url = sentenceAudioUrl(paragraph, sentence, voice);
       const urlOf = (at: Position | null) => {
-        const id = at && source.at(at.index)?.id;
-        return id ? chunkSentenceAudioUrl(id, at.sentence, voice) : null;
+        const target = at && source.at(at.index);
+        return target ? sentenceAudioUrl(target, at.sentence, voice) : null;
       };
       const before = urlOf(nextOf(index, sentence));
       release(new Set([url, ...(before ? [before] : [])]));

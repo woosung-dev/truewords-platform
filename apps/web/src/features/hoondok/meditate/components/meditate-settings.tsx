@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenText, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { safeLocalStorage } from "@/lib/safe-storage";
 import { ReaderSettingsBody } from "../../library/components/reader-settings-panel";
@@ -56,65 +56,58 @@ export function useMeditatePrefs() {
   return { prefs, update, isStepMode, setStepMode, unsaved };
 }
 
-export function MeditateTools({
-  settings,
-  onOpenWord,
-}: {
-  settings: ReturnType<typeof useMeditatePrefs>;
-  onOpenWord?: () => void;
-}) {
+export type MeditateSettings = ReturnType<typeof useMeditatePrefs>;
+
+/** 발견·적용·기도 머리의 도구 줄. 새김은 아래 알약(meditate-listen.tsx)이 대신한다 */
+export function MeditateTools({ settings, onOpenWord }: { settings: MeditateSettings; onOpenWord: () => void }) {
   const [isOpen, setOpen] = useState(false);
   return (
     <div className="md-reading-tools">
-      {onOpenWord ? (
-        <ReWordButton onClick={onOpenWord} />
-      ) : (
-        <span>
-          <BookOpenText size={17} aria-hidden="true" />
-          오늘의 말씀 원문
-        </span>
-      )}
+      <ReWordButton onClick={onOpenWord} />
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <b className="md-glyph" aria-hidden="true">
           가
         </b>
-        읽기 설정
+        글자 크기
       </button>
-      {isOpen && (
-        <ReaderSheet
-          title="읽기 설정"
-          closeLabel="완료"
-          onClose={() => setOpen(false)}
-          actions={
-            <button type="button" className="btn btn-ghost" onClick={() => settings.update(DEFAULTS)}>
-              <RotateCcw size={17} aria-hidden="true" />
-              초기화
-            </button>
-          }
-        >
-          <ReaderSettingsBody
-            settings={settings}
-            lede={
-              settings.unsaved
-                ? "기기에 저장할 수 없어 지금 화면에만 적용돼요."
-                : "이 기기의 매일 훈독에 바로 적용돼요."
-            }
-          />
-          {(["rich", "illustrations"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="switch"
-              className="rd-set__switch"
-              aria-checked={settings.prefs[key]}
-              onClick={() => settings.update({ [key]: !settings.prefs[key] })}
-            >
-              <b className="rd-set__swtx">{key === "rich" ? "문단과 큰 인용문" : "삽화 보기"}</b>
-              <span className="rd-set__sw" aria-hidden="true" />
-            </button>
-          ))}
-        </ReaderSheet>
-      )}
+      {isOpen && <MeditateSettingsSheet settings={settings} onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+/** 글자 크기·글꼴·줄 간격·삽화를 모두 바꾸는 시트 */
+export function MeditateSettingsSheet({ settings, onClose }: { settings: MeditateSettings; onClose: () => void }) {
+  return (
+    <ReaderSheet
+      title="읽기 설정"
+      closeLabel="완료"
+      onClose={onClose}
+      actions={
+        <button type="button" className="btn btn-ghost" onClick={() => settings.update(DEFAULTS)}>
+          <RotateCcw size={17} aria-hidden="true" />
+          초기화
+        </button>
+      }
+    >
+      <ReaderSettingsBody
+        settings={settings}
+        lede={
+          settings.unsaved ? "기기에 저장할 수 없어 지금 화면에만 적용돼요." : "이 기기의 매일 훈독에 바로 적용돼요."
+        }
+      />
+      {(["rich", "illustrations"] as const).map((key) => (
+        <button
+          key={key}
+          type="button"
+          role="switch"
+          className="rd-set__switch"
+          aria-checked={settings.prefs[key]}
+          onClick={() => settings.update({ [key]: !settings.prefs[key] })}
+        >
+          <b className="rd-set__swtx">{key === "rich" ? "문단과 큰 인용문" : "삽화 보기"}</b>
+          <span className="rd-set__sw" aria-hidden="true" />
+        </button>
+      ))}
+    </ReaderSheet>
   );
 }

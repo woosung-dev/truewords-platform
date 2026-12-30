@@ -1,9 +1,10 @@
-// PLAN-HD-011 AI 낭독 목소리 API 어댑터. 목록(API-HD-044)은 생성 SDK, 문장 mp3(API-HD-072)는 바이너리라
+// PLAN-HD-011 AI 낭독 목소리 API 어댑터. 목록(API-HD-044)은 생성 SDK, 문장 mp3(API-HD-072·165)는 바이너리라
 // SDK 대신 같은 origin 프록시를 직접 fetch 한다. 텍스트는 보내지 않는다 — 서버가 식별자로 본문을 찾는다.
 import type { TtsVoice, TtsVoicesResponse } from "@truewords/api-client-ts/types";
 import { HOONDOK_API_BASE as BASE, hoondokRequest as request } from "../../api-client";
 import { errorCode } from "../../api-errors";
 import { hoondokFetch } from "../../observability/report";
+import type { SpeechParagraph } from "./use-speech-reader";
 
 export type AiVoiceId = TtsVoice["id"];
 /** 브라우저 음성(Web Speech). AI 목소리를 쓸 수 없을 때의 대체 경로다. */
@@ -24,9 +25,15 @@ export const voiceAPI = {
   voices: () => request<TtsVoicesResponse>("/hoondok/tts/voices", { cache: "no-store" }),
 };
 
-/** 원문 뷰 단락(청크)의 sentence 번째 문장 mp3 경로. 문장 자르기는 서버가 한다. */
-export function chunkSentenceAudioUrl(chunkId: string, sentence: number, voice: AiVoiceId): string {
-  return `${BASE}/hoondok/tts/chunks/${encodeURIComponent(chunkId)}/sentences/${sentence}?voice=${voice}`;
+/** 단락의 sentence 번째 문장 mp3 경로. 원문 뷰 청크(API-HD-072)나 오늘 훈독 단락(API-HD-165)이다. 문장 자르기는 서버가 한다. */
+export function sentenceAudioUrl(paragraph: SpeechParagraph, sentence: number, voice: AiVoiceId): string {
+  const path = paragraph.audioPath ?? `chunks/${encodeURIComponent(paragraph.id)}`;
+  return `${BASE}/hoondok/tts/${path}/sentences/${sentence}?voice=${voice}`;
+}
+
+/** 오늘 훈독 원문 단락(source_paragraphs 순번)의 음성 자리 */
+export function dailyAudioPath(contentId: string, paragraph: number): string {
+  return `ai-daily/${encodeURIComponent(contentId)}/paragraphs/${paragraph}`;
 }
 
 export type VoiceAudio = {

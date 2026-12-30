@@ -19,7 +19,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
 
+from app.core.common.clock import today_kst
 from app.main import app
+from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.dependencies import get_tts_service
 from app.modules.hoondok.exceptions import TtsError
 from app.modules.hoondok.models import (
@@ -76,6 +78,8 @@ async def db():
                 JeongseongPeriod.__table__,
                 JeongseongReading.__table__,
                 TtsUsage.__table__,
+                SQLModel.metadata.tables["hoondok_ai_daily_contents"],
+                SQLModel.metadata.tables["hoondok_ai_daily_schedule"],
             ],
         )
     session = AsyncSession(engine, expire_on_commit=False)
@@ -459,6 +463,71 @@ async def test_sentence_audio_synthesizes_only_that_sentence_and_reports_count(d
     assert [u.chars for u in await _usage(db)] == [len(s) for s in SENTENCES]
 
 
+# --- 오늘 훈독(새김) 단락 음성 (API-HD-165) ---
+
+
+async def _daily(session, *, days: int = 0) -> uuid.UUID:
+    """days 일 뒤에 편성된 AI 훈독 콘텐츠. 둘째 단락이 CHUNK_TEXT 다."""
+    row = AiDailyContent(
+        volume="v",
+        toc_slug="s",
+        location_label="1절",
+        paragraph_from=1,
+        paragraph_to=2,
+        source_paragraphs=["소제목", CHUNK_TEXT],
+        model="m",
+    )
+    content_id = row.id
+    session.add(row)
+    await session.commit()
+    session.add(AiDailySchedule(day=today_kst() + timedelta(days=days), content_id=content_id))
+    await session.commit()
+    return content_id
+
+
+@pytest.mark.asyncio
+async def test_daily_sentence_reuses_file_made_in_book_view(db, tmp_path):
+    await _allow(db, scope_full_text=True)
+    content_id = await _daily(db)
+    service, _, synth = _make(db, tmp_path)
+    book = await service.sentence_audio(CHUNK_ID, 1, "sulafat", USER)
+
+    daily = await service.ai_daily_sentence_audio(content_id, 1, 1, "sulafat", USER)
+
+    assert (daily.cache_key, daily.is_cached, daily.sentence_count) == (book.cache_key, True, 2)
+    synth.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_daily_sentence_leaves_out_skipped_text(db, tmp_path):
+    await _allow(db, scope_full_text=True)
+    content_id = await _daily(db)
+    service, _, synth = _make(db, tmp_path)
+    service.reader.skips = AsyncMock()
+    service.reader.skips.patterns_of.return_value = ["참부모님께서는 .*"]
+
+    audio = await service.ai_daily_sentence_audio(content_id, 1, 0, "sulafat", USER)
+
+    assert audio.sentence_count == 1
+    synth.assert_awaited_once_with("ko-KR-Chirp3-HD-Sulafat", SENTENCES[0])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("days", "paragraph", "has_right"),
+    [(1, 1, True), (0, 2, True), (0, 1, False)],
+    ids=["not-aired", "paragraph-out-of-range", "no-right"],
+)
+async def test_daily_sentence_hidden_is_404_without_synthesis(db, tmp_path, days, paragraph, has_right):
+    await _allow(db, scope_full_text=has_right)
+    content_id = await _daily(db, days=days)
+    service, _, synth = _make(db, tmp_path)
+    with pytest.raises(TtsError) as err:
+        await service.ai_daily_sentence_audio(content_id, paragraph, 0, "sulafat", USER)
+    assert err.value.status_code == 404
+    synth.assert_not_awaited()
+
+
 @pytest.mark.asyncio
 async def test_sentence_index_out_of_range_is_404_without_synthesis(db, tmp_path):
     await _allow(db, scope_full_text=True)
@@ -781,6 +850,8 @@ def test_sentence_audio_route_returns_mp3_with_sentence_count(client):
 
 
 def test_sentence_audio_route_errors(client):
+    daily = f"/hoondok/tts/ai-daily/{uuid.uuid4()}/paragraphs/0/sentences/0?voice=sulafat"
+    assert client.get(daily).status_code == 401
     assert client.get(f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/0?voice=sulafat").status_code == 401
     client.cookies.set(COOKIE_NAME, IdentityService.issue_token(client.me))
     out = client.get(f"/hoondok/tts/chunks/{CHUNK_ID}/sentences/2?voice=sulafat")

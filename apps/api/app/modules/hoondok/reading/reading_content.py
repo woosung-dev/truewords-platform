@@ -254,6 +254,13 @@ class ReaderContent:
         except Exception:
             raise SearchFailedError("훈독 원문 조회 실패") from None
 
+    async def excerpt_spoken_text(self, volume: str, text: str) -> str | None:
+        """낭독할 글 — 편성 때 떠 둔 원문 단락에서 이 책이 읽지 않는 글자를 뺀 것. 권리가 없으면 None."""
+        if await self.allowed(volume) is None:
+            return None
+        spans = self._skip_spans(await self._skip_patterns(volume), text, volume, text, None, None)
+        return ranges.remove(text, spans)
+
     async def _chunks_at(self, volume: str, indices: list[int]) -> dict[int, SearchResult]:
         if not indices:
             return {}

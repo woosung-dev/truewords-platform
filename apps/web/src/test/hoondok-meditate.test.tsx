@@ -470,7 +470,7 @@ describe("/meditate 비로그인", () => {
     seedDraft({ at: 2, completed: [1] });
     const view = render(wrap(<MeditateFlow serverSlot="day" />));
     fireEvent.click(await screen.findByRole("button", { name: "발견부터 이어하기" }));
-    const open = () => fireEvent.click(screen.getByRole("button", { name: "읽기 설정" }));
+    const open = () => fireEvent.click(screen.getByRole("button", { name: "글자 크기" }));
     const done = () => fireEvent.click(screen.getByRole("button", { name: "완료" }));
     open();
     expect(screen.getByRole("radio", { name: "양쪽 맞춤" })).toHaveAttribute("aria-checked", "true");
