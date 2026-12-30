@@ -16,6 +16,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLeaveGuard } from "@/components/hoondok";
 import { dismissHandlers } from "@/components/hoondok/dialog-sheet";
+import { HOONDOK_TABS } from "../tabs";
 import { Feedback } from "./feedback";
 
 const HELP_ICON = "/hoondok/mascot/owl-help.webp";
@@ -61,10 +62,12 @@ function findButton(choice: Choice) {
   );
 }
 const seenKey = "hoondok.owl.welcome";
+// 무엇을 할지 고르는 탭 첫 화면과 도움을 찾으러 가는 설정에만 띄운다. 읽고 쓰는 화면에서는 글을 가린다.
+const OWL_PATHS: ReadonlySet<string> = new Set([...HOONDOK_TABS.map((tab) => tab.href), "/settings"]);
 export function OwlHelp() {
   const path = usePathname();
   const [pending, setPending] = useState<Choice | null>(null);
-  if (path === "/start" || path === "/onboarding" || path.startsWith("/onboarding/")) return null;
+  if (!OWL_PATHS.has(path)) return null;
   return <PageHelp key={path} home={path === "/"} pending={pending} setPending={setPending} />;
 }
 

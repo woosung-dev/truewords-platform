@@ -21,13 +21,6 @@
   &:has(.notice-slot) .oh-launch {
     bottom: calc(184px + env(safe-area-inset-bottom));
   }
-  /* 질문·답변 상세(모바일)에서는 감춘다 — 긴 답 글과 아래 "이어서 질문하기" 칸 위에 떠서 읽기를 가린다.
-     도움말은 다른 화면에서 연다. 768px 부터는 읽기 폭 바깥 여백에 놓여 글을 가리지 않는다 */
-  @media (max-width: 767.98px) {
-    &:has(.ask-detail) .oh-launch {
-      display: none;
-    }
-  }
   .oh-launch button,
   .oh-dialog button,
   .oh-coach button {
@@ -371,14 +364,11 @@
 /* 떠 있는 도움 버튼이 화면 끝의 기록·설정 줄을 가리지 않게 그만큼 아래 여백을 둔다 */
 .hd-app {
   .gd-screen,
-  .ra-settings,
-  .bks,
-  .bkc-detail {
+  .ra-settings {
     padding-bottom: 96px;
   }
-  /* AI 질문은 질문하기 버튼 위에 한 칸 더 올라앉고, 훈독 표지·마침은 하단 탭이 없어 그만큼 더 비운다 */
-  .snowpage:has(.ask-fab),
-  .md-screen:has(> .pagesky--md) {
+  /* AI 질문은 질문하기 버튼 위에 한 칸 더 올라앉아 그만큼 더 비운다 */
+  .snowpage:has(.ask-fab) {
     padding-bottom: 136px;
   }
 }
