@@ -2,7 +2,7 @@
 
 임의 텍스트는 받지 않는다 — 클라이언트는 식별자(원문 청크 id)만 보내고
 서버가 화면에 보이는 본문을 직접 조회해 합성한다. 처음 들을 때 만들어 파일로 저장하고 이후에는 저장본을 준다.
-단위는 문장 하나(API-HD-072)다 — 단락 본문을 서버가 문장으로 자르고 클라이언트는 문장 번호만 보낸다.
+단위는 문장 하나(API-HD-072, 오늘 훈독은 165)다 — 단락 본문을 서버가 문장으로 자르고 클라이언트는 문장 번호만 보낸다.
 단락 통째(API-HD-045)는 이미 설치된 옛 앱 호환용으로만 남긴다.
 
 - 캐시 키 = sha256(voice | speakingRate | 합성할 텍스트). 파일은 `{cache_dir}/{key[:2]}/{key}.mp3`,
@@ -31,7 +31,7 @@ from pathlib import Path
 from weakref import WeakKeyDictionary
 from zoneinfo import ZoneInfo
 
-from app.core.common.clock import utcnow
+from app.core.common.clock import today_kst, utcnow
 from app.modules.hoondok.exceptions import TtsError
 from app.modules.hoondok.models import TtsUsage
 from app.modules.hoondok.reading.reading_content import ReaderContent
@@ -233,6 +233,30 @@ class TtsService:
         """
         spec = await self._check(voice)
         text = await self.reader.chunk_spoken_text(chunk_id)
+        return await self._sentence(text, index, voice, spec, user_id, if_none_match)
+
+    async def ai_daily_sentence_audio(
+        self,
+        content_id: uuid.UUID,
+        paragraph: int,
+        index: int,
+        voice: str,
+        user_id: uuid.UUID,
+        *,
+        if_none_match: str | None = None,
+    ) -> TtsAudio:
+        """오늘 훈독 단락의 index 번째 문장 1개. 오늘이나 그 전에 편성된 콘텐츠만.
+
+        캐시 키가 목소리와 문장이라, 원문 뷰에서 이미 만든 같은 문장은 그 파일을 그대로 쓴다.
+        """
+        spec = await self._check(voice)
+        found = await self.repo.aired_paragraph(content_id, paragraph, today_kst())
+        text = await self.reader.excerpt_spoken_text(*found) if found else None
+        return await self._sentence(text, index, voice, spec, user_id, if_none_match)
+
+    async def _sentence(
+        self, text: str | None, index: int, voice: str, spec: VoiceSpec, user_id: uuid.UUID, if_none_match: str | None
+    ) -> TtsAudio:
         sentences = split_sentences(normalize_for_speech(text or ""))
         if not 0 <= index < len(sentences):
             raise self._not_found()

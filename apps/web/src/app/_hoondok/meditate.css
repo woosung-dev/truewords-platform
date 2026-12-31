@@ -537,11 +537,9 @@
     flex: 1;
     padding: 4px var(--gutter) 128px;
   }
-  /* 마지막 줄도 고정된 도움 아이콘 위까지 올려 읽을 수 있게 한다. */
-  @media (max-width: 1023.98px) {
-    .md-stage {
-      padding-bottom: calc(172px + env(safe-area-inset-bottom));
-    }
+  /* 마지막 줄도 새김 알약(.md-dock) 위까지 올려 읽을 수 있게 한다 */
+  .md-stage:has(.md-dock) {
+    padding-bottom: calc(172px + env(safe-area-inset-bottom));
   }
   .md-stage__h {
     margin: 16px 0 5px;
@@ -627,6 +625,18 @@
   .md-verse[data-citation] .md-verse__s {
     box-shadow: -2px 0 0 var(--accent);
     padding-left: 10px;
+  }
+  /* 소리 내어 읽는 절 */
+  .md-verse {
+    scroll-margin-top: 136px;
+  }
+  .md-verse[data-listening] .md-verse__n {
+    color: var(--accent-strong);
+  }
+  .md-verse[data-listening] .md-vtext {
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    box-shadow: 0 0 0 6px var(--surface-2);
   }
   .md-verse__cite {
     font-size: 14px;
@@ -728,7 +738,7 @@
     column-gap: 18px;
     margin-bottom: 16px;
   }
-  .md-reading-tools > :is(button, span),
+  .md-reading-tools > button,
   .md-pullquote button {
     display: inline-flex;
     align-items: center;
@@ -1068,6 +1078,138 @@
   .md-bar .btn-line {
     border-color: var(--line-3);
     color: var(--ink-2);
+  }
+
+  /* 새김의 떠 있는 알약(말씀 듣기 · 글자 크기) — 이전/다음 막대(82px) 바로 위. 뒤로 지나는 글은 아래로 갈수록 옅어진다 */
+  .md-dock {
+    position: fixed;
+    left: 50%;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    z-index: 29;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: var(--measure-read);
+    padding: 24px var(--gutter) 9px;
+    background: linear-gradient(to top, var(--quiet) 42%, transparent);
+    pointer-events: none;
+  }
+  /* 밑줄 막대가 뜨면 자리를 비켜 준다 */
+  .md-screen:has(.md-markbar) .md-dock {
+    visibility: hidden;
+  }
+  .md-dock__row,
+  .md-dock__size {
+    display: flex;
+    align-items: center;
+    max-width: 350px;
+    margin: 0 auto;
+    padding: 4px 6px;
+    border-radius: 28px;
+    background: var(--surface);
+    box-shadow: var(--shadow-2);
+    color: var(--ink);
+    pointer-events: auto;
+  }
+  .md-dock button {
+    min-width: 44px;
+    min-height: 48px;
+    color: inherit;
+  }
+  .md-dock__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex: none;
+    padding: 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .md-dock__btn:only-child,
+  .md-dock__btn--listen {
+    flex: 1;
+  }
+  .md-dock__btn:not(:first-child) {
+    position: relative;
+  }
+  .md-dock__btn:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    height: 22px;
+    border-left: 1px solid var(--line-2);
+  }
+  .md-dock__glyph,
+  .md-dock__size b {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .md-dock small {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  /* 재생 버튼 둘레의 고리는 오늘 말씀을 몇 절까지 들었는지다 */
+  .md-dock__play {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    border-radius: var(--r-full);
+    background:
+      radial-gradient(circle closest-side, var(--ink) 82%, var(--surface) 84% 90%, transparent 92%),
+      conic-gradient(var(--accent) var(--p, 0%), var(--line-2) 0);
+  }
+  .md-dock .md-dock__play {
+    color: var(--surface);
+  }
+  .md-dock__who {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 0 10px;
+    text-align: left;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .md-dock__who b {
+    font-size: 16px;
+  }
+  .md-dock__who span {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .md-dock__size {
+    flex-wrap: wrap;
+  }
+  .md-dock__size input {
+    flex: 1 0 calc(100% - 96px);
+    min-width: 0;
+    height: 44px;
+    accent-color: var(--ink);
+  }
+  .md-dock__size button:disabled {
+    color: var(--ink-3);
+  }
+  .md-dock__more,
+  .md-dock__ok {
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .md-dock .md-dock__more {
+    margin-right: auto;
+    color: var(--ink-2);
+  }
+  .md-dock__ok {
+    font-weight: 700;
   }
 
   /* ---------- 마침 : 책갈피 카드 ---------- */

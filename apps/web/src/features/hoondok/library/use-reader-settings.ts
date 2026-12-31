@@ -55,16 +55,12 @@ export type ReaderSettings = {
   reset: () => void;
   /** 이 기기에 남긴다. 저장이 막힌 브라우저면 false */
   save: () => boolean;
-  /** 막대 대신 −, + 버튼으로 조절한다. [가정] 화면 동안만 기억하고 저장하지 않는다 */
-  isStepMode: boolean;
-  setStepMode: (on: boolean) => void;
 };
 
 export function useReaderSettings(): ReaderSettings {
   const raw = useSyncExternalStore(subscribe, readRaw, () => null);
   const saved = useMemo(() => parse(raw), [raw]);
   const [draft, setDraft] = useState<ReaderPrefs | null>(null);
-  const [isStepMode, setStepMode] = useState(false);
   const prefs = draft ?? saved;
 
   const update = useCallback(
@@ -80,5 +76,5 @@ export function useReaderSettings(): ReaderSettings {
     return true;
   }, [prefs]);
 
-  return { prefs, isDirty: !isSameReaderPrefs(prefs, saved), update, reset, save, isStepMode, setStepMode };
+  return { prefs, isDirty: !isSameReaderPrefs(prefs, saved), update, reset, save };
 }

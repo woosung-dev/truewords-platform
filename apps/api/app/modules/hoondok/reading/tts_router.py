@@ -1,9 +1,10 @@
-"""훈독 AI 낭독 목소리 API (PLAN-HD-011, API-HD-044·045·072).
+"""훈독 AI 낭독 목소리 API (PLAN-HD-011, API-HD-044·045·072·165).
 
-목록(044)은 공개. 문장 음성(072)·단락 음성(045, 옛 앱 호환용)은 hoondok_token 로그인 사용자만 — 합성 비용이 드는 경로라
+목록(044)은 공개. 문장 음성(072·165)·단락 음성(045, 옛 앱 호환용)은 hoondok_token 로그인 사용자만 — 합성 비용이 드는 경로라
 비로그인 읽기(원문·오늘 말씀은 공개)와 달리 계정을 요구한다. 비로그인은 클라이언트가 브라우저 음성을 쓴다.
 """
 
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, status
@@ -27,7 +28,7 @@ tts_user_limiter = RateLimiter(max_requests=60, window_seconds=60)
 tts_ip_limiter = RateLimiter(max_requests=600, window_seconds=60)
 # 파일 내용은 (목소리, 본문)에 묶여 바뀌지 않는다. 본문 정리 규칙이 바뀌어도 30일이면 새로 받는다.
 AUDIO_CACHE_CONTROL = "private, max-age=2592000"
-# 문장(072)은 같은 주소의 내용·문장 수가 나누기 규칙에 따라 바뀐다. 브라우저가 쓸 때마다 ETag 로 확인한다(304).
+# 문장(072·165)은 같은 주소의 내용·문장 수가 나누기 규칙에 따라 바뀐다. 브라우저가 쓸 때마다 ETag 로 확인한다(304).
 SENTENCE_CACHE_CONTROL = "private, no-cache"
 
 _errors = {
@@ -117,4 +118,26 @@ async def get_sentence_audio(
     """API-HD-072 원문 뷰 단락(청크)의 index 번째 문장 mp3. 문장 자르기는 서버가 하고, 문장 수를 헤더로 알린다.
     브라우저는 매번 If-None-Match 로 확인하고, 그대로면 304 를 받는다."""
     audio = await service.sentence_audio(chunk_id, index, voice, user.id, if_none_match=if_none_match)
+    return _mp3(audio, SENTENCE_CACHE_CONTROL)
+
+
+@router.get(
+    "/ai-daily/{content_id}/paragraphs/{paragraph}/sentences/{index}",
+    response_class=Response,
+    responses=_sentence_responses,
+    dependencies=[Depends(require_same_origin_fetch), Depends(check_tts_limit)],
+)
+async def get_ai_daily_sentence_audio(
+    content_id: uuid.UUID,
+    paragraph: int = Path(ge=0, le=999),
+    index: int = Path(ge=0, le=9999),
+    voice: str = Query(max_length=16),
+    if_none_match: str | None = Header(default=None, max_length=1024),
+    user: User = Depends(get_current_user),
+    service: TtsService = Depends(get_tts_service),
+) -> Response:
+    """API-HD-165 오늘 훈독(새김) 원문 단락의 index 번째 문장 mp3. paragraph 는 source_paragraphs 의 순번(0부터)이다."""
+    audio = await service.ai_daily_sentence_audio(
+        content_id, paragraph, index, voice, user.id, if_none_match=if_none_match
+    )
     return _mp3(audio, SENTENCE_CACHE_CONTROL)

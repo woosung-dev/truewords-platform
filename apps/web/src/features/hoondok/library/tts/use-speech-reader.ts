@@ -5,7 +5,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ListenSource } from "./use-listen-queue";
 
-export type SpeechParagraph = { id: string; text: string };
+export type SpeechParagraph = {
+  id: string;
+  text: string;
+  /** AI 음성을 받을 자리(/hoondok/tts 아래). 없으면 id 를 원문 청크로 본다 */
+  audioPath?: string;
+};
 export type SpeechStatus = "idle" | "playing" | "paused" | "ended";
 export const SPEECH_RATES = [0.8, 1.0, 1.2] as const;
 export type SpeechRate = (typeof SPEECH_RATES)[number];

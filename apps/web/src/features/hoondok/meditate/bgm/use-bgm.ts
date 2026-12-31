@@ -28,6 +28,8 @@ export type Bgm = {
   choose: (trackId: string) => void;
   /** 사용자 동작 처리기 안에서 부른다 — 켜져 있으면 바로 튼다 */
   kick: () => void;
+  /** 말씀을 소리 내어 읽는 동안 멈춰 둔다. 풀면 틀고 있던 곡이 이어진다 */
+  hold: (isHeld: boolean) => void;
   /** 훈독을 마치거나 나중에 이어하기로 닫을 때 — 소리를 잦아들게 하고 다시 틀 때까지 멈춘다 */
   end: () => void;
 };
@@ -44,6 +46,7 @@ export function useBgm(): Bgm {
   const [isBlocked, setIsBlocked] = useState(false);
   // 이번 화면에서 사용자가 소리를 틀었는가 — 켬 설정(prefs.isOn)과 별개로, 틀기 전에는 소리를 내지 않는다
   const [isWanted, setIsWanted] = useState(false);
+  const [isHeld, setIsHeld] = useState(false);
   const canFadeRef = useRef(true);
 
   const audio = useCallback((): HTMLAudioElement | null => {
@@ -107,7 +110,7 @@ export function useBgm(): Bgm {
     fadeTo(el, 0, FADE_OUT_MS, () => el.pause());
   }, [fadeTo]);
 
-  const shouldPlay = isWanted && prefs.isOn && track !== null;
+  const shouldPlay = isWanted && prefs.isOn && !isHeld && track !== null;
   useEffect(() => {
     // biome-ignore lint/nursery/useReactCompiler: Audio 요소 재생 상태를 맞추는 외부 시스템 동기화
     if (shouldPlay && track) play(track.audio_url);
@@ -138,18 +141,19 @@ export function useBgm(): Bgm {
     setOn: (isOn) => {
       writeBgmPrefs({ ...prefs, isOn });
       setIsWanted(isOn);
-      if (isOn && track) play(track.audio_url);
+      if (isOn && !isHeld && track) play(track.audio_url);
     },
     choose: (trackId) => {
       writeBgmPrefs({ isOn: true, trackId });
       setIsWanted(true);
       const next = tracks.find((t) => t.id === trackId);
-      if (next) play(next.audio_url);
+      if (next && !isHeld) play(next.audio_url);
     },
     kick: () => {
       setIsWanted(true);
       if (prefs.isOn && track) play(track.audio_url);
     },
+    hold: setIsHeld,
     end: () => setIsWanted(false),
   };
 }

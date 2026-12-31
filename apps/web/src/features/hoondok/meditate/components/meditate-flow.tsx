@@ -89,7 +89,8 @@ import { useAiDailyToday } from "../use-ai-daily";
 import { useCardKeep } from "../use-card-keep";
 import { type SaveMode, type SaveStatus, useMeditateRecord } from "../use-meditate-record";
 import { Illustrations, MeditateArticle } from "./meditate-article";
-import { type MeditatePrefs, MeditateTools, useMeditatePrefs } from "./meditate-settings";
+import { useWordListen, WordDock } from "./meditate-listen";
+import { type MeditatePrefs, type MeditateSettings, MeditateTools, useMeditatePrefs } from "./meditate-settings";
 import { MeditateWordSheet, Verses } from "./meditate-word";
 
 type Screen = "cover" | Step | "done";
@@ -613,13 +614,20 @@ function Flow({
         <Title titleRef={titleRef} className="md-stage__h">
           {STEP_TITLES[step]}
         </Title>
-        <MeditateTools settings={settings} onOpenWord={step === 1 ? undefined : openSheet} />
+        {step !== 1 && <MeditateTools settings={settings} onOpenWord={openSheet} />}
         {step === 1 ? (
           <>
             {progress.short && settings.prefs.illustrations && (
               <Illustrations images={imagesFor(content.images, "s2").slice(0, 1)} />
             )}
-            <StepWord content={content} verses={verses} marks={progress.marks} onChange={onMarks} />
+            <StepWord
+              content={content}
+              verses={verses}
+              marks={progress.marks}
+              settings={settings}
+              onListen={bgm.hold}
+              onChange={onMarks}
+            />
           </>
         ) : (
           <MeditateArticle
@@ -880,13 +888,18 @@ function StepWord({
   content,
   verses,
   marks,
+  settings,
+  onListen,
   onChange,
 }: {
   content: AiDailyToday;
   verses: Verse[];
   marks: string[];
+  settings: MeditateSettings;
+  onListen: (isListening: boolean) => void;
   onChange: (marks: string[]) => void;
 }) {
+  const { reader, listening } = useWordListen(content, verses, onListen);
   const count = markedTexts(verses, marks).length;
   return (
     <>
@@ -910,8 +923,9 @@ function StepWord({
           <span className="badge">원문</span>
         </div>
         <p className="md-word__loc">{wordLocLabel(content)}</p>
-        <Verses verses={verses} marks={marks} onChange={onChange} />
+        <Verses verses={verses} marks={marks} listening={listening} onChange={onChange} />
       </article>
+      <WordDock reader={reader} verses={verses} settings={settings} />
     </>
   );
 }

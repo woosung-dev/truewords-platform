@@ -152,6 +152,7 @@
 | `API-HD-162` | PUT | `/admin/hoondok/voice-skip/items/{id}` | `admin_token` + 게이트 + `X-Requested-With` | 항목 이름·정규식 바꾸기(모든 책에 반영) |
 | `API-HD-163` | DELETE | `/admin/hoondok/voice-skip/items/{id}` | `admin_token` + 게이트 + `X-Requested-With` | 추가한 항목 지우기 |
 | `API-HD-164` | POST | `/admin/hoondok/voice-skip/preview` | `admin_token` + 게이트 + `X-Requested-With` | 저장하기 전에 달라지는 곳 세기 |
+| `API-HD-165` | GET | `/hoondok/tts/ai-daily/{content_id}/paragraphs/{paragraph}/sentences/{index}?voice=` | `hoondok_token` + limiter | HD-011 |
 
 공통 규칙:
 
@@ -787,11 +788,15 @@ body `{ book_series, status, scope_search, scope_full_text, scope_jeongseong, au
 
 045 와 같은 단락 본문을 공백 정규화한 뒤 서버가 문장으로 잘라 `index`(0부터) 번째 문장 하나의 mp3 를 준다. 첫 소리까지의 대기를 문장 하나 합성 시간으로 줄이기 위해서다. 응답 헤더는 `Cache-Control: private, no-cache`, `ETag: "{문장 캐시 키}.{문장 수}"`, `X-Tts-Cache`, `X-Tts-Sentence-Count`(그 단락의 문장 수)다 — 클라이언트는 문장 수로 다음 문장·다음 단락을 정한다. 같은 주소의 문장·문장 수가 자르기 규칙이나 본문 변경으로 바뀔 수 있어 30일 캐시 대신 매번 확인한다: `If-None-Match` 가 지금 ETag 와 맞으면 voice·켜짐·본문(권리)·번호 확인 뒤 음원을 읽거나 합성하지 않고 304(본문 없음, ETag·`Cache-Control`·`X-Tts-Sentence-Count` 포함)를 준다. 문장 자르기 규칙은 서버만 가진다(마침표·물음표·느낌표·`。` 뒤 공백, 200자 넘는 문장은 쉼표 → 글자 수로 나눔). `index` 가 문장 수 이상이면 404 `TTS_SOURCE_NOT_FOUND`, 음수는 422. 캐시 키·사용량·한도·오류·limiter 는 아래 045 규칙과 같고 본문 자리에 문장이 들어간다.
 
+### API-HD-165 `GET /hoondok/tts/ai-daily/{content_id}/paragraphs/{paragraph}/sentences/{index}?voice=`
+
+네 단계 훈독의 새김에서 오늘 말씀을 읽는다. 응답·캐시 헤더는 072 와 같다. `paragraph` 는 오늘 응답 `source_paragraphs` 의 순번(0부터)이고, 본문은 그 단락에서 이 책의 낭독 제외 글자를 뺀 글이다. 오늘(KST)이나 그 전에 편성된 콘텐츠이고 `scope_full_text` 가 허용될 때만 준다. 캐시 키가 목소리와 문장이라 원문 뷰(072)에서 만든 같은 문장은 파일을 함께 쓴다. 원문 청크 id 를 쓰지 않는 까닭은 청크 경계가 편성 범위와 어긋나 앞뒤 말씀까지 읽기 때문이다.
+
 ### API-HD-046 오늘 훈독 단락 낭독 — 제거됨
 
 2026-09-26 오늘 훈독 듣기 바를 뺀 뒤 부르는 화면이 없어 2026-11-02 엔드포인트를 없앴다(ID 재사용 금지).
 
-API-HD-045·072 규칙:
+API-HD-045·072·165 규칙:
 
 - 캐시 키 `sha256(voice|0.9|공백 정규화한 본문)`, 저장 `HOONDOK_TTS_CACHE_DIR/{key[:2]}/{key}.mp3`(임시 파일 → `os.replace`). 적중이면 합성·상한 검사 없이 준다. 같은 키 동시 요청은 프로세스 락으로 1회만 합성한다.
 - 새 합성만 `hoondok_tts_usage`(ENT-HD-018) 에 글자 수를 남긴다. 월 상한(`HOONDOK_TTS_MONTHLY_CHAR_LIMIT`)과 사용자 최근 24시간 한도(`HOONDOK_TTS_USER_DAILY_CHAR_LIMIT`, 기본 30,000)를 검사하고 **합성 전에 글자 수를 예약·커밋**한다(전역 락 — 동시 요청이 상한을 넘지 않고, Google 호출 동안 DB 커넥션을 쥐지 않는다). 합성이 실패하면 Google 이 과금했을 수 있는 글자 수(성공한 조각 + 결과를 모르는 조각)로 줄이거나 지우고, 시간 초과는 예약을 그대로 둔다. 캐시 파일은 사용량 커밋 뒤에 쓴다.

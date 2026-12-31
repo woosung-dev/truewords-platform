@@ -95,7 +95,7 @@ describe("읽기 설정 패널", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /글꼴/ }));
     fireEvent.click(screen.getByRole("radio", { name: /고딕/ }));
-    fireEvent.change(screen.getByRole("slider", { name: "글자 크기" }), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "글자 크기 늘리기" }));
     expect(root.dataset.font).toBe("sans");
     expect(root.dataset.size).toBe("2");
     expect(screen.getByText("저장 안 됨")).toBeTruthy();
@@ -122,11 +122,11 @@ describe("읽기 설정 패널", () => {
     expect(JSON.parse(window.localStorage.getItem(READER_PREFS_KEY) ?? "null")).toMatchObject({ size: 4 });
   });
 
-  it("버튼으로 조절하기를 켜면 −, + 버튼이 범위 끝에서 막힌다", () => {
+  it("조절은 −, + 버튼뿐이고 범위 끝에서 막힌다", () => {
     window.localStorage.setItem(READER_PREFS_KEY, JSON.stringify({ ...DEFAULT_READER_PREFS, lh: 3 }));
     render(<Harness onToast={vi.fn()} />);
-    fireEvent.click(screen.getByRole("switch", { name: /버튼으로 조절하기/ }));
     expect(screen.queryByRole("slider")).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect((screen.getByRole("button", { name: "줄 간격 늘리기" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "줄 간격 줄이기" }));
     expect((screen.getByRole("button", { name: "줄 간격 늘리기" }) as HTMLButtonElement).disabled).toBe(false);
