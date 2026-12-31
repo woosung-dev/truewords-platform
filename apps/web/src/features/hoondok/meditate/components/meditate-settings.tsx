@@ -38,7 +38,6 @@ function readPrefs(): MeditatePrefs {
 
 export function useMeditatePrefs() {
   const [prefs, setPrefs] = useState(readPrefs);
-  const [isStepMode, setStepMode] = useState(true);
   const [unsaved, setUnsaved] = useState(false);
 
   function update(patch: Partial<MeditatePrefs>) {
@@ -53,7 +52,7 @@ export function useMeditatePrefs() {
     }
   }
 
-  return { prefs, update, isStepMode, setStepMode, unsaved };
+  return { prefs, update, unsaved };
 }
 
 export type MeditateSettings = ReturnType<typeof useMeditatePrefs>;

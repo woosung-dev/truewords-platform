@@ -57,7 +57,7 @@ function signed(value: number): string {
   return "0";
 }
 
-type ReaderControls = Pick<ReaderSettings, "prefs" | "update" | "isStepMode" | "setStepMode">;
+type ReaderControls = Pick<ReaderSettings, "prefs" | "update">;
 
 export function ReaderSettingsBody({
   settings,
@@ -139,75 +139,17 @@ export function ReaderSettingsBody({
           </div>
         )}
         <div className="rd-set__steps">
-          {STEPS.map((step) =>
-            settings.isStepMode ? (
-              <StepButtons key={step} step={step} settings={settings} />
-            ) : (
-              <StepBar key={step} step={step} settings={settings} />
-            ),
-          )}
+          {STEPS.map((step) => (
+            <StepButtons key={step} step={step} settings={settings} />
+          ))}
         </div>
       </div>
-      <div className="rd-set__sec">
-        <button
-          type="button"
-          role="switch"
-          className="rd-set__switch"
-          aria-checked={settings.isStepMode}
-          onClick={() => settings.setStepMode(!settings.isStepMode)}
-        >
-          <span className="rd-set__swtx">
-            <b>버튼으로 조절하기</b>
-            <span>−, + 버튼으로 한 단계씩 조절해요</span>
-          </span>
-          <span className="rd-set__sw" aria-hidden="true" />
-        </button>
-      </div>
     </div>
-  );
-}
-
-function stepValue(step: ReaderStep, value: number) {
-  return (
-    <>
-      {step === "size" && <small>{readerSizePx(value)}px</small>}
-      {signed(value)}
-    </>
   );
 }
 
 function stepText(step: ReaderStep, value: number): string {
   return step === "size" ? `${readerSizePx(value)}px` : signed(value);
-}
-
-/** 막대: 누르거나 끌어서 고른다. 보이지 않는 range 가 막대 전체를 덮어 키보드 ←→ 도 그대로 된다 */
-function StepBar({ step, settings }: { step: ReaderStep; settings: ReaderControls }) {
-  const { min, max } = READER_RANGES[step];
-  const { label, Icon } = STEP_INFO[step];
-  const value = settings.prefs[step];
-  const fill = 10 + ((value - min) / (max - min)) * 90;
-  return (
-    <div className="rd-set__bar">
-      <span className="rd-set__fill" style={{ transform: `scaleX(${fill / 100})` }} aria-hidden="true" />
-      <Icon size={18} aria-hidden="true" />
-      <span className="rd-set__lb" aria-hidden="true">
-        {label}
-      </span>
-      <span className="rd-set__v" aria-hidden="true">
-        {stepValue(step, value)}
-      </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={1}
-        value={value}
-        aria-label={label}
-        aria-valuetext={stepText(step, value)}
-        onChange={(event) => settings.update({ [step]: Number(event.currentTarget.value) })}
-      />
-    </div>
-  );
 }
 
 function StepButtons({ step, settings }: { step: ReaderStep; settings: ReaderControls }) {
