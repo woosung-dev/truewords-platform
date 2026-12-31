@@ -1,15 +1,25 @@
-# 사용자 웹 — Next.js
+# 사용자 웹 (훈독)
 
-- 훈독을 웹 루트(`/`)에서 소유한다. 정적 자산은 `public/hoondok/`에서 옮기지 않는다(설치된 앱과 보낸 알림이 그 주소를 들고 있다). 은퇴한 `public/hoondok/sw.js`도 지우지 않는다(예전 설치본의 알림이 끊긴다).
-- Tailwind가 설치돼 있지만 훈독 화면에는 유틸리티 클래스를 쓰지 않고 직접 쓴 CSS로 만든다.
-- 새 훈독 화면은 `src/features/hoondok/screens.ts` 레지스트리에 한 줄 추가한다. `tabs.ts`·`app-shell.tsx`는 건드리지 않는다.
-- 관리자 계정(`admin_token`)을 웹에서 읽거나 쓰지 않는다. 로그인 뒤 돌아갈 주소(`returnTo`)는 같은 origin 상대 경로만 허용한다.
+## 화면
+
+- 훈독 화면은 직접 쓴 CSS로 만든다. Tailwind 유틸리티 클래스를 쓰지 않는다.
+- 새 화면은 `src/features/hoondok/screens.ts`에 등록한다. `tabs.ts`와 `app-shell.tsx`는 고치지 않는다.
+- 로그인 뒤 돌아갈 주소(`returnTo`)는 같은 origin의 상대 경로만 허용한다.
+- `public/hoondok/` 아래 파일은 설치된 앱과 보낸 알림이 쓰는 주소다. `sw.js`를 포함해 옮기거나 지우지 않는다.
+
+## 권리·개인정보
+
 - 말씀 화면은 권리가 허용된 데이터만 보여준다.
-- AI 질문·답은 계정에만 보관한다. 기기 저장소에 남기지 않고 공유 시맨틱 캐시에 넣지 않는다.
-- 운영 빌드는 루트 레이아웃에서 GA·Clarity를 싣는다. 주소의 쿼리 값(`?q=` 등)은 GA에 남으므로 새 개인 입력을 URL에 싣지 않는다. `data-clarity-mask`를 지우지 않고, 수집 항목이 바뀌면 `src/features/hoondok/privacy/policy.ts`의 처리방침도 함께 고친다.
-- Sentry 예외 메시지는 지워지지 않으므로 사용자 입력을 넣지 않는다. 새 사용자 입력 필드를 extra·context에 담으면 `src/lib/sentry-options.ts`의 지우기 목록에 그 키를 추가한다.
-- 개발 서버는 `pnpm --filter @truewords/web dev`로만 띄운다. 이 스크립트의 `NEXT_TRACE_SPAN_THRESHOLD_MS`가 요청 쿼리를 `.next/dev/trace`에 남기지 않게 막는다. 공식 OFF 옵션이 아니며 직접 `next dev`는 이 보호를 우회한다.
-- Next를 올릴 때는 검색 sentinel을 보내 stdout·stderr·디스크 trace에 쿼리가 남지 않는지 다시 확인한다. 과거 trace는 자동 삭제하지 않는다.
+- 관리자 계정(`admin_token`)을 읽거나 쓰지 않는다.
+- AI 질문과 답은 계정에만 저장한다. 기기 저장소나 공유 시맨틱 캐시에 넣지 않는다.
+- 개인이 입력한 값을 URL에 싣지 않는다. 쿼리 값이 GA에 남는다.
+- `data-clarity-mask`를 지우지 않는다. 수집 항목이 바뀌면 `src/features/hoondok/privacy/policy.ts`의 처리방침도 고친다.
+- 예외 메시지에 사용자 입력을 넣지 않는다. Sentry로 그대로 전송된다. Sentry extra·context에 새 입력 필드를 담으면 `src/lib/sentry-options.ts`의 지우기 목록에 추가한다.
+
+## 개발 서버
+
+- `pnpm --filter @truewords/web dev`로만 띄운다. `next dev`를 직접 부르면 요청 쿼리가 `.next/dev/trace`에 남는다.
+- Next 버전을 올리면 검색 요청을 보내 stdout·stderr·trace에 쿼리가 남지 않는지 확인한다.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

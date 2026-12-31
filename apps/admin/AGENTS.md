@@ -8,8 +8,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-# 관리자 앱 경계
+# 관리자 웹
 
-- 시연 관리자 gate와 FastAPI 최종 권한 검사를 둘 다 유지한다.
-- 화면을 만들거나 고칠 때 [관리자 디자인 기준](DESIGN.md)과 [관리자 UI/UX 명세](../../docs/specs/admin/ui-ux.md)를 따른다. 새 디자인·리디자인은 별도 승인한다.
-- Sentry 예외 메시지는 지워지지 않으므로 사용자 입력을 넣지 않는다. 새 사용자 입력 필드를 extra·context에 담으면 `src/lib/sentry-options.ts`의 지우기 목록에 그 키를 추가한다.
+- 화면은 [디자인 기준](DESIGN.md)과 [UI/UX 명세](../../docs/specs/admin/ui-ux.md)를 따른다. 새 디자인이나 리디자인은 먼저 승인받는다.
+- 관리자 gate와 FastAPI 권한 검사를 둘 다 유지한다.
+- 예외 메시지에 사용자 입력을 넣지 않는다. Sentry로 그대로 전송된다. Sentry extra·context에 새 입력 필드를 담으면 `src/lib/sentry-options.ts`의 지우기 목록에 추가한다.

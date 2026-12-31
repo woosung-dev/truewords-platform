@@ -1,14 +1,29 @@
-# API 작업 지침
+# API
 
-- Router / Service / Repository 경계를 유지하고 AsyncSession은 Repository에서 사용한다. 권한은 서버에서 검사한다.
-- `/hoondok/words/{volume:path}`는 하위 경로까지 잡는 greedy 라우트다. 그 아래에 경로를 만들지 않고 목차처럼 별도 접두(`/hoondok/sections/{volume:path}`)를 쓴다.
-- REST 경로는 `/hoondok/*`지만 웹 화면 주소는 루트 기준이다. 푸시 `url` 등 서버가 만드는 웹 링크는 `/bookmark`·`/words/…` 처럼 접두 없이 쓴다.
-- 관리자 인증(`admin_token`)과 훈독 사용자 인증(`hoondok_token`)의 경계를 유지한다.
-- 훈독 계정은 이메일로 찾아 로그인·연결·병합하지 않는다(사전 가입으로 인한 계정 탈취 방지). 로그인 수단이 바뀌면 `session_version`을 올린다. 로그인 수단 연결(link)은 비밀번호가 없는 계정도 기존 수단 재인증 없이 허용하지 않는다.
-- 채팅 답변은 기존 RAG 파이프라인과 safety/output filter를 통과시킨다. 검색 근거와 출처를 생략하거나 별도 LLM 직접 호출로 우회하지 않는다.
-- 운영 배포는 이미지와 DB의 Alembic revision이 다르면 `production-migrate` 승인 없이는 멈추고, migration이 돈 배포는 backend를 자동 롤백하지 않는다(이전 이미지는 새 revision을 몰라 기동하지 못한다). 그래서 컬럼·데이터 삭제는 두 번에 나눠 배포한다: 먼저 코드에서 사용을 멈추고, 다음 배포에서 삭제한다.
-- API 키·DB 비밀번호 설정은 `SecretStr`로 선언하고 기본값에 실제 값을 넣지 않는다.
-- Sentry는 처리 안 된 예외와 ERROR 이상 로그를 보낸다. 예외·로그 메시지는 지워지지 않으므로 질문·검색어 같은 사용자 입력을 넣지 않는다. 새 사용자 입력 필드를 extra·context에 담으면 `app/core/sentry.py`의 `SENSITIVE_KEYS`에 추가한다.
-- 쿼리에 검색어·토큰이 들어가는 경로를 추가하면 접근 로그에 남지 않게 `app/core/common/middleware.py`의 제거 목록에 넣는다.
-- 테스트는 Gemini·Google TTS 같은 유료 API를 부르지 않는다. 유료 평가와 운영 DB·볼륨 변경은 검증에 포함하지 않는다.
-- basedpyright를 직접 돌리면 `-p pyproject.toml`이 필요하다(없으면 루트 `pyrightconfig.json`을 읽어 baseline과 어긋난다).
+## 구조
+
+- Router → Service → Repository로 나눈다. AsyncSession은 Repository에서만 쓴다.
+- `/hoondok/words/{volume:path}`는 하위 경로를 모두 잡는다. 그 아래에 라우트를 만들지 않고 `/hoondok/sections/{volume:path}`처럼 다른 접두를 쓴다.
+- REST 경로는 `/hoondok/*`이고 웹 화면 주소에는 이 접두가 없다. 서버가 만드는 웹 링크는 `/bookmark`, `/words/…`처럼 쓴다.
+
+## 인증
+
+- 관리자 인증(`admin_token`)과 훈독 사용자 인증(`hoondok_token`)을 섞지 않는다.
+- 이메일로 계정을 찾아 로그인·연결·병합하지 않는다. 남의 이메일로 먼저 가입한 사람이 계정을 가로챌 수 있다.
+- 로그인 수단 연결은 비밀번호가 없는 계정도 기존 수단 재인증 없이 허용하지 않는다. 로그인 수단이 바뀌면 `session_version`을 올린다.
+
+## AI 답변
+
+- 채팅 답변은 RAG 파이프라인과 safety·output filter를 거친다. LLM을 직접 불러 우회하거나 출처를 생략하지 않는다.
+
+## 비밀·개인정보
+
+- API 키와 DB 비밀번호 설정은 `SecretStr`로 선언하고 기본값에 실제 값을 넣지 않는다.
+- 예외와 로그 메시지에 질문·검색어 같은 사용자 입력을 넣지 않는다. 처리 안 된 예외와 ERROR 로그가 Sentry로 그대로 전송된다. extra·context에 새 입력 필드를 담으면 `app/core/sentry.py`의 `SENSITIVE_KEYS`에 추가한다.
+- 쿼리에 검색어나 토큰을 받는 경로를 추가하면 `app/core/common/middleware.py`의 접근 로그 제거 목록에 넣는다.
+
+## DB 변경·검사
+
+- 컬럼이나 데이터는 두 번에 나눠 지운다. 먼저 코드에서 쓰지 않게 배포하고, 다음 배포에서 지운다. migration이 돈 배포는 backend가 자동으로 롤백되지 않는다.
+- 테스트에서 Gemini·Google TTS 같은 유료 API를 부르지 않는다. 검증하려고 운영 DB나 볼륨을 바꾸지 않는다.
+- basedpyright를 직접 돌릴 때는 `-p pyproject.toml`을 붙인다. 빼면 다른 설정을 읽어 baseline과 어긋난다.
