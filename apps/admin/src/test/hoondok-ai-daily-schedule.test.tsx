@@ -84,6 +84,8 @@ function mockSchedule(rows: AiDailyScheduleDay[]) {
 }
 
 beforeEach(() => {
+  // 실제 오늘을 쓰면 고정 날짜와 겹치는 날 깨진다. Date 만 고정하고 타이머는 그대로 둔다
+  vi.setSystemTime(`${TODAY}T12:00:00+09:00`);
   vi.clearAllMocks();
   vi.mocked(aiDailyAPI.list).mockResolvedValue([]);
   vi.mocked(aiDailyAPI.setSchedule).mockResolvedValue([]);

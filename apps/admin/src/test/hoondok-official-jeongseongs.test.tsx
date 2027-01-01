@@ -58,6 +58,8 @@ function wrap(children: ReactNode) {
 }
 
 beforeEach(() => {
+  // 시작일은 오늘(KST)부터 고를 수 있다. 고정 시작일이 지나지 않게 Date 만 고정한다
+  vi.setSystemTime("2026-12-17T12:00:00+09:00");
   vi.clearAllMocks();
   search = "";
   mobile = false;
