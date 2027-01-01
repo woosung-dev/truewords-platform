@@ -8,6 +8,7 @@
 // (useSyncExternalStore 의 서버 스냅숏). 경계 시각에 서버·기기가 달라도 불일치 경고 없이 하늘만 한 번 바뀐다.
 import { useQuery } from "@tanstack/react-query";
 import {
+  type CSSProperties,
   createContext,
   type ReactNode,
   useCallback,
@@ -114,7 +115,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
   const slot = useSkySlot(serverSlot);
   const date = useKstDate();
   const hero = useContext(HeroContext);
-  const image = hero?.periods.find((p) => p.slot === slot)?.image;
+  const { image, focus } = hero?.periods.find((p) => p.slot === slot) ?? {};
   const [failed, setFailed] = useState<string>();
   const painted = image && failed !== image;
   const greeting = pickGreeting(slot, date);
@@ -133,6 +134,7 @@ export function HomeGreeting({ serverSlot, children }: { serverSlot: SkySlot; ch
             }}
             src={`${HOONDOK_API_BASE}/hoondok/hero/images/${image}`}
             alt=""
+            style={focus === undefined ? undefined : ({ "--focus": `${focus}%` } as CSSProperties)}
             fetchPriority="high"
             onError={() => setFailed(image)}
           />

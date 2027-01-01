@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useIsViewer } from "@/features/auth/hooks";
 import { kstTodayIso } from "@/features/hoondok/dates";
 import { calendarKey, heroAPI, libraryKey, previewUrl, slotNames, timeLabel } from "@/features/hoondok/hero/api";
+import { FocusEditor } from "@/features/hoondok/hero/focus-editor";
 import { ImageLibrary } from "@/features/hoondok/hero/image-library";
 import { HeroPicker } from "@/features/hoondok/hero/picker";
 import { PromptPanel } from "@/features/hoondok/hero/prompt-panel";
@@ -32,6 +33,7 @@ export default function HeroCalendar() {
   const [scope, setScope] = useState<HeroAssignment["scope"]>("week");
   const [preview, setPreview] = useState<Slot>("day");
   const [editing, edit] = useState<HeroPeriod["slot"] | "set">();
+  const [focusing, setFocusing] = useState(false);
   const [message, notify] = useState("");
   const year = Number(date.slice(0, 4));
   const month = Number(date.slice(5, 7));
@@ -351,6 +353,19 @@ export default function HeroCalendar() {
                   className="w-full"
                   disabled={!library.data}
                   onClick={() => {
+                    setFocusing(true);
+                    notify("");
+                  }}
+                >
+                  PC에서 보일 위치 정하기
+                </Button>
+              )}
+              {!viewer && (
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  disabled={!library.data}
+                  onClick={() => {
                     const data = { ...blankSet };
                     for (const period of current.periods)
                       data[period.slot] = scope === "week" ? period.weekly_image : period.image;
@@ -374,6 +389,18 @@ export default function HeroCalendar() {
             </section>
           )}
         </div>
+      )}
+      {focusing && current && library.data && !viewer && (
+        <FocusEditor
+          periods={current.periods}
+          scope={scope}
+          images={library.data}
+          initial={preview}
+          close={(saved) => {
+            if (saved) notify("PC에서 보일 위치를 저장했습니다.");
+            setFocusing(false);
+          }}
+        />
       )}
       {editing && current && library.data && !viewer && (
         <HeroPicker

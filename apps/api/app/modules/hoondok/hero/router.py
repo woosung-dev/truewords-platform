@@ -22,6 +22,7 @@ from app.modules.hoondok.hero.service import (
     HeroAssignment,
     HeroBatch,
     HeroDay,
+    HeroFocusBatch,
     HeroImage,
     HeroService,
 )
@@ -117,6 +118,11 @@ async def assign_hero_image(data: HeroAssignment, service: Service, admin: Write
 @admin_router.patch("/calendar", status_code=204)
 async def assign_hero_images(data: HeroBatch, service: Service, admin: Writer, audit: Audit) -> None:
     await service.assign(data, audit, admin["user_id"])
+
+
+@admin_router.put("/focus", status_code=204)
+async def set_hero_focus(data: HeroFocusBatch, service: Service, admin: Writer, audit: Audit) -> None:
+    await service.set_focus(data, audit, admin["user_id"])
 
 
 @admin_router.get("/sets")

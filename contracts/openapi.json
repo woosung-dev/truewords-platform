@@ -5071,11 +5071,55 @@
         "title": "HeroDay",
         "type": "object"
       },
+      "HeroFocusBatch": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HeroFocusChange"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "HeroFocusBatch",
+        "type": "object"
+      },
+      "HeroFocusChange": {
+        "properties": {
+          "image": {
+            "maxLength": 36,
+            "title": "Image",
+            "type": "string"
+          },
+          "y": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "image",
+          "y"
+        ],
+        "title": "HeroFocusChange",
+        "type": "object"
+      },
       "HeroImage": {
         "properties": {
           "category": {
             "title": "Category",
             "type": "string"
+          },
+          "focus": {
+            "default": 78,
+            "title": "Focus",
+            "type": "integer"
           },
           "key": {
             "title": "Key",
@@ -5128,6 +5172,10 @@
             "title": "Default Image",
             "type": "string"
           },
+          "focus": {
+            "title": "Focus",
+            "type": "integer"
+          },
           "image": {
             "title": "Image",
             "type": "string"
@@ -5172,7 +5220,8 @@
           "source",
           "default_image",
           "weekly_image",
-          "weekly_override"
+          "weekly_override",
+          "focus"
         ],
         "title": "HeroPeriod",
         "type": "object"
@@ -21162,6 +21211,40 @@
           }
         },
         "summary": "Assign Hero Image",
+        "tags": [
+          "admin-hoondok"
+        ]
+      }
+    },
+    "/admin/hoondok/hero/focus": {
+      "put": {
+        "operationId": "set_hero_focus_admin_hoondok_hero_focus_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeroFocusBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Hero Focus",
         "tags": [
           "admin-hoondok"
         ]

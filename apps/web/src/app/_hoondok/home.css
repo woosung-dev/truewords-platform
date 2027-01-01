@@ -1479,11 +1479,60 @@
       linear-gradient(100deg, color-mix(in srgb, var(--sky-night-1) 74%, transparent), transparent 78%),
       linear-gradient(to bottom, color-mix(in srgb, var(--sky-night-1) 45%, transparent), transparent 85%);
   }
+  /* 넓은 화면: 그림을 폭 가득 쓰고, 높이는 시작 버튼이 첫 화면에 남는 만큼만 늘린다. 더 넓은 화면에서는
+     그림이 커지며 잘리지 않게 폭을 1440px 로 좁힌다 — 1536px 까지 꽉 차고 1632px 까지 서서히 둥근 판이 된다. 높이를 바꾸면 관리자 위치 창(focus-editor.tsx)의 비율도 맞춘다 */
   @media (min-width: 1024px) {
+    .home:has(.sky[data-painted]) {
+      --home-rise: 0px;
+    }
+    .sky.sky--home[data-painted] {
+      --painting-w: min(100vw, max(1440px, 3072px - 100vw));
+      --painting-gap: clamp(0px, (100vw - var(--painting-w)) / 2, 24px);
+      width: min(100%, var(--painting-w));
+      height: clamp(312px, min(40vw, 100svh - 440px - var(--painting-gap)), 576px);
+      margin: var(--painting-gap) auto 0;
+      border-radius: min(var(--painting-gap), 20px);
+    }
+    .sky--home .sky__painting {
+      border-radius: inherit;
+    }
+    .sky--home[data-painted] .sky__in {
+      --owl-right: calc((100% - var(--painting-w)) / 2 + 28px);
+      --owl-size: 112px;
+    }
+    .sky--home[data-painted] .sky__greet {
+      font-size: 36px;
+    }
+    /* 밝은 하늘에서도 오늘의 별이 묻히지 않게 한다 */
+    .sky--home[data-painted] .sky-week:not([data-week]) {
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--sky-night-1) 42%, transparent);
+    }
     .sky__painting img {
-      width: 68%;
-      margin-left: auto;
-      mask-image: linear-gradient(to right, transparent, var(--sky-night-1) 38%);
+      object-position: 50% var(--focus, 55%);
+    }
+    /* 그림 전체가 아니라 인사말 둘레만 어둡게 한다 */
+    .sky__painting::after {
+      background: radial-gradient(
+        ellipse 62% 105% at 14% 34%,
+        color-mix(in srgb, var(--sky-night-1) 76%, transparent),
+        color-mix(in srgb, var(--sky-night-1) 54%, transparent) 45%,
+        transparent
+      );
+    }
+  }
+  /* 훈독 중이면 진행 막대만큼 버튼이 더 내려간다. 세로가 넉넉하지 않은 화면에서는 그림을 더 깎지 않고 본문 위쪽 간격을 줄여 시작 버튼을 올린다 */
+  @media (min-width: 1024px) and (max-height: 1080px) {
+    .home:has(.sky[data-painted]) {
+      & .home__grid {
+        padding-top: 16px;
+      }
+      & .hd-home {
+        padding-top: 0;
+      }
+      & .hd-home__foot {
+        margin-top: 12px;
+      }
     }
   }
 }

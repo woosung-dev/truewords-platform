@@ -19,6 +19,8 @@ from app.modules.hoondok.hero.repository import HeroRepository
 from app.modules.hoondok.media import read_image
 
 SEOUL = Observer(37.5665, 126.9780)
+# 관리자가 아직 정하지 않은 그림의 자리. 하늘을 조금 덜고 아래쪽 주인공을 살린다.
+DEFAULT_FOCUS = 78
 
 
 class HeroImage(BaseModel):
@@ -27,6 +29,7 @@ class HeroImage(BaseModel):
     title: str
     scene: str | None = None
     slot: Slot | None = None
+    focus: int = DEFAULT_FOCUS
 
 
 class HeroPeriod(BaseModel):
@@ -37,6 +40,7 @@ class HeroPeriod(BaseModel):
     default_image: str
     weekly_image: str
     weekly_override: bool
+    focus: int
 
 
 class HeroDay(BaseModel):
@@ -66,6 +70,15 @@ class HeroBatch(HeroTarget):
     changes: list[HeroChange] = Field(min_length=1, max_length=4)
 
 
+class HeroFocusChange(BaseModel):
+    image: str = Field(max_length=36)
+    y: int = Field(ge=0, le=100)
+
+
+class HeroFocusBatch(BaseModel):
+    changes: list[HeroFocusChange] = Field(min_length=1, max_length=4)
+
+
 def week_key(day: date) -> tuple[int, int]:
     return (day.month - 1) // 3 + 1, (day.day - 1) // 7 + 1
 
@@ -75,7 +88,7 @@ def scope_key(day: date) -> str:
     return f"Q{quarter}W{week}"
 
 
-def resolve(day: date, overrides: dict[tuple[str, str], str]) -> HeroDay:
+def resolve(day: date, overrides: dict[tuple[str, str], str], focus: dict[str, int]) -> HeroDay:
     quarter, week = week_key(day)
     scene = SCENES[quarter - 1][week - 1][0]
     rise = sunrise(SEOUL, day, KST).replace(second=0, microsecond=0)
@@ -91,15 +104,17 @@ def resolve(day: date, overrides: dict[tuple[str, str], str]) -> HeroDay:
         weekly = overrides.get((scope_key(day), slot))
         daily = overrides.get((day.isoformat(), slot))
         fallback = weekly or f"{scene}-{slot}"
+        image = daily or fallback
         periods.append(
             HeroPeriod(
                 slot=slot,
                 starts_at=start,
-                image=daily or fallback,
+                image=image,
                 source="date" if daily else "week" if weekly else "default",
                 default_image=f"{scene}-{slot}",
                 weekly_image=fallback,
                 weekly_override=bool(weekly),
+                focus=focus.get(image, DEFAULT_FOCUS),
             )
         )
     return HeroDay(
@@ -141,10 +156,15 @@ class HeroService:
             [day.replace(day=n) for n in range(1, calendar.monthrange(day.year, day.month)[1] + 1)] if month else [day]
         )
         rules = await self.repo.overrides({s for d in days for s in (d.isoformat(), scope_key(d))})
-        return [resolve(d, rules) for d in days]
+        focus = await self.repo.focus()
+        return [resolve(d, rules, focus) for d in days]
 
     async def library(self) -> list[HeroImage]:
-        uploads = [HeroImage(key=str(i), category=c, title=t) for i, c, t in await self.repo.library()]
+        focus = await self.repo.focus()
+        uploads = [
+            HeroImage(key=str(i), category=c, title=t, focus=focus.get(str(i), DEFAULT_FOCUS))
+            for i, c, t in await self.repo.library()
+        ]
         return uploads + [
             HeroImage(
                 key=k,
@@ -152,6 +172,7 @@ class HeroService:
                 title=label,
                 scene=scene,
                 slot=slot,
+                focus=focus.get(k, DEFAULT_FOCUS),
             )
             for k, (name, label, scene, slot) in BUNDLED.items()
         ]
@@ -207,4 +228,20 @@ class HeroService:
                     mode="json"
                 ),
                 commit=index == len(changes) - 1,
+            )
+
+    async def set_focus(self, data: HeroFocusBatch, audit: AdminService, actor: UUID) -> None:
+        if len({change.image for change in data.changes}) != len(data.changes):
+            raise InvalidError("같은 그림을 두 번 지정할 수 없습니다")
+        for change in data.changes:
+            await self.validate_image(change.image)
+        for index, change in enumerate(data.changes):
+            await self.repo.set_focus(change.image, change.y)
+            await audit.log_audit(
+                actor,
+                "hero.focus",
+                "hoondok_hero_focus",
+                uuid5(NAMESPACE_URL, f"hoondok/hero/focus/{change.image}"),
+                change.model_dump(),
+                commit=index == len(data.changes) - 1,
             )

@@ -10,6 +10,7 @@ const period: HeroPeriod = {
   default_image: "original",
   weekly_image: "weekly",
   weekly_override: true,
+  focus: 78,
 };
 
 describe("홈 배경 편성", () => {
