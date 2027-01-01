@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from sqlalchemy import delete, insert
+from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
 
@@ -8,6 +10,7 @@ from app.modules.hoondok.hero.models import (
     HeroPrompt,
     HeroSet,
     HeroUpload,
+    hero_focus,
 )
 
 
@@ -52,6 +55,13 @@ class HeroRepository:
         else:
             await self.session.merge(HeroOverride(scope=scope, slot=slot, image=image))
         await self.session.flush()
+
+    async def focus(self) -> dict[str, int]:
+        return {image: y for image, y in await self.session.execute(sa_select(hero_focus.c.image, hero_focus.c.y))}
+
+    async def set_focus(self, image: str, y: int) -> None:
+        await self.session.execute(delete(hero_focus).where(hero_focus.c.image == image))
+        await self.session.execute(insert(hero_focus).values(image=image, y=y))
 
     async def sets(self) -> list[HeroSet]:
         rows = await self.session.scalars(

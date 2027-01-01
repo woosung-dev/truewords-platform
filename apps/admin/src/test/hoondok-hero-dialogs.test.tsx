@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { HeroImage, HeroPeriod } from "@truewords/api-client-ts/types";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { heroAPI } from "@/features/hoondok/hero/api";
+import { FocusEditor } from "@/features/hoondok/hero/focus-editor";
 import { HeroPicker } from "@/features/hoondok/hero/picker";
 import { PromptEditor } from "@/features/hoondok/hero/prompt-panel";
 import { blankPrompt } from "@/features/hoondok/hero/prompts";
@@ -17,10 +18,16 @@ vi.mock("@/features/hoondok/hero/api", async (original) => ({
     sets: { list: vi.fn(), save: vi.fn() },
     prompts: { list: vi.fn(), save: vi.fn() },
     assign: vi.fn(),
+    focus: vi.fn(),
   },
 }));
 
-const images: HeroImage[] = [...slots, "new"].map((key) => ({ key, title: `그림 ${key}`, category: "봄" }));
+const images: HeroImage[] = [...slots, "new"].map((key) => ({
+  key,
+  title: `그림 ${key}`,
+  category: "봄",
+  focus: 78,
+}));
 const fullSet = { ...blankSet, title: "숲길", category: "봄", dawn: "dawn", day: "day", dusk: "dusk", night: "night" };
 const periods: HeroPeriod[] = slots.map((slot) => ({
   slot,
@@ -30,6 +37,7 @@ const periods: HeroPeriod[] = slots.map((slot) => ({
   default_image: slot,
   weekly_image: slot,
   weekly_override: false,
+  focus: 78,
 }));
 
 const QUESTION = "저장하지 않은 내용이 있습니다.";
@@ -121,5 +129,33 @@ describe("홈 배경 창을 저장하지 않고 닫기", () => {
       changes: [{ slot: "dawn", image: "new" }],
     });
     expect(nativeConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("PC에서 보일 위치", () => {
+  const editor = (list = images) => (
+    <FocusEditor periods={periods} scope="week" images={list} initial="day" close={close} />
+  );
+  const slide = (name: string, value: number) =>
+    fireEvent.change(screen.getByRole("slider", { name: `${name} 그림에서 보일 위치` }), { target: { value } });
+
+  it("네 시간대에 같은 위치를 쓰면 네 장을 함께 저장한다", async () => {
+    vi.mocked(heroAPI.focus).mockResolvedValue();
+    show(editor());
+    expect(button("위치 저장")).toBeDisabled();
+    slide("낮", 10);
+    await user.click(button("위치 저장"));
+    await waitFor(() => expect(close).toHaveBeenCalledExactlyOnceWith(true));
+    expect(vi.mocked(heroAPI.focus).mock.calls[0][0]).toEqual(slots.map((image) => ({ image, y: 10 })));
+  });
+
+  it("따로 정하면 바꾼 그림만 저장하고, 이미 값이 다르면 따로 정하기로 연다", async () => {
+    vi.mocked(heroAPI.focus).mockResolvedValue();
+    show(editor(images.map((image) => (image.key === "night" ? { ...image, focus: 20 } : image))));
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    slide("낮", 30);
+    await user.click(button("위치 저장"));
+    await waitFor(() => expect(close).toHaveBeenCalledWith(true));
+    expect(vi.mocked(heroAPI.focus).mock.calls[0][0]).toEqual([{ image: "day", y: 30 }]);
   });
 });

@@ -138,6 +138,7 @@
 | `API-HD-143` | PUT | `/admin/hoondok/hero/calendar` | admin 이상 + `X-Requested-With` | `{day, scope, slot, image}` 한 칸 지정. null로 해제 |
 | `API-HD-144` | GET | `/admin/hoondok/hero/images` 및 `/images/{key}` | viewer 이상 | 보관함 목록과 개별 미리보기 |
 | `API-HD-145` | POST | `/admin/hoondok/hero/images` | admin 이상 + `X-Requested-With` | multipart `title, category, file` PNG·JPEG·WebP 10MB 이하. 저장 후 별도 편성 |
+| `API-HD-166` | PUT | `/admin/hoondok/hero/focus` | admin 이상 + `X-Requested-With` | `{changes: [{image, y}]}` 그림 1~4장의 넓은 화면 자리. 모두 성공해야 저장 |
 | `API-HD-146` | PUT | `/hoondok/me/notes/meditate` | `hoondok_token` + `X-Requested-With` | AI 요약 묵상 질문의 답 저장·지우기 |
 | `API-HD-147` | GET | `/hoondok/me/notes/meditate?volume=&summary_id=` | `hoondok_token` | 내 묵상 답 목록 |
 | `API-HD-148` | GET | `/admin/hoondok/library-categories` | `admin_token` + 게이트(`viewer` 이상) | 서고 분류 목록(숨김 포함)과 넣을 수 있는 시리즈 |
@@ -1096,6 +1097,8 @@ API-HD-045·072·165 규칙:
 2026-12-14 쓰지 않는 기능이라 API-HD-062~065 와 `HOONDOK_PATHS_ENABLED` 플래그를 지웠다(운영에서는 꺼져 있었고 진행 기록은 0건). 정성 기간(API-HD-009) 시작의 409 `PATH_RUN_ACTIVE` 확인도 함께 없앴다. 테이블 `reading_paths`·`reading_path_steps`·`path_runs`·`path_step_completions` 는 다음 마이그레이션에서 drop 한다(ENT 명세에 올린 적 없음).
 
 ## 홈 배경 편성
+
+그림마다 넓은 화면에서 보일 위아래 자리(`focus`, 0 맨 위~100 맨 아래)를 둔다. 편성이 아니라 그림에 저장하므로 그 그림을 쓰는 모든 날에 적용되고, 정하지 않은 그림은 서버 기본값을 내린다. 좁은 화면은 이 값을 쓰지 않는다.
 
 `date`는 특정 서비스 날짜 한 번, `week`는 그 날짜의 분기와 월중 주차에 매년 반복한다. 배경용 주차는 매월 1~7일, 8~14일, 15~21일, 22~28일, 29일~말일이다. 주간 책갈피의 일요일 경계는 유지한다. 시간대별로 날짜 지정, 주차 지정, 내장 그림 순서로 선택한다.
 

@@ -2,7 +2,10 @@ import type { HeroDay, HeroPeriod } from "@truewords/api-client-ts/types";
 import { msUntilNextSlot, type SkySlot, skySlotAt } from "./sky";
 import { formatKstDate } from "./today";
 
-export type HeroSchedule = Pick<HeroDay, "day"> & { periods: Pick<HeroPeriod, "slot" | "starts_at" | "image">[] };
+export type HeroSchedule = Pick<HeroDay, "day"> & {
+  // focus: 넓은 화면에서 보일 위아래 자리(%). 이 값을 내리기 전 API 와 함께 떠 있는 동안에는 없다.
+  periods: (Pick<HeroPeriod, "slot" | "starts_at" | "image"> & { focus?: number })[];
+};
 const slots = ["dawn", "day", "dusk", "night"] as const;
 export function validHero(value: unknown): value is HeroSchedule {
   if (
@@ -22,6 +25,7 @@ export function validHero(value: unknown): value is HeroSchedule {
         p?.slot === slots[i] &&
         typeof p.image === "string" &&
         /^[a-zA-Z0-9-]+$/.test(p.image) &&
+        (p.focus === undefined || (Number.isInteger(p.focus) && p.focus >= 0 && p.focus <= 100)) &&
         typeof p.starts_at === "string" &&
         Number.isFinite(Date.parse(p.starts_at)) &&
         (i === 0

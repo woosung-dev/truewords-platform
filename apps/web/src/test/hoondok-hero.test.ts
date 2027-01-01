@@ -27,6 +27,9 @@ describe("홈 배경 편성", () => {
         periods: schedule.periods.map((p) => ({ ...p, starts_at: "2026-12-19T05:00:00+09:00" })),
       }),
     ).toBe(false);
+    for (const focus of [-1, 101, 1.5, "78"])
+      expect(validHero({ ...schedule, periods: schedule.periods.map((p) => ({ ...p, focus })) })).toBe(false);
+    expect(validHero({ ...schedule, periods: schedule.periods.map((p) => ({ ...p, focus: 0 })) })).toBe(true);
     expect(validHero(null)).toBe(false);
     expect(validHero({ day, periods: [] })).toBe(false);
     expect(validHero({ day, periods: [null, null, null, null] })).toBe(false);

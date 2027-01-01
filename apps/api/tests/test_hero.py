@@ -34,6 +34,7 @@ async def client(admin_cookies):
                     "hoondok_hero_prompts",
                     "hoondok_hero_sets",
                     "hoondok_hero_overrides",
+                    "hoondok_hero_focus",
                 )
             ],
         )
@@ -61,7 +62,7 @@ def test_all_weeks_have_four_images_and_solar_boundaries():
     keys = set()
     for month in (1, 4, 7, 10):
         for number in (1, 8, 15, 22, 29):
-            day = resolve(date(2028, month, number), {})
+            day = resolve(date(2028, month, number), {}, {})
             dawn, light, dusk, night = day.periods
             assert dawn.starts_at.hour == 5
             assert light.starts_at == day.sunrise_at + timedelta(minutes=30)
@@ -120,6 +121,31 @@ async def test_upload_calendar_and_publication(client):
     admin["role"] = "viewer"
     assert post(blob).status_code == 403
     assert put("date", None).status_code == 403
+
+
+async def test_focus_follows_the_image_everywhere_it_is_scheduled(client):
+    http, admin = client
+
+    def put(*changes):
+        return http.put(f"{BASE}/focus", headers=XHR, json={"changes": [{"image": i, "y": y} for i, y in changes]})
+
+    def night(month):
+        return http.get(f"{BASE}/calendar?year=2028&month={month}").json()[0]["periods"][3]
+
+    default = night(1)["focus"]
+    assert put(("1A-night", 101)).status_code == 422
+    assert put(("1A-night", 10), ("1A-night", 20)).status_code == 422
+    # 한 장이라도 없는 그림이면 아무것도 저장하지 않는다.
+    assert put(("1A-night", 10), ("unknown", 20)).status_code == 404
+    assert night(1)["focus"] == default
+    assert put(("1A-night", 0), ("1A-day", 30)).status_code == 204
+    assert night(1)["focus"] == night(2)["focus"] == 0
+    assert night(4)["focus"] == default
+    library = {i["key"]: i["focus"] for i in http.get(f"{BASE}/images").json()}
+    assert (library["1A-night"], library["1A-day"], library["1A-dusk"]) == (0, 30, default)
+    assert http.put(f"{BASE}/focus", json={"changes": []}).status_code == 403
+    admin["role"] = "viewer"
+    assert put(("1A-night", 50)).status_code == 403
 
 
 async def test_batch_calendar_is_atomic_and_preserves_other_scopes(client, monkeypatch):

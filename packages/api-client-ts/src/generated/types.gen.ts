@@ -3035,6 +3035,30 @@ export type HeroDay = {
 };
 
 /**
+ * HeroFocusBatch
+ */
+export type HeroFocusBatch = {
+    /**
+     * Changes
+     */
+    changes: Array<HeroFocusChange>;
+};
+
+/**
+ * HeroFocusChange
+ */
+export type HeroFocusChange = {
+    /**
+     * Image
+     */
+    image: string;
+    /**
+     * Y
+     */
+    y: number;
+};
+
+/**
  * HeroImage
  */
 export type HeroImage = {
@@ -3042,6 +3066,10 @@ export type HeroImage = {
      * Category
      */
     category: string;
+    /**
+     * Focus
+     */
+    focus?: number;
     /**
      * Key
      */
@@ -3068,6 +3096,10 @@ export type HeroPeriod = {
      * Default Image
      */
     default_image: string;
+    /**
+     * Focus
+     */
+    focus: number;
     /**
      * Image
      */
@@ -12717,6 +12749,31 @@ export type AssignHeroImageAdminHoondokHeroCalendarPutResponses = {
 };
 
 export type AssignHeroImageAdminHoondokHeroCalendarPutResponse = AssignHeroImageAdminHoondokHeroCalendarPutResponses[keyof AssignHeroImageAdminHoondokHeroCalendarPutResponses];
+
+export type SetHeroFocusAdminHoondokHeroFocusPutData = {
+    body: HeroFocusBatch;
+    path?: never;
+    query?: never;
+    url: '/admin/hoondok/hero/focus';
+};
+
+export type SetHeroFocusAdminHoondokHeroFocusPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SetHeroFocusAdminHoondokHeroFocusPutError = SetHeroFocusAdminHoondokHeroFocusPutErrors[keyof SetHeroFocusAdminHoondokHeroFocusPutErrors];
+
+export type SetHeroFocusAdminHoondokHeroFocusPutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type SetHeroFocusAdminHoondokHeroFocusPutResponse = SetHeroFocusAdminHoondokHeroFocusPutResponses[keyof SetHeroFocusAdminHoondokHeroFocusPutResponses];
 
 export type ListHeroImagesAdminHoondokHeroImagesGetData = {
     body?: never;

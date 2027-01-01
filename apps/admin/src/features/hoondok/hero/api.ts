@@ -1,6 +1,7 @@
 import type {
   HeroBatch,
   HeroDay,
+  HeroFocusChange,
   HeroImage,
   HeroPromptInput,
   HeroPromptView,
@@ -43,5 +44,7 @@ export const heroAPI = {
   calendar: (year: number, month: number) => fetchAPI<HeroDay[]>(`${base}/calendar?year=${year}&month=${month}`),
   library: () => fetchAPI<HeroImage[]>(`${base}/images`),
   upload: (body: FormData) => fetchAPI<HeroImage>(`${base}/images`, { method: "POST", body }),
+  focus: (changes: HeroFocusChange[]) =>
+    fetchAPI<void>(`${base}/focus`, { method: "PUT", body: JSON.stringify({ changes }) }),
   assign: (data: HeroBatch) => fetchAPI<void>(`${base}/calendar`, { method: "PATCH", body: JSON.stringify(data) }),
 };

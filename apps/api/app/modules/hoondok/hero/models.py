@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 
-from sqlalchemy import Index, Text
+from sqlalchemy import Column, Index, Integer, String, Table, Text
 from sqlmodel import Field, SQLModel
 
 
@@ -19,6 +19,15 @@ class HeroOverride(SQLModel, table=True):
     scope: str = Field(max_length=10, primary_key=True)
     slot: str = Field(max_length=5, primary_key=True)
     image: str = Field(max_length=36)
+
+
+# 넓은 화면에서 그림의 위아래 중 보일 자리. 0은 맨 위, 100은 맨 아래다.
+hero_focus = Table(
+    "hoondok_hero_focus",
+    SQLModel.metadata,
+    Column("image", String(36), primary_key=True),
+    Column("y", Integer, nullable=False),
+)
 
 
 class HeroPrompt(SQLModel, table=True):
