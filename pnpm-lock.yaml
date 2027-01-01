@@ -163,7 +163,7 @@ importers:
         version: 1.3.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sentry/nextjs':
         specifier: ^11.27.0
-        version: 11.27.0(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))
+        version: 11.27.0(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@2.3.0))(react@19.3.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -211,7 +211,7 @@ importers:
         version: 1.83.0(@types/react@19.3.3)(react@19.3.1)
       next:
         specifier: 16.4.6
-        version: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2)
+        version: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@2.3.0)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -222,8 +222,8 @@ importers:
         specifier: 5.4.0
         version: 5.4.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       sass:
-        specifier: 1.108.2
-        version: 1.108.2
+        specifier: 2.3.0
+        version: 2.3.0
       sonner:
         specifier: ^2.0.7
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -239,7 +239,7 @@ importers:
         version: 4.3.5
       '@testing-library/jest-dom':
         specifier: ^8.0.0
-        version: 8.0.0(@testing-library/dom@10.4.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)))
+        version: 8.0.0(@testing-library/dom@10.4.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0)))
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -260,7 +260,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: ^6.3.0
-        version: 6.3.0(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))
+        version: 6.3.0(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))
       jsdom:
         specifier: ^31.0.1
         version: 31.0.1
@@ -275,7 +275,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))
 
   apps/api: {}
 
@@ -3535,6 +3535,11 @@ packages:
     engines: {node: '>=20.19.0'}
     hasBin: true
 
+  sass@2.3.0:
+    resolution: {integrity: sha512-IGnEzj6u5vQjN/ns19Dafwesz8MuO3t4wXB4GkGKSP033LvGbO6k4ttG+0NUZnLsQCsvd6/S4+1pWL8sZguTtA==}
+    engines: {node: '>=20.19.0'}
+    hasBin: true
+
   saxes@6.0.0:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
     engines: {node: '>=v12.22.7'}
@@ -5159,7 +5164,7 @@ snapshots:
       - rollup
       - webpack
 
-  '@sentry/cloudflare@11.27.0(rollup@4.70.2)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))':
+  '@sentry/cloudflare@11.27.0(rollup@4.70.2)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/bundler-plugins': 11.27.0(rollup@4.70.2)
@@ -5169,7 +5174,7 @@ snapshots:
       '@sentry/server-utils': 11.27.0
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)
+      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0)
     transitivePeerDependencies:
       - rollup
       - webpack
@@ -5210,13 +5215,13 @@ snapshots:
       - webpack
       - wrangler
 
-  '@sentry/nextjs@11.27.0(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))':
+  '@sentry/nextjs@11.27.0(next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@2.3.0))(react@19.3.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.70.2)
       '@sentry/browser-utils': 11.27.0
       '@sentry/bundler-plugins': 11.27.0(rollup@4.70.2)
-      '@sentry/cloudflare': 11.27.0(rollup@4.70.2)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))
+      '@sentry/cloudflare': 11.27.0(rollup@4.70.2)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.27.0
       '@sentry/node': 11.27.0(rollup@4.70.2)
@@ -5225,7 +5230,7 @@ snapshots:
       '@sentry/server-runtime-injection': 11.27.0
       '@sentry/server-utils': 11.27.0
       '@sentry/vercel-edge': 11.27.0
-      next: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2)
+      next: 16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@2.3.0)
       rollup: 4.70.2
     transitivePeerDependencies:
       - '@cloudflare/config'
@@ -5425,7 +5430,7 @@ snapshots:
     optionalDependencies:
       vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.107.1))
 
-  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)))':
+  '@testing-library/jest-dom@8.0.0(@testing-library/dom@10.4.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0)))':
     dependencies:
       '@adobe/css-tools': 4.5.0
       '@testing-library/dom': 10.4.1
@@ -5435,7 +5440,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -5744,10 +5749,10 @@ snapshots:
       '@rolldown/pluginutils': 1.0.1
       vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.107.1)
 
-  '@vitejs/plugin-react@6.3.0(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))':
+  '@vitejs/plugin-react@6.3.0(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)
+      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0)
 
   '@vitest/mocker@5.1.2(vite@8.1.7(@types/node@22.20.7)(jiti@2.7.0)(sass@1.108.2))':
     dependencies:
@@ -5767,14 +5772,14 @@ snapshots:
     optionalDependencies:
       vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.107.1)
 
-  '@vitest/mocker@5.1.2(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))':
+  '@vitest/mocker@5.1.2(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)
+      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0)
 
   '@vitest/spy@5.1.2': {}
 
@@ -6689,7 +6694,7 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2):
+  next@16.4.6(@babel/core@7.29.7(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@2.3.0):
     dependencies:
       '@next/env': 16.4.6
       '@swc/helpers': 0.5.23
@@ -6710,7 +6715,7 @@ snapshots:
       '@next/swc-win32-x64-msvc': 16.4.6
       '@opentelemetry/api': 1.10.0
       '@playwright/test': 1.65.1
-      sass: 1.108.2
+      sass: 2.3.0
       sharp: 0.35.5(@types/node@24.19.4)
     transitivePeerDependencies:
       - '@babel/core'
@@ -7172,6 +7177,15 @@ snapshots:
       source-map-js: 1.2.2
     optionalDependencies:
       '@parcel/watcher': 2.6.0
+    optional: true
+
+  sass@2.3.0:
+    dependencies:
+      chokidar: 5.0.0
+      immutable: 5.1.9
+      source-map-js: 1.2.2
+    optionalDependencies:
+      '@parcel/watcher': 2.6.0
 
   saxes@6.0.0:
     dependencies:
@@ -7530,7 +7544,7 @@ snapshots:
       jiti: 2.7.0
       sass: 1.107.1
 
-  vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2):
+  vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -7541,7 +7555,7 @@ snapshots:
       '@types/node': 24.19.4
       fsevents: 2.3.3
       jiti: 2.7.0
-      sass: 1.108.2
+      sass: 2.3.0
 
   vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(jsdom@31.0.1)(vite@8.1.7(@types/node@22.20.7)(jiti@2.7.0)(sass@1.108.2)):
     dependencies:
@@ -7589,10 +7603,10 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(jsdom@31.0.1)(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2))
+      '@vitest/mocker': 5.1.2(vite@8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -7603,7 +7617,7 @@ snapshots:
       tinybench: 6.2.3
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@1.108.2)
+      vite: 8.1.7(@types/node@24.19.4)(jiti@2.7.0)(sass@2.3.0)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
