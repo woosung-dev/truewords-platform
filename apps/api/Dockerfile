@@ -7,7 +7,9 @@ WORKDIR /app
 
 # 의존성 캐시 레이어 — pyproject.toml + uv.lock 먼저 복사
 COPY apps/api/pyproject.toml apps/api/uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+# 런타임은 비루트라 .pyc 를 못 남긴다. 여기서 미리 만들어 컨테이너가 뜰 때마다 다시 컴파일하지 않게 한다.
+# 전역 ENV 로 켜지 않는다 — 아래 두 번째 sync 가 venv 를 다시 훑어 소스만 바뀐 빌드에서도 venv 레이어가 새로 생길 수 있다.
+RUN uv sync --frozen --no-dev --no-install-project --compile-bytecode
 
 # 소스 코드 복사 + 프로젝트 설치
 COPY apps/api/ .
