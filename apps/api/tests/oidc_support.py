@@ -13,9 +13,9 @@ from typing import Any
 from urllib.parse import parse_qs
 
 import httpx
+import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from jose import jwt
 from pydantic import SecretStr
 
 from app.modules.identity.oidc import (
@@ -82,6 +82,11 @@ def make_claims(nonce: Any = "nonce-abc", **overrides: Any) -> dict[str, Any]:
 
 def sign_rs256(claims: dict[str, Any], key: SigningKey = KEY, *, kid: str | None = None) -> str:
     return jwt.encode(claims, key.private_pem, algorithm="RS256", headers={"kid": kid or key.kid})
+
+
+def unverified_claims(token: str) -> dict[str, Any]:
+    """서명을 보지 않고 내용만 읽는다(우리가 발급한 쿠키 확인용)."""
+    return jwt.decode(token, options={"verify_signature": False})
 
 
 def forge(header: dict[str, Any], claims: dict[str, Any], signature: bytes = b"") -> str:

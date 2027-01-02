@@ -166,14 +166,15 @@ def test_token_with_non_integer_sv_is_rejected(bad):
 
 
 def test_admin_style_token_without_aud_is_rejected_by_hoondok_decoder():
-    """python-jose 는 aud 없는 토큰을 audience 검사에서 통과시킨다 — 명시 검사 회귀."""
+    """aud 가 없는 admin 토큰은 훈독 세션으로 쓸 수 없다."""
     token = create_access_token({"sub": str(uuid.uuid4()), "role": "admin", "email": "admin@test.com"})
     assert decode_hoondok_session(token) is None
 
 
 def test_wrong_audience_and_garbage_are_rejected():
-    token = create_access_token({"sub": str(uuid.uuid4()), "aud": "other"})
-    assert decode_hoondok_session(token) is None
+    for aud in ("other", [AUDIENCE], [AUDIENCE, "other"]):  # 목록은 하나가 맞아도 받지 않는다
+        token = create_access_token({"sub": str(uuid.uuid4()), "aud": aud})
+        assert decode_hoondok_session(token) is None
     assert decode_hoondok_session("not.a.jwt") is None
 
 

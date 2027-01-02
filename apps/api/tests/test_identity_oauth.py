@@ -13,9 +13,9 @@ import uuid
 from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlsplit
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
-from jose import jwt
 from oidc_support import (
     DROP,
     KEY,
@@ -24,6 +24,7 @@ from oidc_support import (
     forge,
     make_claims,
     sign_rs256,
+    unverified_claims,
 )
 from pydantic import SecretStr
 from sqlalchemy import create_engine
@@ -243,7 +244,7 @@ def test_start_returns_authorization_url_and_flow_cookie(env: Env):
     assert q["redirect_uri"] == CALLBACK_URI  # 끝 슬래시 제거된 고정 값
     assert q["prompt"] == "select_account" and q["code_challenge_method"] == "S256" and q["response_type"] == "code"
 
-    claims = jwt.get_unverified_claims(env.client.cookies.get(FLOW))
+    claims = unverified_claims(env.client.cookies.get(FLOW))
     assert claims["aud"] == "hoondok-oauth"
     assert 590 <= claims["exp"] - time.time() <= 601  # 10분
     assert claims["st"] == q["state"] and claims["nn"] == q["nonce"]
@@ -296,14 +297,14 @@ def test_start_link_with_session_binds_user_into_flow(env: Env):
     user = env.add_user("a@example.com")
     env.login_as(user)
     env.start_ok("link")
-    claims = jwt.get_unverified_claims(env.client.cookies.get(FLOW))
+    claims = unverified_claims(env.client.cookies.get(FLOW))
     assert claims["i"] == "link" and claims["u"] == str(user.id)
 
 
 def test_start_login_does_not_bind_user_even_if_session_exists(env: Env):
     env.login_as(env.add_user("a@example.com"))
     env.start_ok("login")
-    assert "u" not in jwt.get_unverified_claims(env.client.cookies.get(FLOW))
+    assert "u" not in unverified_claims(env.client.cookies.get(FLOW))
 
 
 @pytest.mark.parametrize(
@@ -329,7 +330,7 @@ def test_start_login_does_not_bind_user_even_if_session_exists(env: Env):
 )
 def test_start_return_to_is_sanitized(env: Env, raw, expected):
     env.start_ok("login", return_to=raw)
-    assert jwt.get_unverified_claims(env.client.cookies.get(FLOW))["r"] == expected
+    assert unverified_claims(env.client.cookies.get(FLOW))["r"] == expected
 
 
 # =============================== callback: 흐름 쿠키·state ===============================
@@ -337,7 +338,7 @@ def test_start_return_to_is_sanitized(env: Env, raw, expected):
 
 def _flow_claims(env: Env, **start_body) -> tuple[dict, dict]:
     q = env.start_ok("login", **start_body)
-    return q, jwt.get_unverified_claims(q["_flow_cookie"])
+    return q, unverified_claims(q["_flow_cookie"])
 
 
 def _sign_hs256(claims: dict, secret: str | None = None) -> str:
@@ -379,7 +380,7 @@ def test_callback_with_flow_cookie_signed_by_other_key_fails(env: Env):
 
 
 def test_callback_with_flow_cookie_without_aud_fails(env: Env):
-    """aud 가 없는 토큰(admin_token 형태)은 jose 가 통과시키므로 명시 재검사가 필요하다."""
+    """aud 가 없는 토큰(admin_token 형태)은 흐름 쿠키로 쓸 수 없다."""
     q, claims = _flow_claims(env)
     claims.pop("aud")
     env.cookies(flow=_sign_hs256(claims))
@@ -530,7 +531,7 @@ def test_callback_unverified_email_is_email_unverified_and_creates_nothing(env: 
 
 def test_callback_token_request_carries_verifier_and_fixed_redirect_uri(env: Env):
     q = env.start_ok()
-    verifier = jwt.get_unverified_claims(q["_flow_cookie"])["cv"]
+    verifier = unverified_claims(q["_flow_cookie"])["cv"]
     assert outcome(env.callback(q)) == "created"
     body = env.google.token_calls[0]
     assert body["code_verifier"] == [verifier] and body["redirect_uri"] == [CALLBACK_URI]
@@ -735,7 +736,7 @@ def test_link_bumps_session_version_and_keeps_only_current_browser_logged_in(env
     assert outcome(res) == "linked"
     assert env.user(user.id).session_version == 1
     new_token = issued_session_token(res)
-    assert jwt.get_unverified_claims(new_token)["sv"] == 1
+    assert unverified_claims(new_token)["sv"] == 1
     assert me_status(env, new_token) == 200  # 현재 브라우저는 로그인 유지
     assert me_status(env, old_token) == 401  # 옛 세션은 끊긴다
 
@@ -749,7 +750,7 @@ def test_unlink_bumps_session_version_and_reissues_cookie(env: Env):
     assert res.status_code == 204
     assert env.user(user.id).session_version == 1
     new_token = issued_session_token(res)
-    assert jwt.get_unverified_claims(new_token)["sv"] == 1
+    assert unverified_claims(new_token)["sv"] == 1
     assert me_status(env, new_token) == 200
     assert me_status(env, old_token) == 401
 
@@ -801,7 +802,7 @@ def test_password_login_after_link_cycle_issues_current_sv(env: Env):
     env.cookies()
     login = env.client.post("/hoondok/auth/login", json={"email": "g@gmail.com", "password": "password1"}, headers=XHR)
     assert login.status_code == 200
-    assert jwt.get_unverified_claims(issued_session_token(login))["sv"] == 1
+    assert unverified_claims(issued_session_token(login))["sv"] == 1
 
 
 def _bump_version_at_lock(env: Env, monkeypatch, user: User) -> None:
@@ -854,7 +855,7 @@ def test_link_cookie_sv_is_version_written_by_this_request(env: Env):
     res = env.run("link", claims={"email": "other@gmail.com", "sub": "sub-a"})
     assert outcome(res) == "linked"
     token = issued_session_token(res)
-    assert jwt.get_unverified_claims(token)["sv"] == env.user(user.id).session_version == 4
+    assert unverified_claims(token)["sv"] == env.user(user.id).session_version == 4
     assert me_status(env, token) == 200
 
 
@@ -898,7 +899,7 @@ def test_start_link_for_password_account_with_correct_password_is_200(env: Env):
     user = env.add_user("a@example.com", password="password1")
     env.login_as(user)
     env.start_ok("link", password="password1")
-    claims = jwt.get_unverified_claims(env.client.cookies.get(FLOW))
+    claims = unverified_claims(env.client.cookies.get(FLOW))
     assert claims["i"] == "link" and claims["u"] == str(user.id)
     assert "password1" not in env.client.cookies.get(FLOW)  # 흐름 쿠키에 비밀번호를 싣지 않는다
 

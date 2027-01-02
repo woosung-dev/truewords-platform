@@ -1,7 +1,7 @@
 """외부 로그인 제공자(OIDC) 추상화 — Authorization Code + PKCE, ID token 은 JWKS 로 서명 검증한다.
 
 제공자 하나를 붙이는 일은 `OidcConfig` + claims 매핑 함수 하나다(구글: `map_google_claims`, 카카오: `map_kakao_claims`).
-Authlib 대신 python-jose + httpx 로 구현한다(앱에 SessionMiddleware 가 없다).
+Authlib 대신 PyJWT + httpx 로 구현한다(앱에 SessionMiddleware 가 없다).
 로그에는 예외 타입만 남기고 코드·토큰·이메일 원문은 남기지 않는다.
 """
 
@@ -15,7 +15,7 @@ from typing import Any, Protocol
 from urllib.parse import urlencode
 
 import httpx
-from jose import JWTError, jwt
+import jwt
 from pydantic import SecretStr
 
 from app.core.config import Settings
@@ -28,7 +28,7 @@ KAKAO_ISSUER = "https://kauth.kakao.com"
 JWKS_TTL_SECONDS = 3600.0
 HTTP_TIMEOUT_SECONDS = 10.0
 CLOCK_LEEWAY_SECONDS = 30
-_ALLOWED_ALGORITHMS = ["RS256"]  # 알고리즘은 고정한다 — 토큰 헤더의 alg 를 따르지 않는다(HS256 혼동·none 공격 방지)
+_ID_TOKEN_ALGORITHM = "RS256"  # 알고리즘은 고정한다 — 토큰 헤더의 alg 를 따르지 않는다(HS256 혼동·none 공격 방지)
 
 
 class OidcError(Exception):
@@ -207,32 +207,29 @@ class OidcProvider:
     async def _verify_id_token(self, id_token: str, *, nonce: str) -> dict[str, Any]:
         try:
             header = jwt.get_unverified_header(id_token)
-        except JWTError:
+        except jwt.PyJWTError:
             raise OidcError("id_token malformed") from None
         kid = header.get("kid")
-        if header.get("alg") not in _ALLOWED_ALGORITHMS or not isinstance(kid, str) or not kid:
+        if header.get("alg") != _ID_TOKEN_ALGORITHM or not isinstance(kid, str) or not kid:
             raise OidcError("id_token header rejected")
         key = await self._signing_key(kid)
         try:
             claims = jwt.decode(
                 id_token,
-                key,
-                algorithms=_ALLOWED_ALGORITHMS,
+                jwt.PyJWK(key, algorithm=_ID_TOKEN_ALGORITHM),  # JWKS 의 kty·alg 를 따르지 않고 RSA 키로만 읽는다
+                algorithms=[_ID_TOKEN_ALGORITHM],
                 audience=self.config.client_id,
+                leeway=CLOCK_LEEWAY_SECONDS,
                 options={
                     "verify_signature": True,
                     "verify_aud": True,
                     "verify_exp": True,
                     "verify_iss": False,  # 허용 목록 검사는 아래에서 직접 한다
-                    "verify_at_hash": False,  # access_token 은 userinfo 조회에만 쓰고 sub 일치로 확인한다
-                    "require_exp": True,
-                    "require_aud": True,
-                    "require_iss": True,
-                    "require_sub": True,
-                    "leeway": CLOCK_LEEWAY_SECONDS,
+                    "verify_iat": False,  # 서버 시계가 늦으면 정상 로그인이 막힌다. 수명은 exp 로 제한한다
+                    "require": ["exp", "aud", "iss", "sub"],
                 },
             )
-        except JWTError:
+        except jwt.PyJWTError:
             raise OidcError("id_token verification failed") from None
         if claims.get("iss") not in self.config.accepted_issuers:
             raise OidcError("issuer rejected")

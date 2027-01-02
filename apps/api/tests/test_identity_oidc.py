@@ -5,12 +5,15 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import time
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
+from cryptography.hazmat.primitives import serialization
 from oidc_support import (
     CLIENT_ID,
     CLIENT_SECRET,
@@ -20,6 +23,7 @@ from oidc_support import (
     OTHER_KEY,
     ROTATED_KEY,
     FakeGoogle,
+    SigningKey,
     forge,
     make_claims,
     sign_rs256,
@@ -100,6 +104,30 @@ async def test_hs256_signed_with_public_key_material_is_rejected():
         await _complete(FakeGoogle(), token)
 
 
+@pytest.mark.parametrize(
+    "jwk", [KEY.jwk, {"kty": "oct", "alg": "HS256", "kid": KEY.kid, "k": "c2VjcmV0"}], ids=["rsa", "oct"]
+)
+async def test_validly_signed_hs256_is_rejected_whatever_the_jwks_says(jwk):
+    """서명까지 맞는 HS256 토큰. 공개키(DER)를 비밀키로 쓴 경우와 JWKS 에 대칭키가 섞인 경우."""
+    public = serialization.load_pem_private_key(KEY.private_pem.encode(), None).public_key()
+    der = public.public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    secret = der if jwk is KEY.jwk else b"secret"
+    for alg in ("HS256", "RS256"):  # 헤더 alg 만 RS256 으로 속인 것도 막는다
+        head, body, _ = forge({"alg": alg, "typ": "JWT", "kid": KEY.kid}, make_claims(NONCE)).split(".")
+        signature = hmac.digest(secret, f"{head}.{body}".encode(), "sha256")
+        google = FakeGoogle(keys=[SigningKey(KEY.kid, KEY.private_pem, jwk)])
+        clear_jwks_cache()
+        with _rejects():
+            await _complete(google, f"{head}.{body}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}")
+
+
+@pytest.mark.parametrize("broken", [{"n": ""}, {"n": "!!"}, {"n": 1}, {"e": ""}, {"kty": "EC"}, {"kty": None}], ids=str)
+async def test_malformed_jwks_key_is_oidc_error(broken):
+    google = FakeGoogle(keys=[SigningKey(KEY.kid, KEY.private_pem, {**KEY.jwk, **broken})])
+    with _rejects():
+        await _complete(google, sign_rs256(make_claims(NONCE)))
+
+
 async def test_alg_none_is_rejected():
     token = forge({"alg": "none", "typ": "JWT", "kid": KEY.kid}, make_claims(NONCE))
     with _rejects():
@@ -167,6 +195,12 @@ async def test_single_element_audience_list_without_azp_is_accepted():
 
 async def test_token_expired_within_clock_leeway_is_still_accepted():
     ext = await _complete(FakeGoogle(), sign_rs256(make_claims(NONCE, exp=int(time.time()) - 10)))
+    assert ext.subject == "google-sub-1"
+
+
+async def test_issued_at_ahead_of_our_clock_is_accepted():
+    """서버 시계가 늦어도 로그인을 막지 않는다."""
+    ext = await _complete(FakeGoogle(), sign_rs256(make_claims(NONCE, iat=int(time.time()) + 120)))
     assert ext.subject == "google-sub-1"
 
 
@@ -298,8 +332,6 @@ async def test_jwks_fetch_failure_is_wrapped():
 def test_authorization_url_has_pkce_s256_state_nonce_fixed_redirect_and_select_account():
     verifier = "v" * 43
     challenge = hashlib.sha256(verifier.encode()).digest()
-    import base64
-
     expected = base64.urlsafe_b64encode(challenge).rstrip(b"=").decode()
     url = (
         FakeGoogle()

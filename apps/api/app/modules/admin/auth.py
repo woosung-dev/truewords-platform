@@ -5,7 +5,7 @@ from datetime import timedelta
 from functools import cache
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 
 from app.core.common.clock import utcnow
 from app.core.config import settings
@@ -48,9 +48,10 @@ def create_access_token(data: dict, expires_minutes: int | None = None) -> str:
 
 
 def decode_access_token(token: str, audience: str | None = None) -> dict | None:
-    """audience=None(admin) 이면 jose 가 aud 가 있는 토큰을 거부한다 — 훈독 토큰은 admin 에 못 쓴다.
+    """audience=None(admin) 이면 aud 가 있는 토큰을 거부한다 — 훈독 토큰은 admin 에 못 쓴다.
 
-    반대로 audience 를 넘겨도 aud 가 **없는** 토큰은 jose 가 통과시키므로 호출자가 aud 를 재검사해야 한다.
+    audience 를 넘기면 aud 가 없거나 다른 토큰을 거부한다. aud 가 목록이면 하나만 맞아도 통과하므로
+    호출자가 aud 를 한 값으로 재검사한다.
     """
     try:
         return jwt.decode(
@@ -59,5 +60,5 @@ def decode_access_token(token: str, audience: str | None = None) -> dict | None:
             algorithms=[settings.admin_jwt_algorithm],
             audience=audience,
         )
-    except JWTError:
+    except jwt.PyJWTError:
         return None
