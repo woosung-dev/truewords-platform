@@ -84,9 +84,9 @@ async def get_summary(
 
 @router.get("/me/history", response_model=MonthHistoryResponse)
 async def get_history(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[MissionService, Depends(get_mission_service)],
     month: Annotated[str | None, Query(pattern=MONTH_PATTERN, description="YYYY-MM. 생략 시 오늘(KST)의 월")] = None,
-    user: User = Depends(get_current_user),
-    service: MissionService = Depends(get_mission_service),
 ) -> MonthHistoryResponse:
     """API-HD-010 한 달의 날마다 read 완료 여부. 422 형식·연도 범위 위반, 401 미인증."""
     return await service.history(user.id, month)

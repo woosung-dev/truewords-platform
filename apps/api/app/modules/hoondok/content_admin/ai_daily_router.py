@@ -233,8 +233,8 @@ async def admin_ai_daily_schedule_clear(
 @admin_router.get("/schedule/fill-suggestions", response_model=list[AiDailyScheduleDay])
 async def admin_ai_daily_fill_suggestions(
     response: Response,
+    svc: Annotated[AiDailyService, Depends(service)],
     days: Annotated[int, Query(ge=1, le=MAX_SCHEDULE_SPAN)] = 14,
-    svc: AiDailyService = Depends(service),
 ):
     """오늘부터 days 일 중 빈 날을 채울 후보. 저장하지 않는다 — 관리자가 확인한 뒤 PUT 으로 편성한다."""
     no_cache(response)
@@ -302,13 +302,13 @@ async def admin_ai_daily_delete(
 async def admin_ai_daily_image_prompt(
     content_id: uuid.UUID,
     response: Response,
+    svc: Annotated[AiDailyService, Depends(service)],
     kind: Literal["scene", "concept"] = "scene",
     style: Literal["watercolor", "soft_illust", "photo", "flat"] = "soft_illust",
     people: Literal["youth", "family", "all_ages", "none"] = "youth",
     heaven_parent: Literal["light", "human", "symbol"] = "light",
     ratio: Literal["16:9", "4:5", "1:1"] = "16:9",
     text_in_image: Literal["none", "short"] = "none",
-    svc: AiDailyService = Depends(service),
 ):
     """관리자 AI(ChatGPT·Gemini 등)에 붙여넣을 그림 프롬프트와 추천 자리. 생성 전·실패 글은 409."""
     no_cache(response)
@@ -321,12 +321,12 @@ async def admin_ai_daily_image_prompt(
 async def admin_ai_daily_image_upload(
     content_id: uuid.UUID,
     file: Annotated[UploadFile, File()],
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
     kind: Annotated[Literal["scene", "concept"], Form()] = "scene",
     placement: Annotated[Literal["s2", "s3"] | None, Form()] = None,
     caption: Annotated[str | None, Form(max_length=120)] = None,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
 ):
     """그림 1장(PNG·JPEG·WebP, 10MB) 올리기. 자리를 안 주면 종류로 정한다(개념→발견, 장면→적용). 콘텐츠당 4장."""
     blob = await file.read(MAX_IMAGE_BYTES + 1)

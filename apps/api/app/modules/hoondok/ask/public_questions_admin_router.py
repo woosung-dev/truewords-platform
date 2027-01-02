@@ -35,13 +35,13 @@ public_questions_admin_router = APIRouter(
 
 @public_questions_admin_router.get("", response_model=PublicQuestionAdminListResponse)
 async def list_public_questions_admin(
+    service: Annotated[PublicQuestionAdminService, Depends(get_public_question_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
     status_filter: Annotated[PublicQuestionStatus | None, Query(alias="status")] = None,
     sort: Annotated[Literal["oldest", "newest", "popular"], Query()] = "oldest",
     q: Annotated[str | None, Query(max_length=100, description="질문 문장 부분 일치(대소문자 무시)")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = 50,
-    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> PublicQuestionAdminListResponse:
     """검수 목록. 기본 oldest(신청 오래된 순), newest(신청 최신순), popular(인기도 → 신청 최신순). `status=pending` 이 검수 대기열이다."""
     return await service.list(status_filter, q, sort, page, page_size)

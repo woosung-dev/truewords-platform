@@ -169,10 +169,10 @@ async def update_admin_user_status(
     dependencies=[Depends(require_admin_gate)],
 )
 async def get_audit_logs(
+    service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
     limit: int = 50,
     offset: int = 0,
-    service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> list[AuditLogResponse]:
     logs = await service.get_audit_logs(limit=limit, offset=offset)
     return [

@@ -43,9 +43,9 @@ def _no_store(response: Response) -> None:
 @router.get("/meditate/shares", response_model=MeditationShareFeed)
 async def list_meditation_shares(
     response: Response,
+    user: Annotated[User | None, Depends(get_optional_user)],
+    service: Annotated[MeditationShareService, Depends(get_share_service)],
     before: Annotated[datetime | None, Query()] = None,
-    user: User | None = Depends(get_optional_user),
-    service: MeditationShareService = Depends(get_share_service),
 ) -> MeditationShareFeed:
     """API-HD-087 오늘 훈독 나눔(최신순 20개씩). 오늘 네 단계 훈독을 마친 로그인 사용자에게만 글이 열린다."""
     _no_store(response)
@@ -85,12 +85,12 @@ async def delete_my_meditation_share(
 
 @admin_router.get("", response_model=MeditationShareAdminList)
 async def admin_list_meditation_shares(
+    service: Annotated[MeditationShareService, Depends(get_share_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
     day: Annotated[date | None, Query(alias="date")] = None,
     status_filter: Annotated[ShareStatus | None, Query(alias="status")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = 50,
-    service: MeditationShareService = Depends(get_share_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> MeditationShareAdminList:
     """API-HD-089 나눔 목록(숨김 포함, 최신순). 익명으로 나눈 글도 표시 이름이 보인다."""
     return await service.admin_list(day, status_filter, page, page_size)

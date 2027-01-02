@@ -64,9 +64,9 @@ async def get_my_ask_quota(
 
 @router.get("/me/asks", response_model=MyAskListResponse)
 async def list_my_asks(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[AskService, Depends(get_ask_service)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
-    user: User = Depends(get_current_user),
-    service: AskService = Depends(get_ask_service),
 ) -> MyAskListResponse:
     """내 AI 질문 대화 목록(최근 답 순). 401 미인증."""
     return await service.list_mine(user.id, limit)

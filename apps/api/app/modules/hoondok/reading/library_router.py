@@ -75,10 +75,10 @@ async def get_sections(
 
 @router.get("/me/reading-positions", response_model=ReadingPositionsResponse)
 async def get_reading_positions(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
     limit: Annotated[int, Query(ge=1, le=50)] = 5,
     volume: Annotated[str | None, Query(max_length=512)] = None,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
 ) -> ReadingPositionsResponse:
     """API-HD-025 이어 읽기 목록(최신순). `volume` 을 주면 그 권만. 401 미인증."""
     return await service.list_positions(user.id, limit, volume)
@@ -101,10 +101,10 @@ async def put_reading_position(
 
 @router.get("/me/highlights", response_model=HighlightsResponse)
 async def get_highlights(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
     volume: Annotated[str | None, Query(max_length=512)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 500,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
 ) -> HighlightsResponse:
     """API-HD-053 내 구절 형광펜 목록(최신순). 본인 것만 나온다. 401 미인증."""
     return await service.list_highlights(user.id, volume, limit)
@@ -156,10 +156,10 @@ async def delete_highlight(
 
 @router.get("/me/bookmarks", response_model=BookmarksResponse)
 async def get_bookmarks(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
     volume: Annotated[str | None, Query(max_length=512)] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 500,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
 ) -> BookmarksResponse:
     """API-HD-155 내 북마크 목록(최신순). 본인 것만 나온다. 401 미인증."""
     return await service.list_bookmarks(user.id, volume, limit)

@@ -71,8 +71,8 @@ def no_cache(response: Response):
 @router.get("", response_model=list[SummaryListItem])
 async def list_summaries(
     response: Response,
+    svc: Annotated[SummaryService, Depends(service)],
     volume: str | None = None,
-    svc: SummaryService = Depends(service),
 ):
     no_cache(response)
     return await svc.list_public(volume=volume)
@@ -112,10 +112,10 @@ async def summary_media(unit_id: uuid.UUID, asset_id: uuid.UUID, svc: Annotated[
 @admin_router.get("/toc", response_model=list[SummaryTocItem])
 async def admin_toc(
     response: Response,
+    svc: Annotated[SummaryService, Depends(service)],
     work: SummaryWork = "cheonseong",
     status: Literal["none", "draft", "review", "published", "withdrawn"] | None = None,
     pyeon: Annotated[int | None, Query(ge=1, le=13)] = None,
-    svc: SummaryService = Depends(service),
 ):
     """경전 목차 발행 관리 목록 — 천성경 199절, 평화경 182 연설문·장, 참부모경 184절, 창조원리 6절. 상태·편으로 거른다."""
     no_cache(response)

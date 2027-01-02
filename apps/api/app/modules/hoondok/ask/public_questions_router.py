@@ -28,11 +28,11 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
 @router.get("/questions", response_model=PublicQuestionListResponse)
 async def list_public_questions(
+    service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
+    user: Annotated[User | None, Depends(get_optional_user)],
     q: Annotated[str | None, Query(max_length=100, description="질문 문장 부분 일치(대소문자 무시)")] = None,
     cursor: Annotated[str | None, Query(max_length=32, description="직전 응답의 next_cursor")] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    service: PublicQuestionService = Depends(get_public_question_service),
-    user: User | None = Depends(get_optional_user),
 ) -> PublicQuestionListResponse:
     """검수를 거쳐 공개된 질문 목록 — 고정 질문 → 인기순(조회 수 + 3 × 질문 수) → 최근 공개순. 인증 없음.
 
@@ -103,9 +103,9 @@ async def delete_public_question_bookmark(
 
 @router.get("/me/question-bookmarks", response_model=PublicQuestionBookmarkListResponse)
 async def list_my_question_bookmarks(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
-    user: User = Depends(get_current_user),
-    service: PublicQuestionService = Depends(get_public_question_service),
 ) -> PublicQuestionBookmarkListResponse:
     """내가 담은 추천 질문 — 아직 공개 중인 것만, 최근에 담은 순. 401 미인증."""
     return await service.list_bookmarks(user.id, limit)

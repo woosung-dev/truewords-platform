@@ -73,9 +73,9 @@ async def mark_card_shared(
 
 @router.get("/me/cards", response_model=MyCardsResponse)
 async def get_my_cards(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CardService, Depends(get_card_service)],
     filter: Annotated[CardFilter | None, Query(description="shared = 건넨 책갈피만")] = None,
-    user: User = Depends(get_current_user),
-    service: CardService = Depends(get_card_service),
 ) -> MyCardsResponse:
     """API-HD-051 나의 책갈피 — 책별 개수(책장) + 받은 날 최신순 목록. active 카드만. 401 미인증."""
     return await service.my_cards(user.id, shared_only=filter == "shared")

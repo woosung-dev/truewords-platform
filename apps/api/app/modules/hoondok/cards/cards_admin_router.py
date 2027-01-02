@@ -30,11 +30,11 @@ cards_admin_router = APIRouter(
 
 @cards_admin_router.get("", response_model=CardAdminListResponse)
 async def list_cards(
+    service: Annotated[CardAdminService, Depends(get_card_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
     status_filter: Annotated[CardStatus | None, Query(alias="status")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = 50,
-    service: CardAdminService = Depends(get_card_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> CardAdminListResponse:
     """API-HD-052 카드 풀 목록(최신 등록순). `status` 로 거른다."""
     return await service.list(status_filter, page, page_size)

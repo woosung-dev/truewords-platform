@@ -55,10 +55,10 @@ async def create_snapshot(right_id: uuid.UUID, response: Response, svc: Annotate
 async def source_passages(
     snapshot_id: uuid.UUID,
     response: Response,
+    svc: Annotated[SourceService, Depends(service)],
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 40,
     start_block_id: Annotated[str | None, Query(max_length=36)] = None,
-    svc: SourceService = Depends(service),
 ):
     private(response)
     return await svc.passages(snapshot_id, offset, limit, start_block_id)
@@ -66,7 +66,9 @@ async def source_passages(
 
 @router.get("/source-ranges", response_model=list[SourceRangeResult])
 async def source_ranges(
-    response: Response, content_right_id: uuid.UUID | None = None, svc: SourceService = Depends(service)
+    response: Response,
+    svc: Annotated[SourceService, Depends(service)],
+    content_right_id: uuid.UUID | None = None,
 ):
     private(response)
     return await svc.list_ranges(content_right_id)

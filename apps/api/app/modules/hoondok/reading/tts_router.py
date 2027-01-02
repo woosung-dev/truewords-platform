@@ -111,9 +111,9 @@ async def get_sentence_audio(
     chunk_id: Annotated[str, Path(max_length=128)],
     index: Annotated[int, Path(ge=0, le=9999)],
     voice: Annotated[str, Query(max_length=16)],
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TtsService, Depends(get_tts_service)],
     if_none_match: Annotated[str | None, Header(max_length=1024)] = None,
-    user: User = Depends(get_current_user),
-    service: TtsService = Depends(get_tts_service),
 ) -> Response:
     """API-HD-072 원문 뷰 단락(청크)의 index 번째 문장 mp3. 문장 자르기는 서버가 하고, 문장 수를 헤더로 알린다.
     브라우저는 매번 If-None-Match 로 확인하고, 그대로면 304 를 받는다."""
@@ -132,9 +132,9 @@ async def get_ai_daily_sentence_audio(
     paragraph: Annotated[int, Path(ge=0, le=999)],
     index: Annotated[int, Path(ge=0, le=9999)],
     voice: Annotated[str, Query(max_length=16)],
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TtsService, Depends(get_tts_service)],
     if_none_match: Annotated[str | None, Header(max_length=1024)] = None,
-    user: User = Depends(get_current_user),
-    service: TtsService = Depends(get_tts_service),
 ) -> Response:
     """API-HD-165 오늘 훈독(새김) 원문 단락의 index 번째 문장 mp3. paragraph 는 source_paragraphs 의 순번(0부터)이다."""
     audio = await service.ai_daily_sentence_audio(

@@ -42,8 +42,8 @@ async def get_library(
 )
 async def search_words(
     q: Annotated[str, Query(min_length=1, max_length=200)],
+    service: Annotated[JourneyService, Depends(get_journey_service)],
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    service: JourneyService = Depends(get_journey_service),
 ) -> WordSearchResponse:
     return await service.search(q, limit)
 
@@ -55,12 +55,12 @@ async def search_words(
 )
 async def get_words(
     volume: str,
+    service: Annotated[JourneyService, Depends(get_journey_service)],
     page: Annotated[int, Query(ge=1)] = 1,
     chunk_id: Annotated[str | None, Query(max_length=128)] = None,
     section: Annotated[int | None, Query(ge=1)] = None,
     # 청크 번호로 구간 찾기 — 이어 읽기처럼 chunk_index 만 아는 곳이 쓴다. 구간 경계는 서버만 안다.
     at: Annotated[int | None, Query(ge=0)] = None,
-    service: JourneyService = Depends(get_journey_service),
 ) -> WordsResponse:
     return await service.words(volume, page, chunk_id, section, at)
 

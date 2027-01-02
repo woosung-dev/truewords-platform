@@ -75,7 +75,8 @@ async def submit_inquiry(
 
 @admin_router.get("")
 async def list_inquiries(
-    offset: Annotated[int, Query(ge=0)] = 0, svc: InquiryService = Depends(service)
+    svc: Annotated[InquiryService, Depends(service)],
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> InquiryPage:
     return await svc.page(offset)
 

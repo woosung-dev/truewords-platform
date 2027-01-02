@@ -36,11 +36,11 @@ admin_router = APIRouter(prefix="/admin/chatbot-configs", tags=["admin-chatbot"]
 
 @admin_router.get("", response_model=PaginatedResponse[ChatbotConfigResponse])
 async def list_all_configs(
+    service: Annotated[ChatbotService, Depends(get_chatbot_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     active_only: Annotated[bool, Query()] = False,
-    service: ChatbotService = Depends(get_chatbot_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> PaginatedResponse[ChatbotConfigResponse]:
     """챗봇 설정 목록 조회 (페이지네이션, created_at DESC). active_only 면 활성만, total 도 활성 기준."""
     items, total = await service.list_paginated(limit=limit, offset=offset, active_only=active_only)

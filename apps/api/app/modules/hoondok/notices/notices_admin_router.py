@@ -85,12 +85,12 @@ async def delete_notice_category(
 
 @notices_admin_router.get("/notices", response_model=NoticeAdminListResponse)
 async def list_admin_notices(
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
     status_filter: Annotated[NoticeStatus | None, Query(alias="status")] = None,
     category: Annotated[uuid.UUID | None, Query()] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = 50,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> NoticeAdminListResponse:
     """API-HD-081 공지 목록(초안 포함, 최근 수정순)."""
     return await service.list(status_filter, category, page, page_size)
