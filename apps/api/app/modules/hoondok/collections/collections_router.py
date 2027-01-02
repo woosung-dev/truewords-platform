@@ -21,15 +21,14 @@ from app.modules.hoondok.collections.collections_schemas import (
 )
 from app.modules.hoondok.collections.collections_service import CardCollectionService
 from app.modules.hoondok.dependencies import get_card_collection_service, no_store
-from app.modules.identity.dependencies import get_current_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, verify_csrf
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"], dependencies=[Depends(no_store)])
 
 
 @router.get("/me/collections", response_model=CollectionListResponse)
 async def list_collections(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> CollectionListResponse:
     """API-HD-100 내 모음 전부. 기본 모음이 없으면 이때 만든다. 기본 모음이 맨 위. 401 미인증."""
@@ -44,7 +43,7 @@ async def list_collections(
 )
 async def create_collection(
     data: CollectionNameInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> CollectionSummary:
     """API-HD-101 새 모음. 422 빈 이름·20자 초과, 403 CSRF, 401 미인증."""
@@ -54,7 +53,7 @@ async def create_collection(
 @router.get("/me/collections/{collection_id}", response_model=CollectionDetail)
 async def get_collection(
     collection_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> CollectionDetail:
     """API-HD-102 모음 하나 + 담긴 책갈피·훈독 카드(최근 담은 것 먼저). 404 없음·남의 모음, 401 미인증."""
@@ -69,7 +68,7 @@ async def get_collection(
 async def rename_collection(
     collection_id: uuid.UUID,
     data: CollectionNameInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> CollectionSummary:
     """API-HD-103 이름 바꾸기(기본 모음도 된다). 404 없음·남의 모음, 422 이름, 403 CSRF, 401 미인증."""
@@ -83,7 +82,7 @@ async def rename_collection(
 )
 async def delete_collection(
     collection_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> None:
     """API-HD-104 모음 지우기(담긴 항목도 함께, 책갈피는 남는다). 409 기본 모음, 404 없음·남의 모음, 403 CSRF, 401 미인증."""
@@ -98,7 +97,7 @@ async def delete_collection(
 async def set_card_collections(
     card_id: uuid.UUID,
     data: CardCollectionsInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> CardCollectionsResponse:
     """API-HD-105 이 책갈피가 속할 모음을 한 번에 정한다(멱등, 빠진 모음에서는 뺀다).
@@ -114,7 +113,7 @@ async def set_card_collections(
 async def remove_collection_card(
     collection_id: uuid.UUID,
     card_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> None:
     """API-HD-106 모음에서 한 장 빼기(담겨 있지 않아도 204). 404 없음·남의 모음, 403 CSRF, 401 미인증."""
@@ -129,7 +128,7 @@ async def remove_collection_card(
 async def set_meditation_card_collections(
     record_id: uuid.UUID,
     data: CardCollectionsInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> MeditationCardCollectionsResponse:
     """API-HD-111 이 훈독 카드가 속할 모음을 한 번에 정한다(멱등, 빠진 모음에서는 뺀다).
@@ -145,7 +144,7 @@ async def set_meditation_card_collections(
 async def remove_collection_meditation_card(
     collection_id: uuid.UUID,
     record_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardCollectionService, Depends(get_card_collection_service)],
 ) -> None:
     """API-HD-112 모음에서 훈독 카드 한 장 빼기(담겨 있지 않아도 204). 404 없음·남의 모음, 403 CSRF, 401 미인증."""

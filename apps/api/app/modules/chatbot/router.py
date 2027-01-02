@@ -5,8 +5,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin, verify_csrf
-from app.modules.admin.service import AdminService
+from app.modules.admin.dependencies import (
+    Audit,
+    CurrentAdmin,
+    verify_csrf,
+)
 from app.modules.chatbot.dependencies import get_chatbot_service
 from app.modules.chatbot.schemas import (
     ChatbotConfigCreate,
@@ -37,7 +40,7 @@ admin_router = APIRouter(prefix="/admin/chatbot-configs", tags=["admin-chatbot"]
 @admin_router.get("", response_model=PaginatedResponse[ChatbotConfigResponse])
 async def list_all_configs(
     service: Annotated[ChatbotService, Depends(get_chatbot_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     active_only: Annotated[bool, Query()] = False,
@@ -56,7 +59,7 @@ async def list_all_configs(
 async def get_config(
     config_id: uuid.UUID,
     service: Annotated[ChatbotService, Depends(get_chatbot_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
 ) -> ChatbotConfigResponse:
     """챗봇 설정 단건 조회."""
     config = await service.get_by_id(config_id)
@@ -67,8 +70,8 @@ async def get_config(
 async def create_config(
     data: ChatbotConfigCreate,
     service: Annotated[ChatbotService, Depends(get_chatbot_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> ChatbotConfigResponse:
     config = await service.create_with_audit(data, admin_service, current_admin["user_id"])
     return ChatbotConfigResponse.model_validate(config, from_attributes=True)
@@ -79,8 +82,8 @@ async def update_config(
     config_id: uuid.UUID,
     data: ChatbotConfigUpdate,
     service: Annotated[ChatbotService, Depends(get_chatbot_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> ChatbotConfigResponse:
     config = await service.update_with_audit(config_id, data, admin_service, current_admin["user_id"])
     return ChatbotConfigResponse.model_validate(config, from_attributes=True)

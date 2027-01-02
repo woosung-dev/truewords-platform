@@ -12,15 +12,14 @@ from app.modules.hoondok.weekly.weekly_schemas import (
     WeeklyBookmarkResponse,
 )
 from app.modules.hoondok.weekly.weekly_service import WeeklyBookmarkService
-from app.modules.identity.dependencies import get_current_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, verify_csrf
 
 router = APIRouter(prefix="/hoondok/me", tags=["hoondok"])
 
 
 @router.get("/weekly-bookmark", response_model=WeeklyBookmarkResponse)
 async def get_weekly_bookmark(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[WeeklyBookmarkService, Depends(get_weekly_bookmark_service)],
 ) -> WeeklyBookmarkResponse:
     """API-HD-134 이번 주·지난주 책갈피(카드·이유 종류·엮인 줄·별 켠 날·꽂음 여부). 401 미인증."""
@@ -34,7 +33,7 @@ async def get_weekly_bookmark(
 )
 async def put_weekly_bookmark(
     data: WeeklyBookmarkPick,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[WeeklyBookmarkService, Depends(get_weekly_bookmark_service)],
 ) -> WeeklyBookmarkResponse:
     """API-HD-135 이번 주 카드 넣기(없을 때만, 멱등). 404 비공개 카드, 422 이유 값, 403 CSRF, 401 미인증."""
@@ -47,7 +46,7 @@ async def put_weekly_bookmark(
     dependencies=[Depends(verify_csrf)],
 )
 async def pin_weekly_bookmark(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[WeeklyBookmarkService, Depends(get_weekly_bookmark_service)],
 ) -> WeeklyBookmarkResponse:
     """API-HD-136 지난주 책갈피를 정원에 꽂아 두기(멱등). 404 지난주 책갈피 없음, 403 CSRF, 401 미인증."""
@@ -60,7 +59,7 @@ async def pin_weekly_bookmark(
     dependencies=[Depends(verify_csrf)],
 )
 async def open_weekly_bookmark(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[WeeklyBookmarkService, Depends(get_weekly_bookmark_service)],
 ) -> WeeklyBookmarkResponse:
     """API-HD-156 이번 주 봉투를 열었다고 남기기(멱등). 404 이번 주 책갈피 없음, 403 CSRF, 401 미인증."""
@@ -69,7 +68,7 @@ async def open_weekly_bookmark(
 
 @router.get("/weekly-bookmarks", response_model=WeeklyBookmarkHistory)
 async def list_weekly_bookmarks(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[WeeklyBookmarkService, Depends(get_weekly_bookmark_service)],
     before: Annotated[date | None, Query(description="이 주(week_start) 미만부터")] = None,
     limit: Annotated[int, Query(ge=1, le=30)] = 10,

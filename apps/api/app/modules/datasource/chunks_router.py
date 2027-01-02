@@ -21,9 +21,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.modules.chatbot.dependencies import get_chatbot_service
 from app.modules.chatbot.service import ChatbotService
 from app.modules.datasource.dependencies import get_qdrant_service
@@ -55,7 +54,7 @@ def _allowed_sources_for_chatbot(runtime_config) -> set[str]:  # type: ignore[no
 
 
 async def get_full_text_volumes(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> set[str]:
     """원문 전체 공개가 허용된 권(volume) 집합 — 훈독 서고와 같은 권리 기준.
 
@@ -72,7 +71,7 @@ async def get_chunk(
     service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
     chatbot_service: Annotated[ChatbotService, Depends(get_chatbot_service)],
     full_text_volumes: Annotated[set[str], Depends(get_full_text_volumes)],
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> SourceChunkDetail:
     """단일 청크 원문 조회 (P0-B 인용 원문보기 모달, chatbot ACL 적용).
 

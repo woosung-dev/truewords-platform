@@ -8,8 +8,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
-from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin, verify_csrf
-from app.modules.admin.service import AdminService
+from app.modules.admin.dependencies import (
+    Audit,
+    CurrentAdmin,
+    get_current_admin,
+    verify_csrf,
+)
 from app.modules.hoondok.dependencies import get_voice_skip_service
 from app.modules.hoondok.voice_skip.voice_skip_schemas import (
     VoiceSkipBook,
@@ -56,8 +60,8 @@ async def get_voice_skip_book(
 async def save_voice_skip_book(
     data: VoiceSkipBookWrite,
     service: Annotated[VoiceSkipService, Depends(get_voice_skip_service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ) -> VoiceSkipBook:
     """API-HD-160 책이 읽지 않는 항목을 통째로 바꾼다. 404 원문을 공개한 책이 아님, 422 없는 항목."""
     return await service.save_book(data, audit, admin["user_id"])
@@ -67,8 +71,8 @@ async def save_voice_skip_book(
 async def create_voice_skip_item(
     data: VoiceSkipItemWrite,
     service: Annotated[VoiceSkipService, Depends(get_voice_skip_service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ) -> VoiceSkipItemResponse:
     """API-HD-161 항목 추가. 모든 책이 읽는 상태로 시작한다. 409 같은 이름, 422 쓸 수 없는 정규식."""
     return await service.create_item(data, audit, admin["user_id"])
@@ -79,8 +83,8 @@ async def update_voice_skip_item(
     item_id: uuid.UUID,
     data: VoiceSkipItemWrite,
     service: Annotated[VoiceSkipService, Depends(get_voice_skip_service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ) -> VoiceSkipItemResponse:
     """API-HD-162 이름과 정규식을 바꾼다. 이 항목을 안 읽는 책에 바로 적용된다. 404·409·422."""
     return await service.update_item(item_id, data, audit, admin["user_id"])
@@ -90,8 +94,8 @@ async def update_voice_skip_item(
 async def delete_voice_skip_item(
     item_id: uuid.UUID,
     service: Annotated[VoiceSkipService, Depends(get_voice_skip_service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ) -> Response:
     """API-HD-163 추가한 항목만 지운다. 책별 설정도 함께 지워진다. 404 없음, 409 처음부터 있던 항목."""
     await service.delete_item(item_id, audit, admin["user_id"])

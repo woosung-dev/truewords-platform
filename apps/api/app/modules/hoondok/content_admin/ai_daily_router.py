@@ -6,17 +6,15 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT, UPLOAD_BODY_LIMIT
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.modules.admin.dependencies import (
-    AdminPrincipal,
-    get_admin_service,
+    Audit,
+    CurrentAdmin,
     get_current_admin,
     verify_csrf,
 )
-from app.modules.admin.service import AdminService
 from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.content_admin.ai_daily_repository import AiDailyRepository
 from app.modules.hoondok.content_admin.ai_daily_schemas import (
@@ -59,7 +57,7 @@ admin_router = APIRouter(
 )
 
 
-def service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> AiDailyService:
+def service(session: DbSession) -> AiDailyService:
     return AiDailyService(AiDailyRepository(session), get_raw_client())
 
 
@@ -135,8 +133,8 @@ async def admin_ai_daily_import_check(
 async def admin_ai_daily_import(
     data: AiDailyImport,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """검토를 마친 외부 AI 결과를 `ready` 행으로 저장한다. 편성은 따로 한다."""
     return await svc.import_external(
@@ -166,8 +164,8 @@ async def admin_ai_daily_import_batch_check(
 async def admin_ai_daily_import_batch(
     data: AiDailyBatchImport,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """검사를 통과한 항목만 보낸다. 원문을 하나라도 못 뽑으면 아무것도 저장하지 않는다(400, 몇 번째인지)."""
     return await svc.import_external_batch(data.items, audit, admin["user_id"])
@@ -177,8 +175,8 @@ async def admin_ai_daily_import_batch(
 async def admin_ai_daily_batch(
     data: AiDailyBatchCreate,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """여러 범위(최대 7개)를 한 번에 만든다. 하나라도 틀리면 아무것도 만들지 않는다. 생성은 한 건씩 차례로."""
     return await svc.create_batch(data.items, audit, admin["user_id"])
@@ -200,8 +198,8 @@ async def admin_ai_daily_schedule(
 async def admin_ai_daily_schedule_set(
     data: AiDailyScheduleSet,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """같은 콘텐츠를 여러 날에 편성한다. 다른 글이 있던 날은 바꾼다. 지난 날은 409, 오늘은 된다."""
     return await svc.set_schedule(data.days, data.content_id, audit, admin["user_id"])
@@ -211,8 +209,8 @@ async def admin_ai_daily_schedule_set(
 async def admin_ai_daily_schedule_topic(
     data: AiDailyScheduleTopicSet,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """API-HD-139 편성된 날들의 주제(책갈피 주제 태그 하나)를 정하거나 비운다. 지난 날·편성 안 된 날은 409."""
     return await svc.set_schedule_topic(data.days, data.topic, audit, admin["user_id"])
@@ -222,8 +220,8 @@ async def admin_ai_daily_schedule_topic(
 async def admin_ai_daily_schedule_clear(
     days: Annotated[list[date], Query(min_length=1, max_length=MAX_SCHEDULE_DAYS)],
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """편성을 뺀다(?days=2026-12-10&days=2026-12-11). 지난 날은 409."""
     await svc.clear_schedule(days, audit, admin["user_id"])
@@ -251,8 +249,8 @@ async def admin_ai_daily_list(response: Response, svc: Annotated[AiDailyService,
 async def admin_ai_daily_create(
     data: AiDailyCreate,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """원문을 뽑아 `generating` 행을 만들고 바로 돌려준다. 생성은 백그라운드에서 이어진다."""
     return await svc.create(data.slug, data.paragraph_from, data.paragraph_to, audit, admin["user_id"])
@@ -271,8 +269,8 @@ async def admin_ai_daily_update(
     content_id: uuid.UUID,
     data: AiDailyUpdate,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     return await svc.update(content_id, data.version, data.draft, audit, admin["user_id"])
 
@@ -281,8 +279,8 @@ async def admin_ai_daily_update(
 async def admin_ai_daily_regenerate(
     content_id: uuid.UUID,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     return await svc.regenerate(content_id, audit, admin["user_id"])
 
@@ -291,8 +289,8 @@ async def admin_ai_daily_regenerate(
 async def admin_ai_daily_delete(
     content_id: uuid.UUID,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     await svc.delete(content_id, audit, admin["user_id"])
     return Response(status_code=204)
@@ -322,8 +320,8 @@ async def admin_ai_daily_image_upload(
     content_id: uuid.UUID,
     file: Annotated[UploadFile, File()],
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
     kind: Annotated[Literal["scene", "concept"], Form()] = "scene",
     placement: Annotated[Literal["s2", "s3"] | None, Form()] = None,
     caption: Annotated[str | None, Form(max_length=120)] = None,
@@ -346,8 +344,8 @@ async def admin_ai_daily_image_update(
     image_id: uuid.UUID,
     data: AiDailyImageUpdate,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """자리(발견·적용)·설명·같은 자리 안 순서를 바꾼다."""
     return await svc.update_image(content_id, image_id, data, audit, admin["user_id"])
@@ -358,8 +356,8 @@ async def admin_ai_daily_image_delete(
     content_id: uuid.UUID,
     image_id: uuid.UUID,
     svc: Annotated[AiDailyService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """그림 레코드와 파일을 함께 지운다."""
     return await svc.delete_image(content_id, image_id, audit, admin["user_id"])

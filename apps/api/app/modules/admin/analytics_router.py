@@ -24,7 +24,7 @@ from app.modules.admin.analytics_schemas import (
     TopQuery,
 )
 from app.modules.admin.analytics_service import AnalyticsService
-from app.modules.admin.dependencies import AdminPrincipal, get_analytics_service, get_current_admin
+from app.modules.admin.dependencies import CurrentAdmin, get_analytics_service
 
 router = APIRouter(prefix="/admin/analytics", tags=["analytics"])
 
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/admin/analytics", tags=["analytics"])
 @router.get("/dashboard-summary", response_model=DashboardSummary)
 async def get_dashboard_summary(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
 ) -> DashboardSummary:
     """대시보드 홈 요약 메트릭."""
     return DashboardSummary(**await service.get_dashboard_summary())
@@ -41,7 +41,7 @@ async def get_dashboard_summary(
 @router.get("/search/daily-trend", response_model=list[DailyCount])
 async def get_daily_trend(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> list[DailyCount]:
     """일별 질문 수 트렌드."""
@@ -52,7 +52,7 @@ async def get_daily_trend(
 @router.get("/modes/daily", response_model=list[DailyModeCount])
 async def get_daily_modes(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> list[DailyModeCount]:
     """일별 resolved_answer_mode 분포 (BL-6 — 4주 시범 운영 baseline)."""
@@ -63,7 +63,7 @@ async def get_daily_modes(
 @router.get("/search/stats", response_model=SearchStats)
 async def get_search_stats(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> SearchStats:
     """검색 통계 집계."""
@@ -73,7 +73,7 @@ async def get_search_stats(
 @router.get("/search/top-queries", response_model=list[TopQuery])
 async def get_top_queries(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
 ) -> list[TopQuery]:
@@ -85,7 +85,7 @@ async def get_top_queries(
 @router.get("/feedback/summary", response_model=FeedbackSummary)
 async def get_feedback_summary(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     days: Annotated[int, Query(ge=0, le=365)] = 30,  # 0 = 전체 기간
 ) -> FeedbackSummary:
     """피드백 유형 분포. days=0 이면 전체 기간."""
@@ -98,7 +98,7 @@ async def get_feedback_summary(
 @router.get("/feedback/negative", response_model=list[NegativeFeedbackItem])
 async def get_negative_feedback(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[NegativeFeedbackItem]:
@@ -110,7 +110,7 @@ async def get_negative_feedback(
 @router.get("/feedback/list", response_model=list[NegativeFeedbackItem])
 async def get_feedback_list(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     polarity: Annotated[str, Query(pattern="^(positive|negative)$")] = "negative",
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -125,7 +125,7 @@ async def get_feedback_list(
 async def get_query_details(
     query_text: Annotated[str, Query(min_length=1, max_length=1000)],
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> QueryDetailResponse:
@@ -138,7 +138,7 @@ async def get_query_details(
 async def get_session_detail(
     session_id: UUID,
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
 ) -> SessionDetailResponse:
     """세션 전체 메시지 + 반응/피드백/출처 inline (시간순).
 
@@ -153,7 +153,7 @@ async def get_session_detail(
 @router.get("/search/queries", response_model=QueryListResponse)
 async def get_queries(
     service: Annotated[AnalyticsService, Depends(get_analytics_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     q: Annotated[str, Query(max_length=500)] = "",
     days: Annotated[int, Query(ge=1, le=365)] = 30,
     sort: Annotated[str, Query(pattern="^(count_desc|count_asc|recent_desc|recent_asc)$")] = "count_desc",

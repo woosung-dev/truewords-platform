@@ -9,17 +9,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from fastapi.responses import FileResponse
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.body_limits import UPLOAD_BODY_LIMIT
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.modules.admin.dependencies import (
-    AdminPrincipal,
-    get_admin_service,
-    get_current_admin,
+    Audit,
+    CurrentAdmin,
     verify_csrf,
 )
-from app.modules.admin.service import AdminService
 from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.bgm.bgm_repository import BgmRepository
 from app.modules.hoondok.bgm.bgm_schemas import (
@@ -43,7 +40,7 @@ admin_router = APIRouter(
 
 
 async def get_bgm_service(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> BgmService:
     return BgmService(BgmRepository(session))
 
@@ -87,7 +84,7 @@ async def get_bgm_file(track_id: uuid.UUID, kind: FileKind, service: Annotated[B
 @admin_router.get("/tracks", response_model=BgmTrackAdminListResponse)
 async def admin_list_bgm_tracks(
     service: Annotated[BgmService, Depends(get_bgm_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
 ) -> BgmTrackAdminListResponse:
     """API-HD-085 전체 배경음(꺼진 곡 포함)."""
     return await service.list_admin()
@@ -107,8 +104,8 @@ async def admin_create_bgm_track(
     image: Annotated[UploadFile, File()],
     audio: Annotated[UploadFile, File()],
     service: Annotated[BgmService, Depends(get_bgm_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> BgmTrackAdmin:
     """API-HD-085 배경음 올리기 → 201. 그림(PNG·JPEG·WebP 10MB)·음원(MP3·M4A·OGG·WAV 20MB) 모두 필요하다. 맨 뒤 순서."""
     image_blob = await _read(image, MAX_IMAGE_BYTES)
@@ -129,8 +126,8 @@ async def admin_update_bgm_track(
     track_id: uuid.UUID,
     data: BgmTrackUpdate,
     service: Annotated[BgmService, Depends(get_bgm_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> BgmTrackAdmin:
     """API-HD-086 제목·설명·켜고 끄기·순서."""
     return await service.update(track_id, data, admin_service, current_admin["user_id"])
@@ -142,8 +139,8 @@ async def admin_replace_bgm_file(
     kind: FileKind,
     file: Annotated[UploadFile, File()],
     service: Annotated[BgmService, Depends(get_bgm_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> BgmTrackAdmin:
     """API-HD-086 그림 또는 음원만 바꾸기."""
     blob = await _read(file, MAX_IMAGE_BYTES if kind == "image" else MAX_AUDIO_BYTES)
@@ -155,7 +152,7 @@ async def admin_get_bgm_file(
     track_id: uuid.UUID,
     kind: FileKind,
     service: Annotated[BgmService, Depends(get_bgm_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
 ):
     """API-HD-086 꺼진 곡도 미리 듣고 본다."""
     return _file(*await service.file(track_id, kind, admin=True), public=False)
@@ -165,8 +162,8 @@ async def admin_get_bgm_file(
 async def admin_delete_bgm_track(
     track_id: uuid.UUID,
     service: Annotated[BgmService, Depends(get_bgm_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> Response:
     """API-HD-086 레코드와 파일을 함께 지운다 → 204."""
     await service.delete(track_id, admin_service, current_admin["user_id"])

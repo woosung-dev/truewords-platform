@@ -12,8 +12,7 @@ from app.modules.hoondok.reading.journey_schemas import (
     WordsResponse,
 )
 from app.modules.hoondok.reading.journey_service import JourneyService
-from app.modules.identity.dependencies import get_current_user
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser
 from app.modules.safety.middleware import check_rate_limit, extract_client_ip
 from app.modules.safety.rate_limiter import RateLimiter
 
@@ -67,7 +66,7 @@ async def get_words(
 
 @router.get("/me/jeongseong/today", response_model=JeongseongTodayResponse)
 async def get_jeongseong_today(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JourneyService, Depends(get_journey_service)],
 ) -> JeongseongTodayResponse:
     return await service.today(user.id)

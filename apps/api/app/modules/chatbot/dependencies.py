@@ -3,15 +3,14 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.modules.chatbot.repository import ChatbotRepository
 from app.modules.chatbot.service import ChatbotService
 
 
 async def get_chatbot_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> ChatbotRepository:
     return ChatbotRepository(session)
 

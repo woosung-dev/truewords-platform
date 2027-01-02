@@ -7,9 +7,8 @@ import uuid
 from typing import Annotated
 
 from fastapi import Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
 from app.modules.admin.answer_term_service import AnswerTermRuleService
 from app.modules.admin.auth import decode_access_token
@@ -34,13 +33,13 @@ _cache_last_failure_monotonic: float | None = None
 
 
 async def get_chat_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> ChatRepository:
     return ChatRepository(session)
 
 
 async def get_ingestion_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> IngestionJobRepository:
     """Cache invalidation 의 corpus_updated_at trigger 조회용.
 

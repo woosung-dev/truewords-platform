@@ -33,8 +33,7 @@ from app.modules.chat.service import ChatService
 from app.modules.chatbot.dependencies import get_chatbot_service
 from app.modules.chatbot.service import ChatbotService
 from app.modules.hoondok.dependencies import get_ask_chat_service
-from app.modules.identity.dependencies import get_current_user, get_login_providers, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, get_login_providers, verify_csrf
 from app.modules.identity.oauth_flow import redirect_uri as oauth_redirect_uri
 from app.modules.identity.oidc import GOOGLE_ISSUER, GOOGLE_PROVIDER, ExternalIdentity, LoginProvider, OidcError
 from app.modules.search import hybrid
@@ -142,7 +141,7 @@ hybrid.embed_sparse_async = fixture_sparse_query
 
 @app.post("/__e2e/jeongseong/previous-day", include_in_schema=False)
 async def seed_previous_jeongseong_day(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     _csrf: Annotated[None, Depends(verify_csrf)],
 ):
     """본인 fixture 이력만 하루 과거로 옮겨 실제 대기 없이 다음 말씀 선택을 검증한다."""

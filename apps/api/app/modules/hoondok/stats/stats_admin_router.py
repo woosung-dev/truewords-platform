@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.modules.admin.dependencies import AdminPrincipal, get_current_admin, verify_csrf
+from app.modules.admin.dependencies import CurrentAdmin, verify_csrf
 from app.modules.hoondok.dependencies import get_hoondok_stats_service
 from app.modules.hoondok.stats.stats_schemas import HoondokTodayStats
 from app.modules.hoondok.stats.stats_service import HoondokStatsService
@@ -22,7 +22,7 @@ stats_admin_router = APIRouter(
 @stats_admin_router.get("/today", response_model=HoondokTodayStats)
 async def get_today_stats(
     service: Annotated[HoondokStatsService, Depends(get_hoondok_stats_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
 ) -> HoondokTodayStats:
     """API-HD-073 오늘 송출 점검·7일 콘텐츠 띠·처리 대기·오늘 지표. 개수만 담는다."""
     return await service.today()

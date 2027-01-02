@@ -19,8 +19,7 @@ from app.modules.hoondok.cards.cards_schemas import (
 )
 from app.modules.hoondok.cards.cards_service import CardService
 from app.modules.hoondok.dependencies import get_card_service
-from app.modules.identity.dependencies import get_current_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, verify_csrf
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
@@ -50,7 +49,7 @@ async def get_card(card_id: uuid.UUID, service: Annotated[CardService, Depends(g
 )
 async def receive_card(
     card_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardService, Depends(get_card_service)],
 ) -> CardReceiptItem:
     """API-HD-049 책갈피 받기(멱등, 받은 날은 처음 받은 KST 날짜 유지). 404 비공개 카드, 403 CSRF, 401 미인증."""
@@ -64,7 +63,7 @@ async def receive_card(
 )
 async def mark_card_shared(
     card_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardService, Depends(get_card_service)],
 ) -> CardReceiptItem:
     """API-HD-050 건넴 표시(멱등). 받지 않은 카드면 받기도 함께 기록한다. 받은 사람 정보는 저장하지 않는다."""
@@ -73,7 +72,7 @@ async def mark_card_shared(
 
 @router.get("/me/cards", response_model=MyCardsResponse)
 async def get_my_cards(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[CardService, Depends(get_card_service)],
     filter: Annotated[CardFilter | None, Query(description="shared = 건넨 책갈피만")] = None,
 ) -> MyCardsResponse:
