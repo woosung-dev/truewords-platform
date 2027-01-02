@@ -13,9 +13,9 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "0.10.4"
+          version: "0.13.17"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
