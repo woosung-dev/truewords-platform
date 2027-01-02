@@ -32,7 +32,7 @@ class AiDailyDraft(BaseModel):
 
 
 class AiDailyCreate(BaseModel):
-    model_config = ConfigDict(populate_by_name=True)
+    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True)
 
     slug: str = Field(min_length=1, max_length=100)
     paragraph_from: int = Field(alias="from", ge=1, le=999)

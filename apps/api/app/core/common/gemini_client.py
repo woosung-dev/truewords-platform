@@ -26,13 +26,14 @@ from app.core.config import settings
 def _build_restricted_http_options() -> types.HttpOptions:
     """embedder.py 패턴: 429 제외 + 5xx/408 만 3회 재시도."""
     return types.HttpOptions(
+        api_version="v1beta",  # 지금 기본값. SDK 가 기본을 바꿔도 같은 주소로 부른다
         retry_options=types.HttpRetryOptions(
             attempts=3,
             initial_delay=1.0,
             max_delay=10.0,
             # 429 의도적 제외 — rate limit 은 ingestor.py 에서 제어
             http_status_codes=[408, 500, 502, 503, 504],
-        )
+        ),
     )
 
 
@@ -45,6 +46,7 @@ def _build_chat_http_options() -> types.HttpOptions:
     선언해 SDK upgrade 시 silent regression 방지.
     """
     return types.HttpOptions(
+        api_version="v1beta",  # 지금 기본값. SDK 가 기본을 바꿔도 같은 주소로 부른다
         retry_options=types.HttpRetryOptions(
             attempts=3,
             initial_delay=1.0,
@@ -53,7 +55,7 @@ def _build_chat_http_options() -> types.HttpOptions:
             # 명시. 504 (gateway timeout) 까지 재시도해 Cloud Run / GFE 일시
             # 흔들림 흡수.
             http_status_codes=[408, 429, 500, 502, 503, 504],
-        )
+        ),
     )
 
 

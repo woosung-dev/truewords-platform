@@ -218,6 +218,7 @@ async def test_database_errors_do_not_carry_member_text(postgres_url):
     engine = create_async_engine(postgres_url, hide_parameters=True)
     event.listen(engine.sync_engine, "handle_error", drop_values_from_error)
     logged: list[str] = []
+    reported: list[str] = []
     try:
         for value in ("비밀 기도", "비밀 기도 \ud83d"):  # 겹친 값(DETAIL) · 저장할 수 없는 글자(DataError)
             with pytest.raises(DBAPIError) as caught:
@@ -226,9 +227,14 @@ async def test_database_errors_do_not_carry_member_text(postgres_url):
                     for _ in range(2):
                         await conn.execute(text("INSERT INTO probe VALUES (:word)"), {"word": value})
             logged.append("".join(traceback.format_exception(caught.value)))
+            reported.append(str(caught.value))  # 적재 실패 사유처럼 예외를 글로 바꿔 쓰는 곳이 있다
+            error: BaseException | None = caught.value
+            while error is not None:  # Sentry 는 글 대신 message·detail 속성을 먼저 읽는다
+                reported += [str(getattr(error, name, None)) for name in ("message", "detail")]
+                error = error.__cause__
     finally:
         await engine.dispose()
     assert "uq_probe_word" in logged[0] and "UniqueViolationError" in logged[0]
     assert "DataError" in logged[1]
-    assert not any("비밀 기도" in entry for entry in logged)
+    assert not any("비밀 기도" in entry for entry in logged + reported)
     assert event.contains(app_engine.sync_engine, "handle_error", drop_values_from_error)

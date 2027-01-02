@@ -38,8 +38,9 @@ def drop_values_from_error(context: ExceptionContext) -> None:
     driver = adapted.__cause__
     if isinstance(driver, DataError):
         driver.args = ("입력값을 저장할 수 없다(값은 남기지 않는다)",)
-    if driver is not None and "detail" in vars(driver):
-        vars(driver)["detail"] = None
+    for error in (adapted, driver):
+        if error is not None and "detail" in vars(error):  # Sentry 가 문구 대신 읽는다. 2.1 은 adapted 에도 복사한다
+            vars(error)["detail"] = None
     for error in (context.sqlalchemy_exception, adapted):
         if error is None or not error.args:
             continue

@@ -4,13 +4,15 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.165.0",
-    "uvicorn[standard]>=0.54.0",
+    # 0.55 부터 접근 로그 형식이 바뀐다. 검색어를 지우는 HoondokAccessLogFilter 를 먼저 맞춘다.
+    "uvicorn[standard]>=0.54.0,<0.55",
     "qdrant-client[fastembed]>=1.21.0",
-    "google-genai>=2.34.0",
+    "google-genai>=2.34.0,<3",
     "pydantic-settings>=2.16.3",
     "httpx>=0.29.0",
     # PostgreSQL
     "sqlmodel>=0.0.50",
+    "sqlalchemy>=2.1.10,<2.2",
     "asyncpg>=0.32.0",
     "alembic>=1.20.1",
     "greenlet>=3.5.6",

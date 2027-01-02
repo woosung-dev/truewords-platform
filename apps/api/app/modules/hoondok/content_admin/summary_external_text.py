@@ -161,7 +161,7 @@ REFERENCE = re.compile(r"\((?:말씀|문단)\s*\d")
 
 
 class ExternalEvidence(BaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid", validate_by_name=True, validate_by_alias=True)
     claim: str = Field(min_length=1, max_length=500)
     from_: int = Field(alias="from", ge=1)
     to: int = Field(ge=1)
