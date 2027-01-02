@@ -23,8 +23,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 
 from pywebpush import WebPushException, webpush
-from sqlalchemy import delete, or_, select, update
-from sqlmodel import col
+from sqlalchemy import delete, or_, update
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import DAY_START_HOUR, KST, today_kst, utcnow
@@ -161,9 +161,9 @@ class PushSenderRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def list_candidates(self, today: date) -> Sequence[tuple[PushSubscription, str]]:
+    async def list_candidates(self, today: date) -> Sequence[tuple[PushSubscription, NotificationPreference]]:
         """알림 켠 · 계정 살아 있는 · 오늘 아직 안 보낸 구독. 창·완료 판정은 파이썬에서 한다."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PushSubscription, NotificationPreference)
             .join(
                 NotificationPreference,
@@ -184,23 +184,17 @@ class PushSenderRepository:
     async def list_for_email(self, email: str) -> Sequence[PushSubscription]:
         """`--to-email` 용. 창·완료·편성·last_sent_on 을 보지 않는다(삭제된 계정만 제외)."""
         user = (
-            await self.session.execute(
-                select(User).where(User.email == email.strip().lower(), User.deleted_at.is_(None))
-            )
-        ).scalar_one_or_none()
+            await self.session.exec(select(User).where(User.email == email.strip().lower(), User.deleted_at.is_(None)))
+        ).one_or_none()
         if user is None:
             return []
-        return (
-            (await self.session.execute(select(PushSubscription).where(PushSubscription.user_id == user.id)))
-            .scalars()
-            .all()
-        )
+        return (await self.session.exec(select(PushSubscription).where(PushSubscription.user_id == user.id))).all()
 
     async def users_done_today(self, today: date, user_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
         ids = list(dict.fromkeys(user_ids))
         if not ids:
             return set()
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(MissionLog.user_id).where(
                 MissionLog.mission_date == today,
                 # 별과 같은 기준 — 오늘 별이 켜졌으면 다시 알리지 않는다
@@ -208,7 +202,7 @@ class PushSenderRepository:
                 MissionLog.user_id.in_(ids),
             )
         )
-        return set(result.scalars().all())
+        return set(result.all())
 
     async def jeongseong_in_progress(
         self, today: date, user_ids: Iterable[uuid.UUID]
@@ -221,7 +215,7 @@ class PushSenderRepository:
         ids = list(dict.fromkeys(user_ids))
         if not ids:
             return {}
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(JeongseongPeriod).where(
                 JeongseongPeriod.user_id.in_(ids),
                 JeongseongPeriod.status == "active",
@@ -230,7 +224,7 @@ class PushSenderRepository:
         )
         personal: dict[uuid.UUID, JeongseongPeriod] = {}
         official: dict[uuid.UUID, JeongseongPeriod] = {}
-        for period in result.scalars().all():
+        for period in result.all():
             if today <= period_end(period.started_on, period.duration_days):
                 (personal if period.official_id is None else official)[period.user_id] = period
         return {
@@ -242,17 +236,17 @@ class PushSenderRepository:
 
     async def official_starting(self, today: date) -> str | None:
         """오늘 시작하는 공식 정성 이름(겹치지 않아 많아야 1건)."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(col(OfficialJeongseong.name)).where(col(OfficialJeongseong.started_on) == today).limit(1)
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def has_jeongseong_source(self) -> bool:
         """정성 말씀을 뽑을 권리(allowed · scope_jeongseong)가 1건이라도 있는가 — 없으면 정성 말씀이 만들어질 수 없다.
 
         남는 위험: 권리는 있어도 주제에 맞는 후보가 0건이면 그날 정성 말씀은 비어 있다(후보 검색은 cron 에서 하지 않는다).
         """
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(ContentRight.id)
             .where(ContentRight.status == "allowed", ContentRight.scope_jeongseong.is_(True))
             .limit(1)
@@ -261,7 +255,7 @@ class PushSenderRepository:
 
     async def mark_sent(self, subscription: PushSubscription, today: date) -> None:
         # 배달 중 해지·탈퇴로 사라진 구독은 0행으로 지나간다 — ORM flush 는 예외를 내 나머지 발송까지 끊는다.
-        await self.session.execute(
+        await self.session.exec(
             update(PushSubscription)
             .where(col(PushSubscription.id) == subscription.id)
             .values(last_sent_on=today, failed_count=0)
@@ -283,7 +277,7 @@ class PushSenderRepository:
         return True
 
     async def remove(self, subscription: PushSubscription) -> None:
-        await self.session.execute(delete(PushSubscription).where(PushSubscription.id == subscription.id))
+        await self.session.exec(delete(PushSubscription).where(PushSubscription.id == subscription.id))
         await self.session.commit()
 
 

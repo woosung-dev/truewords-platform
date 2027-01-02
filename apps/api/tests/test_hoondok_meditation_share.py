@@ -132,7 +132,7 @@ async def test_share_validation_today_only_and_overwrite(ctx: Ctx):
     ctx.share(me, find_text="첫 답")
     again = ctx.share(me, find_text="고친 답", show_name=True).json()
     assert again["share"]["find_text"] == "고친 답" and again["show_name"] is True
-    rows = (await ctx.session.execute(select(MeditationShare))).scalars().all()
+    rows = (await ctx.session.exec(select(MeditationShare))).all()
     assert len(rows) == 1
     assert ctx.client.put("/hoondok/me/meditate/share", json={}).status_code == 403  # CSRF 헤더 없음
 
@@ -160,7 +160,7 @@ async def test_admin_hide_keeps_hidden_on_reshare_and_audits(ctx: Ctx):
     mine = ctx.as_user(a).client.get("/hoondok/me/meditate/share").json()
     assert mine["is_hidden"] is True
     assert ctx.as_user(me).client.get("/hoondok/meditate/shares").json()["items"] == []
-    logs = (await ctx.session.execute(select(AdminAuditLog))).scalars().all()
+    logs = (await ctx.session.exec(select(AdminAuditLog))).all()
     assert [log.action for log in logs] == ["meditation_share.hide"]
     assert "find_text" not in logs[0].changes
 
@@ -174,7 +174,7 @@ async def test_unshare_and_reshare_does_not_undo_admin_hide(ctx: Ctx):
 
     assert ctx.client.delete("/hoondok/me/meditate/share", headers=XHR).status_code == 204
     assert ctx.client.get("/hoondok/me/meditate/share").json()["share"] is None
-    row = (await ctx.session.execute(select(MeditationShare))).scalar_one()
+    row = (await ctx.session.exec(select(MeditationShare))).one()
     assert (row.marked, row.find_text, row.act_text) == ([], "", "")
 
     assert ctx.share(a, find_text="다시").json()["is_hidden"] is True
@@ -184,7 +184,7 @@ async def test_unshare_and_reshare_does_not_undo_admin_hide(ctx: Ctx):
     ctx.as_user(a).client.delete("/hoondok/me/meditate/share", headers=XHR)
     assert ctx.client.patch(url, headers=XHR, json={"status": "visible"}).status_code == 200
     assert ctx.as_user(me).client.get("/hoondok/meditate/shares").json()["count"] == 0
-    assert (await ctx.session.execute(select(MeditationShare))).scalars().all() == []
+    assert (await ctx.session.exec(select(MeditationShare))).all() == []
 
 
 @pytest.mark.asyncio
@@ -197,7 +197,7 @@ async def test_deleted_user_hidden_and_purged(ctx: Ctx):
     assert ctx.as_user(me).client.get("/hoondok/meditate/shares").json()["count"] == 0
     await MeditationShareRepository(ctx.session).delete_for_user(a.id)
     await ctx.session.commit()
-    assert (await ctx.session.execute(select(MeditationShare))).scalars().all() == []
+    assert (await ctx.session.exec(select(MeditationShare))).all() == []
 
 
 @pytest.mark.asyncio
@@ -225,9 +225,10 @@ async def test_pagination_with_before(ctx: Ctx):
 async def test_unshare_and_hide_lock_the_row_before_reading_status():
     """동시에 온 숨김과 내리기가 서로를 덮지 않게 둘 다 잠그고 읽는다(SQLite 는 잠금을 무시해 SQL 로 확인한다)."""
     session = AsyncMock()
-    session.execute.return_value = MagicMock()
+    session.exec.return_value = MagicMock()
     repo = MeditationShareRepository(session)
     await repo.get_mine(uuid.uuid4(), date(2026, 12, 22), uuid.uuid4(), lock=True)
     await repo.get_locked(uuid.uuid4())
-    for call in session.execute.await_args_list:
+    assert session.exec.await_count == 2
+    for call in session.exec.await_args_list:
         assert "FOR UPDATE" in str(call.args[0].compile(dialect=postgresql.dialect()))

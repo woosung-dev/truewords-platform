@@ -240,7 +240,7 @@ async def test_admin_changes_are_audited(ctx: TestClient):
     ctx.patch(f"/admin/hoondok/notices/{notice['id']}", json={"body": "바뀐 본문"}, headers=XHR)
     ctx.delete(f"/admin/hoondok/notice-categories/{cat['id']}", headers=XHR)
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    logs = (await session.execute(select(AdminAuditLog).order_by(col(AdminAuditLog.created_at)))).scalars().all()
+    logs = (await session.exec(select(AdminAuditLog).order_by(col(AdminAuditLog.created_at)))).all()
     assert [log.action for log in logs] == [
         "notice_category.create",
         "notice.create",

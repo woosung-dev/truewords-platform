@@ -21,13 +21,13 @@ class MeditationShareRepository:
 
     async def scheduled_content(self, day: date) -> uuid.UUID | None:
         q = select(AiDailySchedule.content_id).where(AiDailySchedule.day == day)
-        return (await self.session.execute(q)).scalar_one_or_none()
+        return (await self.session.exec(q)).one_or_none()
 
     async def has_meditated(self, user_id: uuid.UUID, day: date) -> bool:
         q = select(func.count()).where(
             MissionLog.user_id == user_id, MissionLog.mission_date == day, MissionLog.kind == "meditate"
         )
-        return int((await self.session.execute(q)).scalar_one()) > 0
+        return int((await self.session.exec(q)).one()) > 0
 
     def _visible(self, day: date, content_id: uuid.UUID):
         return (
@@ -44,7 +44,7 @@ class MeditationShareRepository:
             .join(User, col(User.id) == MeditationShare.user_id)
             .where(*self._visible(day, content_id))
         )
-        return int((await self.session.execute(q)).scalar_one())
+        return int((await self.session.exec(q)).one())
 
     async def page_visible(self, day: date, content_id: uuid.UUID, before: datetime | None, limit: int) -> list[Row]:
         q = (
@@ -56,7 +56,7 @@ class MeditationShareRepository:
         )
         if before is not None:
             q = q.where(col(MeditationShare.created_at) < before)
-        return [(share, str(name)) for share, name in (await self.session.execute(q)).all()]
+        return [(share, str(name)) for share, name in (await self.session.exec(q)).all()]
 
     async def get_mine(
         self, user_id: uuid.UUID, day: date, content_id: uuid.UUID, *, lock: bool = False
@@ -68,7 +68,7 @@ class MeditationShareRepository:
         )
         if lock:
             q = q.with_for_update()
-        return (await self.session.execute(q)).scalar_one_or_none()
+        return (await self.session.exec(q)).one_or_none()
 
     async def save(self, share: MeditationShare) -> None:
         self.session.add(share)
@@ -80,7 +80,7 @@ class MeditationShareRepository:
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
         """계정 삭제(API-HD-011)의 일부 — 커밋하지 않는다. 같은 세션의 사용자 저장과 함께 커밋한다."""
-        await self.session.execute(delete(MeditationShare).where(col(MeditationShare.user_id) == user_id))
+        await self.session.exec(delete(MeditationShare).where(col(MeditationShare.user_id) == user_id))
 
     # --- 관리자 -------------------------------------------------------------
 
@@ -92,9 +92,9 @@ class MeditationShareRepository:
             conds.append(col(MeditationShare.status) == status)
         base = select(MeditationShare, User.display_name).join(User, col(User.id) == MeditationShare.user_id)
         q = base.where(*conds).order_by(col(MeditationShare.created_at).desc()).offset(offset).limit(limit)
-        rows = [(share, str(name)) for share, name in (await self.session.execute(q)).all()]
+        rows = [(share, str(name)) for share, name in (await self.session.exec(q)).all()]
         total_q = select(func.count()).select_from(MeditationShare).where(*conds)
-        return rows, int((await self.session.execute(total_q)).scalar_one())
+        return rows, int((await self.session.exec(total_q)).one())
 
     async def get_locked(self, share_id: uuid.UUID) -> Row | None:
         """상태를 바꾸려고 읽는다 — 본인의 내리기(get_mine(lock=True))와 순서를 맞춰 숨김이 삭제에 묻히지 않게 한다."""
@@ -104,7 +104,7 @@ class MeditationShareRepository:
             .where(MeditationShare.id == share_id)
             .with_for_update(of=MeditationShare)
         )
-        row = (await self.session.execute(q)).first()
+        row = (await self.session.exec(q)).first()
         return (row[0], str(row[1])) if row else None
 
     async def flush(self, share: MeditationShare) -> None:

@@ -1,8 +1,9 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, LargeBinary, Text, func, select
-from sqlmodel import Field, SQLModel, col
+from sqlalchemy import Column, DateTime, LargeBinary, Text, func
+from sqlalchemy import select as sa_select
+from sqlmodel import Field, SQLModel, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
@@ -45,8 +46,9 @@ class InquiryRepository:
         return await self.session.get(Inquiry, key)
 
     async def page(self, offset: int):
+        # 컬럼 5개부터는 SQLModel select 에 타입이 없어 SQLAlchemy select 를 커넥션으로 실행한다
         query = (
-            select(
+            sa_select(
                 col(Inquiry.id),
                 col(Inquiry.kind),
                 col(Inquiry.created_at),
@@ -58,4 +60,4 @@ class InquiryRepository:
             .offset(offset)
             .limit(21)
         )
-        return (await self.session.execute(query)).all()
+        return (await (await self.session.connection()).execute(query)).all()

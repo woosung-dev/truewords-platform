@@ -19,54 +19,52 @@ class NoticeRepository:
     # --- 분류 ---------------------------------------------------------------
 
     async def list_categories(self) -> list[NoticeCategory]:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(NoticeCategory).order_by(col(NoticeCategory.position), col(NoticeCategory.name))
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def categories_by_id(self, ids: set[uuid.UUID]) -> dict[uuid.UUID, NoticeCategory]:
         if not ids:
             return {}
-        result = await self.session.execute(select(NoticeCategory).where(col(NoticeCategory.id).in_(ids)))
-        return {c.id: c for c in result.scalars().all()}
+        result = await self.session.exec(select(NoticeCategory).where(col(NoticeCategory.id).in_(ids)))
+        return {c.id: c for c in result.all()}
 
     async def get_category(self, category_id: uuid.UUID) -> NoticeCategory | None:
         return await self.session.get(NoticeCategory, category_id)
 
     async def get_category_by_name(self, name: str) -> NoticeCategory | None:
-        result = await self.session.execute(select(NoticeCategory).where(NoticeCategory.name == name))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(NoticeCategory).where(NoticeCategory.name == name))
+        return result.one_or_none()
 
     async def max_category_position(self) -> int:
-        result = await self.session.execute(select(func.max(NoticeCategory.position)))
-        value = result.scalar_one_or_none()
+        result = await self.session.exec(select(func.max(NoticeCategory.position)))
+        value = result.one_or_none()
         return int(value) if value is not None else -1
 
     async def category_counts(self) -> dict[uuid.UUID, tuple[int, int]]:
         """분류별 (전체 글 수, 게시 글 수)."""
         published = func.sum(case((col(Notice.status) == PUBLISHED, 1), else_=0))
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(col(Notice.category_id), func.count(), published)
             .where(col(Notice.category_id).is_not(None))
             .group_by(col(Notice.category_id))
         )
-        return {row[0]: (int(row[1]), int(row[2] or 0)) for row in result.all()}
+        return {key: (int(total), int(shown or 0)) for key, total, shown in result.all() if key is not None}
 
     async def published_categories(self) -> list[NoticeCategory]:
         """게시된 글이 하나라도 있는 분류. 사용자 화면의 탭 목록이다."""
         has_published = (
             select(Notice.id).where(Notice.category_id == NoticeCategory.id, Notice.status == PUBLISHED).exists()
         )
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(NoticeCategory).where(has_published).order_by(col(NoticeCategory.position), col(NoticeCategory.name))
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def delete_category(self, category: NoticeCategory) -> None:
         """분류를 지우고 그 분류의 글은 '분류 없음'으로 남긴다. 커밋하지 않는다(감사 기록과 함께 커밋)."""
-        await self.session.execute(
-            update(Notice).where(col(Notice.category_id) == category.id).values(category_id=None)
-        )
+        await self.session.exec(update(Notice).where(col(Notice.category_id) == category.id).values(category_id=None))
         await self.session.delete(category)
         await self.session.flush()
 
@@ -80,22 +78,22 @@ class NoticeRepository:
         where: list[ColumnElement[bool]] = [col(Notice.status) == PUBLISHED]
         if category_id is not None:
             where.append(col(Notice.category_id) == category_id)
-        total = int((await self.session.execute(select(func.count()).select_from(Notice).where(*where))).scalar_one())
-        result = await self.session.execute(
+        total = int((await self.session.exec(select(func.count()).select_from(Notice).where(*where))).one())
+        result = await self.session.exec(
             select(Notice)
             .where(*where)
             .order_by(col(Notice.pinned).desc(), col(Notice.published_at).desc(), col(Notice.id))
             .offset(offset)
             .limit(limit)
         )
-        return list(result.scalars().all()), total
+        return list(result.all()), total
 
     async def neighbors(self, notice: Notice) -> tuple[Notice | None, Notice | None]:
         """(이전글, 다음글) — 게시 시각 순서. 같은 시각이면 id 로 가른다. 고정 여부·분류는 보지 않는다."""
         at: datetime | None = notice.published_at
         if at is None:
             return None, None
-        older = await self.session.execute(
+        older = await self.session.exec(
             select(Notice)
             .where(
                 Notice.status == PUBLISHED,
@@ -104,7 +102,7 @@ class NoticeRepository:
             .order_by(col(Notice.published_at).desc(), col(Notice.id).desc())
             .limit(1)
         )
-        newer = await self.session.execute(
+        newer = await self.session.exec(
             select(Notice)
             .where(
                 Notice.status == PUBLISHED,
@@ -113,7 +111,7 @@ class NoticeRepository:
             .order_by(col(Notice.published_at).asc(), col(Notice.id).asc())
             .limit(1)
         )
-        return older.scalars().first(), newer.scalars().first()
+        return older.first(), newer.first()
 
     async def page_admin(
         self, status: str | None, category_id: uuid.UUID | None, offset: int, limit: int
@@ -124,15 +122,15 @@ class NoticeRepository:
             where.append(col(Notice.status) == status)
         if category_id is not None:
             where.append(col(Notice.category_id) == category_id)
-        total = int((await self.session.execute(select(func.count()).select_from(Notice).where(*where))).scalar_one())
-        result = await self.session.execute(
+        total = int((await self.session.exec(select(func.count()).select_from(Notice).where(*where))).one())
+        result = await self.session.exec(
             select(Notice)
             .where(*where)
             .order_by(col(Notice.updated_at).desc(), col(Notice.id))
             .offset(offset)
             .limit(limit)
         )
-        return list(result.scalars().all()), total
+        return list(result.all()), total
 
     # --- 저장 ---------------------------------------------------------------
 
