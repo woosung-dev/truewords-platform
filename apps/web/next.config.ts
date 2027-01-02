@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       ignore: [
         /^\/api\/backend\/hoondok\/auth\/oauth\//,
         /^\/api\/backend\/hoondok\/search(?:[/?]|$)/,
+        // 공개 질문 목록만 검색어(q)를 받는다. 상세·조회 기록 경로의 로그는 유지한다.
+        /^\/api\/backend\/hoondok\/questions\/?(?:\?|$)/,
         /^\/search(?:[/?]|$)/,
         /^\/hoondok\/search(?:[/?]|$)/,
       ],

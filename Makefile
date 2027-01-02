@@ -47,7 +47,7 @@ infra-down: ## postgres + qdrant 컨테이너 정지 (볼륨은 보존)
 # 별도 `make e2e` 다 — 격리 compose·시드가 필요해서다. GHA 청구 차단(2026-07-24~31,
 # 08-07~31)처럼 PR 게이트가 사라졌을 때 임시 게이트가 된다. 명령이 갈라지면 로컬
 # 통과가 무의미해지므로 ci.yml 을 바꿀 때 이 두 target 도 같이 바꾼다.
-# 전제: uv · pnpm · Docker 데몬(contracts:check 의 oasdiff 컨테이너, e2e compose) · origin/main.
+# 전제: uv · pnpm · Docker 데몬(contracts:check·migrations-check 컨테이너, e2e compose) · origin/main.
 fix: ## 자동 수정 — lint --fix → format 순서 (FE·API 전체) + 검사 끄기 주석 baseline 낮추기
 	@pnpm fix
 
@@ -62,6 +62,7 @@ ci: ## ci.yml 과 같은 검증 (API·웹·관리자·계약·저장소 검사).
 	@cd apps/api && uv run --frozen ruff check .
 	@cd apps/api && uv run --frozen ruff format --check .
 	@cd apps/api && uv run --frozen basedpyright -p pyproject.toml
+	@$(MAKE) --no-print-directory migrations-check
 	@pnpm install --frozen-lockfile
 	@pnpm ignores:check
 	@pnpm contracts:check
@@ -71,6 +72,20 @@ ci: ## ci.yml 과 같은 검증 (API·웹·관리자·계약·저장소 검사).
 	@pnpm hoondok:check
 	@for s in infra/oracle-vm/*.sh tooling/*.sh; do bash -n "$$s" || exit 1; done
 	@pnpm test && pnpm lint && pnpm build && pnpm typecheck
+
+migrations-check: ## 모델과 Alembic revision 일치 검사 — ci-api.yml 의 migrations job 과 같은 명령 (임시 Postgres)
+	@# DATABASE_URL 을 넘기지 않으면 alembic 이 apps/api/.env 의 개발 DB 를 고친다. 컨테이너·포트를 확보하지 못하면 그 전에 멈춘다.
+	@# 볼륨 없이 임의 포트로 띄우고, 이 target 이 만든 컨테이너만 멈춘다(--rm 이라 멈추면 사라진다).
+	@cid=$$(docker run --rm -d --tmpfs /var/lib/postgresql/data -p 127.0.0.1::5432 \
+	  -e POSTGRES_USER=truewords -e POSTGRES_PASSWORD=truewords -e POSTGRES_DB=alembic_check postgres:17-alpine) || exit 1; \
+	trap 'docker stop "$$cid" >/dev/null' EXIT; \
+	for i in {1..60}; do \
+	  docker exec "$$cid" pg_isready -q -h 127.0.0.1 -U truewords -d alembic_check && break; \
+	  [ $$i -lt 60 ] || { echo "❌ 임시 Postgres 가 준비되지 않았습니다"; exit 1; }; sleep 0.5; \
+	done; \
+	port=$$(docker port "$$cid" 5432/tcp | sed 's/.*://'); [ -n "$$port" ] || exit 1; \
+	export DATABASE_URL="postgresql+asyncpg://truewords:truewords@127.0.0.1:$$port/alembic_check" GEMINI_API_KEY=test-key-for-ci; \
+	cd apps/api && uv run --frozen alembic upgrade head && uv run --frozen alembic check
 
 E2E_ADMIN_EMAIL ?= demo-admin@example.com
 e2e: ## 두 앱 + API 통합 E2E — ci-e2e.yml 과 같은 격리 compose·시드·env (끝나면 compose down)

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GET as GET_QUESTIONS } from "@/app/api/backend/hoondok/questions/route";
 import { GET } from "@/app/api/backend/hoondok/search/route";
 import nextConfig from "../../next.config";
 
@@ -70,6 +71,23 @@ describe("검색 전용 웹 프록시", () => {
     expect(result.status).toBe(503);
     expect(await result.text()).not.toContain(PRIVATE_QUERY);
   });
+  it("공개 질문 목록은 담기 표시를 위해 쿠키를 전달하고, 연결 실패에 검색어를 남기지 않는다", async () => {
+    const questionsUrl = `https://web.example/api/backend/hoondok/questions?q=${PRIVATE_QUERY}&cursor=next`;
+    const request = () => new Request(questionsUrl, { headers: { Cookie: "hoondok_token=private-token" } });
+    const fetch = vi.fn(async () => Response.json({ items: [] }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await (await GET_QUESTIONS(request())).json()).toEqual({ items: [] });
+    const [target, init] = vi.mocked(globalThis.fetch).mock.calls[0];
+    expect(String(target)).toContain(`/hoondok/questions?q=${PRIVATE_QUERY}&cursor=next`);
+    expect(new Headers(init?.headers).get("cookie")).toBe("hoondok_token=private-token");
+
+    const log = vi.spyOn(console, "error");
+    fetch.mockRejectedValue(new Error(`Failed to proxy ${questionsUrl}`));
+    const failed = await GET_QUESTIONS(request());
+    expect(failed.status).toBe(503);
+    expect(await failed.text()).not.toContain(PRIVATE_QUERY);
+    expect(log).not.toHaveBeenCalled();
+  });
   it("개발 요청 로그는 검색 경로만 제외한다", () => {
     const logging = nextConfig.logging;
     if (!logging || typeof logging.incomingRequests !== "object") throw new Error("missing search logging exclusions");
@@ -81,6 +99,9 @@ describe("검색 전용 웹 프록시", () => {
     expect(ignored(`/search?q=${PRIVATE_QUERY}`)).toBe(true);
     // 예전 주소는 308 전에 한 번 들어온다
     expect(ignored(`/hoondok/search?q=${PRIVATE_QUERY}`)).toBe(true);
+    // 공개 질문 목록 검색(추천 탭)도 검색어를 쿼리로 보낸다
+    expect(ignored(`/api/backend/hoondok/questions?q=${PRIVATE_QUERY}`)).toBe(true);
+    expect(ignored("/api/backend/hoondok/questions/abc/views")).toBe(false);
     expect(ignored("/searching")).toBe(false);
     expect(ignored("/api/backend/chat/stream")).toBe(false);
     expect(ignored("/read")).toBe(false);

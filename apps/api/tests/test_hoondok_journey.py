@@ -385,6 +385,23 @@ def test_access_log_scrubs_push_endpoint_query():
     assert "/hoondok/me/push" in record.getMessage()
 
 
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        ("/hoondok/questions?q=SECRET&limit=20", "/hoondok/questions"),
+        ("/hoondok/questions/?q=SECRET", "/hoondok/questions/"),
+        # 검색어를 받지 않는 상세 경로의 요청줄은 그대로 둔다
+        ("/hoondok/questions/abc?x=1", "/hoondok/questions/abc?x=1"),
+    ],
+)
+def test_access_log_scrubs_public_question_search(target, expected):
+    record = logging.LogRecord(
+        "uvicorn.access", 20, "", 0, '%s - "%s %s HTTP/%s" %d', ("127.0.0.1", "GET", target, "1.1", 200), None
+    )
+    HoondokAccessLogFilter().filter(record)
+    assert record.getMessage() == f'127.0.0.1 - "GET {expected} HTTP/1.1" 200'
+
+
 def test_today_rejects_admin_cookie_and_failure_is_503():
     svc = AsyncMock()
     svc.search.side_effect = SearchFailedError("safe")

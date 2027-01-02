@@ -573,9 +573,10 @@ AI 질문 화면은 로그인 필수다. 답은 훈독 전용 SSE `POST /hoondok
 오류 수집 요청은 `{kind,path}`이며 성공은 204다. 익명도 CSRF 헤더가 필요하며 전용 IP당 20회/분 제한을 적용한다. 원본 예외 메시지·질문·검색어·토큰·URL 쿼리를 보내거나 저장하지 않는다. 종류에 대응하는 안전한 문구와 정규화된 경로만 저장하며 보고 실패는 재보고하지 않는다. 계정 삭제 시 정성 말씀과 사용자 연결 오류 기록도 삭제한다.
 
 
-말씀 검색의 웹 경로 `/api/backend/hoondok/search`는 전용 Route Handler를 사용한다.
-백엔드 `GET /hoondok/search` 계약은 유지한다. 연결 실패는 안전한 `SEARCH_FAILED` 503으로 바꾸며,
+말씀 검색의 웹 경로 `/api/backend/hoondok/search`와 공개 질문 목록 `/api/backend/hoondok/questions`는 전용 Route Handler를 사용한다.
+백엔드 `GET /hoondok/search`·`GET /hoondok/questions` 계약은 유지한다. 연결 실패는 안전한 503(`SEARCH_FAILED`·`QUESTIONS_FAILED`)으로 바꾸며,
 Next catch-all rewrite의 실패 로그에 검색어가 포함된 upstream URL이 출력되지 않도록 한다.
+쿠키는 `bookmarked` 를 채워야 하는 공개 질문 목록만 전달하고 말씀 검색에는 전달하지 않는다.
 
 
 ---

@@ -33,7 +33,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
 
 # 쿼리를 통째로 지우는 경로: 검색어(개인 관심사)와 push endpoint(기기 식별 capability URL — 소유 이전 upsert 와
 # 결합하면 남의 구독을 가져갈 수 있다).
-_QUERY_STRIPPED_PATHS = frozenset({"/hoondok/search", "/hoondok/me/push"})
+_QUERY_STRIPPED_PATHS = frozenset({"/hoondok/search", "/hoondok/questions", "/hoondok/me/push"})
 # 경로에 제공자 키가 들어가는 OAuth 콜백 — 쿼리의 code·state 가 접근 로그에 남지 않게 한다.
 _QUERY_STRIPPED_PATTERNS = (re.compile(r"^/hoondok/auth/oauth/[^/]+/callback$"),)
 
