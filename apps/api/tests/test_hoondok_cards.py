@@ -395,4 +395,4 @@ def test_admin_card_routes_require_csrf():
     from app.modules.admin.dependencies import verify_csrf
     from app.modules.hoondok.cards.cards_admin_router import cards_admin_router
 
-    assert any(d.dependency is verify_csrf for d in cards_admin_router.dependencies)
+    assert any(getattr(d, "dependency", None) is verify_csrf for d in cards_admin_router.dependencies)
