@@ -5,7 +5,7 @@
 """
 
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
 from fastapi.responses import FileResponse
@@ -67,14 +67,16 @@ async def _read(upload: UploadFile, limit: int) -> bytes:
 
 
 @router.get("/tracks", response_model=BgmTrackListResponse)
-async def list_bgm_tracks(response: Response, service: BgmService = Depends(get_bgm_service)) -> BgmTrackListResponse:
+async def list_bgm_tracks(
+    response: Response, service: Annotated[BgmService, Depends(get_bgm_service)]
+) -> BgmTrackListResponse:
     """API-HD-083 켜진 배경음 목록(순서대로). 없으면 빈 목록 — 화면은 배경음 자리를 숨긴다."""
     response.headers["Cache-Control"] = "public, max-age=300"
     return await service.list_public()
 
 
 @router.get("/tracks/{track_id}/{kind}", response_class=FileResponse)
-async def get_bgm_file(track_id: uuid.UUID, kind: FileKind, service: BgmService = Depends(get_bgm_service)):
+async def get_bgm_file(track_id: uuid.UUID, kind: FileKind, service: Annotated[BgmService, Depends(get_bgm_service)]):
     """API-HD-084 그림·음원 파일. 음원은 Range 요청(구간 재생)을 받는다. 꺼진 곡은 404."""
     return _file(*await service.file(track_id, kind), public=True)
 
@@ -84,8 +86,8 @@ async def get_bgm_file(track_id: uuid.UUID, kind: FileKind, service: BgmService 
 
 @admin_router.get("/tracks", response_model=BgmTrackAdminListResponse)
 async def admin_list_bgm_tracks(
-    service: BgmService = Depends(get_bgm_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[BgmService, Depends(get_bgm_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> BgmTrackAdminListResponse:
     """API-HD-085 전체 배경음(꺼진 곡 포함)."""
     return await service.list_admin()
@@ -98,9 +100,9 @@ async def admin_list_bgm_tracks(
     max_body_size=UPLOAD_BODY_LIMIT,
 )
 async def admin_create_bgm_track(
-    title: str = Form(..., max_length=40),
-    description: str = Form("", max_length=120),
-    is_active: bool = Form(True),
+    title: Annotated[str, Form(max_length=40)],
+    description: Annotated[str, Form(max_length=120)] = "",
+    is_active: Annotated[bool, Form()] = True,
     image: UploadFile = File(...),
     audio: UploadFile = File(...),
     service: BgmService = Depends(get_bgm_service),
@@ -125,9 +127,9 @@ async def admin_create_bgm_track(
 async def admin_update_bgm_track(
     track_id: uuid.UUID,
     data: BgmTrackUpdate,
-    service: BgmService = Depends(get_bgm_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[BgmService, Depends(get_bgm_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> BgmTrackAdmin:
     """API-HD-086 제목·설명·켜고 끄기·순서."""
     return await service.update(track_id, data, admin_service, current_admin["user_id"])
@@ -137,10 +139,10 @@ async def admin_update_bgm_track(
 async def admin_replace_bgm_file(
     track_id: uuid.UUID,
     kind: FileKind,
-    file: UploadFile = File(...),
-    service: BgmService = Depends(get_bgm_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    file: Annotated[UploadFile, File()],
+    service: Annotated[BgmService, Depends(get_bgm_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> BgmTrackAdmin:
     """API-HD-086 그림 또는 음원만 바꾸기."""
     blob = await _read(file, MAX_IMAGE_BYTES if kind == "image" else MAX_AUDIO_BYTES)
@@ -151,8 +153,8 @@ async def admin_replace_bgm_file(
 async def admin_get_bgm_file(
     track_id: uuid.UUID,
     kind: FileKind,
-    service: BgmService = Depends(get_bgm_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[BgmService, Depends(get_bgm_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """API-HD-086 꺼진 곡도 미리 듣고 본다."""
     return _file(*await service.file(track_id, kind, admin=True), public=False)
@@ -161,9 +163,9 @@ async def admin_get_bgm_file(
 @admin_router.delete("/tracks/{track_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def admin_delete_bgm_track(
     track_id: uuid.UUID,
-    service: BgmService = Depends(get_bgm_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[BgmService, Depends(get_bgm_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> Response:
     """API-HD-086 레코드와 파일을 함께 지운다 → 204."""
     await service.delete(track_id, admin_service, current_admin["user_id"])

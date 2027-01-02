@@ -1,6 +1,7 @@
 """데이터 소스 카테고리 관리자 API 라우터."""
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
@@ -22,7 +23,7 @@ router = APIRouter(
 
 @router.get("", response_model=list[DataSourceCategoryResponse])
 async def list_categories(
-    service: DataSourceCategoryService = Depends(get_datasource_service),
+    service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
 ):
     """전체 카테고리 목록 (비활성 포함)."""
     return await service.list_all()
@@ -36,7 +37,7 @@ async def list_categories(
 )
 async def create_category(
     data: DataSourceCategoryCreate,
-    service: DataSourceCategoryService = Depends(get_datasource_service),
+    service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
 ):
     """카테고리 생성."""
     return await service.create(data)
@@ -50,7 +51,7 @@ async def create_category(
 async def update_category(
     category_id: uuid.UUID,
     data: DataSourceCategoryUpdate,
-    service: DataSourceCategoryService = Depends(get_datasource_service),
+    service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
 ):
     """카테고리 수정 (key 변경 불가)."""
     return await service.update(category_id, data)
@@ -63,7 +64,7 @@ async def update_category(
 )
 async def delete_category(
     category_id: uuid.UUID,
-    service: DataSourceCategoryService = Depends(get_datasource_service),
+    service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
 ):
     """카테고리 비활성화 (soft delete)."""
     await service.delete(category_id)

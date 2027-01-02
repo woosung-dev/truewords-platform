@@ -6,6 +6,7 @@
 """
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import FileResponse
@@ -36,7 +37,7 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 @router.get("/library/{series}", response_model=SeriesDetailResponse)
 async def get_series(
     series: str,
-    service: LibraryService = Depends(get_library_service),
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> SeriesDetailResponse:
     """API-HD-023 시리즈의 허용 권 목록. 미등록·허용 0건은 404."""
     return await service.series_detail(series)
@@ -45,7 +46,7 @@ async def get_series(
 @router.get("/library/{series}/cover", response_class=FileResponse)
 async def get_series_cover(
     series: str,
-    service: LibraryService = Depends(get_library_service),
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ):
     """API-HD-091 저작물 표지 그림. 서고에 보이는 시리즈만 주고, 없으면 404(화면은 글자 표지).
 
@@ -66,7 +67,7 @@ async def get_series_cover(
 )
 async def get_sections(
     volume: str,
-    service: LibraryService = Depends(get_library_service),
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> SectionsResponse:
     """API-HD-024 장 목차. 권리 게이트는 API-HD-016 과 같고 0건이면 빈 배열 200."""
     return await service.sections(volume)
@@ -74,8 +75,8 @@ async def get_sections(
 
 @router.get("/me/reading-positions", response_model=ReadingPositionsResponse)
 async def get_reading_positions(
-    limit: int = Query(default=5, ge=1, le=50),
-    volume: str | None = Query(default=None, max_length=512),
+    limit: Annotated[int, Query(ge=1, le=50)] = 5,
+    volume: Annotated[str | None, Query(max_length=512)] = None,
     user: User = Depends(get_current_user),
     service: LibraryService = Depends(get_library_service),
 ) -> ReadingPositionsResponse:
@@ -91,8 +92,8 @@ async def get_reading_positions(
 async def put_reading_position(
     volume: str,
     data: ReadingPositionInput,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> ReadingPositionItem:
     """API-HD-025 이어 읽기 upsert. 404 원문 미허용, 403 CSRF, 401 미인증."""
     return await service.save_position(user.id, volume, data.chunk_index)
@@ -100,8 +101,8 @@ async def put_reading_position(
 
 @router.get("/me/highlights", response_model=HighlightsResponse)
 async def get_highlights(
-    volume: str | None = Query(default=None, max_length=512),
-    limit: int = Query(default=500, ge=1, le=500),
+    volume: Annotated[str | None, Query(max_length=512)] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 500,
     user: User = Depends(get_current_user),
     service: LibraryService = Depends(get_library_service),
 ) -> HighlightsResponse:
@@ -117,8 +118,8 @@ async def get_highlights(
 )
 async def post_highlight(
     data: HighlightInput,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> HighlightItem:
     """API-HD-053 구절 형광펜 만들기. 422 범위 오류, 404 원문 미허용, 403 CSRF, 401 미인증."""
     return await service.create_highlight(user.id, data)
@@ -132,8 +133,8 @@ async def post_highlight(
 async def patch_highlight(
     highlight_id: uuid.UUID,
     data: HighlightPatch,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> HighlightItem:
     """API-HD-053 색·메모 바꾸기. 남의 것·없는 것은 404. 403 CSRF, 401 미인증."""
     return await service.update_highlight(user.id, highlight_id, data)
@@ -146,8 +147,8 @@ async def patch_highlight(
 )
 async def delete_highlight(
     highlight_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> None:
     """API-HD-053 구절 형광펜 지우기(메모 포함). 본인 것만 지우고 없어도 204. 403 CSRF, 401 미인증."""
     await service.delete_highlight(user.id, highlight_id)
@@ -155,8 +156,8 @@ async def delete_highlight(
 
 @router.get("/me/bookmarks", response_model=BookmarksResponse)
 async def get_bookmarks(
-    volume: str | None = Query(default=None, max_length=512),
-    limit: int = Query(default=500, ge=1, le=500),
+    volume: Annotated[str | None, Query(max_length=512)] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 500,
     user: User = Depends(get_current_user),
     service: LibraryService = Depends(get_library_service),
 ) -> BookmarksResponse:
@@ -172,8 +173,8 @@ async def get_bookmarks(
 )
 async def post_bookmark(
     data: BookmarkInput,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> BookmarkItem:
     """API-HD-155 북마크하기. 같은 단락이면 있던 것을 돌려준다. 404 원문 미허용, 403 CSRF, 401 미인증."""
     return await service.add_bookmark(user.id, data)
@@ -186,8 +187,8 @@ async def post_bookmark(
 )
 async def delete_bookmark(
     bookmark_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    service: LibraryService = Depends(get_library_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[LibraryService, Depends(get_library_service)],
 ) -> None:
     """API-HD-155 북마크 지우기. 본인 것만 지우고 없어도 204. 403 CSRF, 401 미인증."""
     await service.delete_bookmark(user.id, bookmark_id)

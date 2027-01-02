@@ -1,6 +1,7 @@
 """채팅 API 라우터."""
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import StreamingResponse
@@ -37,8 +38,8 @@ _ANSWER_DEPS = [Depends(require_admin_gate), Depends(check_rate_limit)]
 @router.post("/chat", response_model=ChatResponse, dependencies=_ANSWER_DEPS)
 async def chat(
     request: ChatRequest,
-    service: ChatService = Depends(get_chat_service),
-    user_id: uuid.UUID | None = Depends(get_optional_user_id),
+    service: Annotated[ChatService, Depends(get_chat_service)],
+    user_id: Annotated[uuid.UUID | None, Depends(get_optional_user_id)],
 ) -> ChatResponse:
     """RAG 기반 채팅 응답. 에러는 글로벌 exception_handler가 처리.
 
@@ -50,8 +51,8 @@ async def chat(
 @router.post("/chat/stream", response_model=None, dependencies=_ANSWER_DEPS)
 async def chat_stream(
     request: ChatRequest,
-    service: ChatService = Depends(get_chat_service),
-    user_id: uuid.UUID | None = Depends(get_optional_user_id),
+    service: Annotated[ChatService, Depends(get_chat_service)],
+    user_id: Annotated[uuid.UUID | None, Depends(get_optional_user_id)],
 ) -> StreamingResponse:
     """SSE 스트리밍 채팅. 에러는 글로벌 exception_handler가 처리."""
     return StreamingResponse(
@@ -81,8 +82,8 @@ async def list_my_sessions(
 @router.get("/chat/sessions/{session_id}", response_model=SessionHistoryResponse)
 async def get_session_history(
     session_id: uuid.UUID,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    service: ChatService = Depends(get_chat_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    service: Annotated[ChatService, Depends(get_chat_service)],
 ) -> SessionHistoryResponse:
     """단일 세션 대화 이력. 로그인 필수 + 소유권 검증 (본인 세션만)."""
     result = await service.get_session_history(session_id, current_admin["user_id"])
@@ -101,7 +102,7 @@ async def submit_feedback(
     request: FeedbackRequest,
     http_request: Request,
     http_response: Response,
-    service: ChatService = Depends(get_chat_service),
+    service: Annotated[ChatService, Depends(get_chat_service)],
 ) -> FeedbackResponse:
     """답변 피드백 upsert — 익명 세션(tw_anon_session 쿠키)별 메시지당 1행.
 
@@ -128,7 +129,7 @@ async def delete_feedback(
     message_id: uuid.UUID,
     http_request: Request,
     http_response: Response,
-    service: ChatService = Depends(get_chat_service),
+    service: Annotated[ChatService, Depends(get_chat_service)],
 ) -> Response:
     """답변 피드백 취소 — 현재 세션의 해당 메시지 피드백 삭제. 없어도 멱등 204."""
     user_session_id = get_or_issue_session_id(http_request, http_response)

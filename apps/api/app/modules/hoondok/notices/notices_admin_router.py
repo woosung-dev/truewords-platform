@@ -4,6 +4,7 @@ main.py 관리자 블록에 `_ADMIN_GATE` 로 등록한다. 상태 변경은 라
 """
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
@@ -35,8 +36,8 @@ notices_admin_router = APIRouter(
 
 @notices_admin_router.get("/notice-categories", response_model=NoticeCategoryAdminListResponse)
 async def list_notice_categories(
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> NoticeCategoryAdminListResponse:
     """API-HD-080 분류 전체(순서 → 이름순)와 글 수."""
     return await service.list_categories()
@@ -47,9 +48,9 @@ async def list_notice_categories(
 )
 async def create_notice_category(
     data: NoticeCategoryCreate,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> NoticeCategoryAdminItem:
     """API-HD-080 분류 만들기 → 201. 맨 뒤 순서로 들어간다. 409 같은 이름."""
     return await service.create_category(data, admin_service, current_admin["user_id"])
@@ -59,9 +60,9 @@ async def create_notice_category(
 async def update_notice_category(
     category_id: uuid.UUID,
     data: NoticeCategoryUpdate,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> NoticeCategoryAdminItem:
     """API-HD-080 이름·순서 바꾸기. 404 없음, 409 같은 이름."""
     return await service.update_category(category_id, data, admin_service, current_admin["user_id"])
@@ -70,9 +71,9 @@ async def update_notice_category(
 @notices_admin_router.delete("/notice-categories/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_notice_category(
     category_id: uuid.UUID,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> Response:
     """API-HD-080 분류 지우기 → 204. 그 분류의 글은 지우지 않고 '분류 없음'으로 남긴다."""
     await service.delete_category(category_id, admin_service, current_admin["user_id"])
@@ -84,10 +85,10 @@ async def delete_notice_category(
 
 @notices_admin_router.get("/notices", response_model=NoticeAdminListResponse)
 async def list_admin_notices(
-    status_filter: NoticeStatus | None = Query(default=None, alias="status"),
-    category: uuid.UUID | None = Query(default=None),
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=200),
+    status_filter: Annotated[NoticeStatus | None, Query(alias="status")] = None,
+    category: Annotated[uuid.UUID | None, Query()] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
     service: NoticeAdminService = Depends(get_notice_admin_service),
     current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> NoticeAdminListResponse:
@@ -98,9 +99,9 @@ async def list_admin_notices(
 @notices_admin_router.post("/notices", response_model=NoticeAdminItem, status_code=status.HTTP_201_CREATED)
 async def create_notice(
     data: NoticeAdminCreate,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> NoticeAdminItem:
     """API-HD-081 공지 쓰기 → 201(기본 초안). 422 없는 분류·빈 제목."""
     return await service.create(data, admin_service, current_admin["user_id"])
@@ -109,8 +110,8 @@ async def create_notice(
 @notices_admin_router.get("/notices/{notice_id}", response_model=NoticeAdminItem)
 async def get_admin_notice(
     notice_id: uuid.UUID,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> NoticeAdminItem:
     """API-HD-082 공지 1건(초안 포함). 404 없음."""
     return await service.get(notice_id)
@@ -120,9 +121,9 @@ async def get_admin_notice(
 async def update_notice(
     notice_id: uuid.UUID,
     data: NoticeAdminUpdate,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> NoticeAdminItem:
     """API-HD-082 고치기·게시·내리기·고정. 처음 게시할 때만 published_at 을 정한다."""
     return await service.update(notice_id, data, admin_service, current_admin["user_id"])
@@ -131,9 +132,9 @@ async def update_notice(
 @notices_admin_router.delete("/notices/{notice_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_notice(
     notice_id: uuid.UUID,
-    service: NoticeAdminService = Depends(get_notice_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[NoticeAdminService, Depends(get_notice_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> Response:
     """API-HD-082 공지 지우기 → 204."""
     await service.delete(notice_id, admin_service, current_admin["user_id"])

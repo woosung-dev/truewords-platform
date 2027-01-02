@@ -1,6 +1,7 @@
 """관리자 API 라우터."""
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response
 
@@ -45,7 +46,7 @@ _COOKIE_OPTS = {
 async def login(
     data: AdminLoginRequest,
     response: Response,
-    service: AdminService = Depends(get_admin_service),
+    service: Annotated[AdminService, Depends(get_admin_service)],
 ) -> MessageResponse:
     """로그인 → HttpOnly Cookie로 JWT 발급."""
     login_result = await service.login(data)
@@ -56,7 +57,7 @@ async def login(
 @router.post("/auth/logout", response_model=MessageResponse, dependencies=[Depends(verify_csrf)])
 async def logout(
     response: Response,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> MessageResponse:
     """로그아웃 → Cookie 삭제."""
     response.delete_cookie(
@@ -71,7 +72,7 @@ async def logout(
 
 @router.get("/auth/me", response_model=AdminMeResponse)
 async def get_me(
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> AdminMeResponse:
     """현재 인증된 관리자 정보 반환 (세션 유효성 확인)."""
     return AdminMeResponse(
@@ -90,8 +91,8 @@ async def get_me(
 async def create_admin_user(
     data: CreateAdminRequest,
     request: Request,
-    service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> AdminUserResponse:
     user = await service.create_admin_with_audit(
         data,
@@ -113,8 +114,8 @@ async def create_admin_user(
     dependencies=[Depends(require_admin_gate)],
 )
 async def list_admin_users(
-    service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> list[AdminUserResponse]:
     """관리자 계정 목록 조회 (읽기 전용)."""
     users = await service.list_admins()
@@ -139,8 +140,8 @@ async def update_admin_user_status(
     user_id: uuid.UUID,
     data: UpdateAdminStatusRequest,
     request: Request,
-    service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> AdminUserResponse:
     """관리자 계정 활성/비활성 전환.
 
@@ -194,7 +195,7 @@ async def get_audit_logs(
     dependencies=[Depends(require_admin_gate)],
 )
 async def get_settings_config(
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> SettingsConfigResponse:
     """프론트엔드에 필요한 시스템 설정 조회.
 

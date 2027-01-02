@@ -1,4 +1,5 @@
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,7 +62,7 @@ admin_router = APIRouter(
 
 @router.post("", status_code=201, max_body_size=LARGE_JSON_BODY_LIMIT)
 async def submit_inquiry(
-    data: InquiryInput, request: Request, svc: InquiryService = Depends(service)
+    data: InquiryInput, request: Request, svc: Annotated[InquiryService, Depends(service)]
 ) -> InquiryReceipt:
     if data.image is not None:
         try:
@@ -73,12 +74,14 @@ async def submit_inquiry(
 
 
 @admin_router.get("")
-async def list_inquiries(offset: int = Query(0, ge=0), svc: InquiryService = Depends(service)) -> InquiryPage:
+async def list_inquiries(
+    offset: Annotated[int, Query(ge=0)] = 0, svc: InquiryService = Depends(service)
+) -> InquiryPage:
     return await svc.page(offset)
 
 
 @admin_router.get("/{key}")
-async def get_inquiry(key: uuid.UUID, svc: InquiryService = Depends(service)) -> InquiryDetail:
+async def get_inquiry(key: uuid.UUID, svc: Annotated[InquiryService, Depends(service)]) -> InquiryDetail:
     return await svc.detail(key)
 
 
@@ -86,9 +89,9 @@ async def get_inquiry(key: uuid.UUID, svc: InquiryService = Depends(service)) ->
 async def update_inquiry(
     key: uuid.UUID,
     data: InquiryUpdate,
-    svc: InquiryService = Depends(service),
-    actor: AdminPrincipal = Depends(admin),
-    audit: AdminService = Depends(get_admin_service),
+    svc: Annotated[InquiryService, Depends(service)],
+    actor: Annotated[AdminPrincipal, Depends(admin)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
 ) -> None:
     await svc.change(key, data, actor["user_id"], audit)
 
@@ -96,8 +99,8 @@ async def update_inquiry(
 @admin_router.delete("/{key}", status_code=204)
 async def delete_inquiry(
     key: uuid.UUID,
-    svc: InquiryService = Depends(service),
-    actor: AdminPrincipal = Depends(admin),
-    audit: AdminService = Depends(get_admin_service),
+    svc: Annotated[InquiryService, Depends(service)],
+    actor: Annotated[AdminPrincipal, Depends(admin)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
 ) -> None:
     await svc.change(key, None, actor["user_id"], audit)

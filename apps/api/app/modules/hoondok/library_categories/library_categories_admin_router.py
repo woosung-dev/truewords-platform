@@ -5,6 +5,7 @@ main.py 관리자 블록에 `_ADMIN_GATE` 로 등록한다. 목록은 viewer 이
 """
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 
@@ -36,8 +37,8 @@ library_categories_admin_router = APIRouter(
 
 @library_categories_admin_router.get("", response_model=LibraryCategoryAdminListResponse)
 async def list_library_categories(
-    service: LibraryCategoryAdminService = Depends(get_library_category_admin_service),
-    _: AdminPrincipal = Depends(require_admin_role(AdminRole.VIEWER)),
+    service: Annotated[LibraryCategoryAdminService, Depends(get_library_category_admin_service)],
+    _: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.VIEWER))],
 ) -> LibraryCategoryAdminListResponse:
     """API-HD-148 분류 전부(숨김 포함, 순서 → 이름순)와 넣을 수 있는 시리즈. 403 역할 없음."""
     return await service.list()
@@ -46,9 +47,9 @@ async def list_library_categories(
 @library_categories_admin_router.post("", response_model=LibraryCategoryAdminItem, status_code=status.HTTP_201_CREATED)
 async def create_library_category(
     data: LibraryCategoryCreate,
-    service: LibraryCategoryAdminService = Depends(get_library_category_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(require_admin_role(AdminRole.ADMIN)),
+    service: Annotated[LibraryCategoryAdminService, Depends(get_library_category_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> LibraryCategoryAdminItem:
     """API-HD-149 분류 만들기 → 201(맨 뒤 순서). 409 같은 이름, 422 알 수 없는 시리즈, 403 viewer."""
     return await service.create(data, admin_service, current_admin["user_id"])
@@ -58,9 +59,9 @@ async def create_library_category(
 async def update_library_category(
     category_id: uuid.UUID,
     data: LibraryCategoryUpdate,
-    service: LibraryCategoryAdminService = Depends(get_library_category_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(require_admin_role(AdminRole.ADMIN)),
+    service: Annotated[LibraryCategoryAdminService, Depends(get_library_category_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> LibraryCategoryAdminItem:
     """API-HD-150 이름·보이기·순서·시리즈 바꾸기(보낸 필드만). 404 없음, 409 같은 이름, 422 알 수 없는 시리즈, 403 viewer."""
     return await service.update(category_id, data, admin_service, current_admin["user_id"])
@@ -69,9 +70,9 @@ async def update_library_category(
 @library_categories_admin_router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_library_category(
     category_id: uuid.UUID,
-    service: LibraryCategoryAdminService = Depends(get_library_category_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(require_admin_role(AdminRole.ADMIN)),
+    service: Annotated[LibraryCategoryAdminService, Depends(get_library_category_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> Response:
     """API-HD-151 분류 지우기 → 204. 넣어 둔 시리즈는 분류 없음으로 돌아간다. 404 없음, 403 viewer."""
     await service.delete(category_id, admin_service, current_admin["user_id"])

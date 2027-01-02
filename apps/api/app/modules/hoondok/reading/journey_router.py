@@ -1,5 +1,7 @@
 """권리 기반 서고·검색·원문·정성 API."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.modules.hoondok.dependencies import get_journey_service
@@ -28,7 +30,7 @@ async def check_words_limit(request: Request) -> None:
 
 @router.get("/library", response_model=LibraryResponse)
 async def get_library(
-    service: JourneyService = Depends(get_journey_service),
+    service: Annotated[JourneyService, Depends(get_journey_service)],
 ) -> LibraryResponse:
     return await service.library()
 
@@ -39,8 +41,8 @@ async def get_library(
     dependencies=[Depends(check_rate_limit)],
 )
 async def search_words(
-    q: str = Query(min_length=1, max_length=200),
-    limit: int = Query(default=20, ge=1, le=50),
+    q: Annotated[str, Query(min_length=1, max_length=200)],
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
     service: JourneyService = Depends(get_journey_service),
 ) -> WordSearchResponse:
     return await service.search(q, limit)
@@ -53,11 +55,11 @@ async def search_words(
 )
 async def get_words(
     volume: str,
-    page: int = Query(default=1, ge=1),
-    chunk_id: str | None = Query(default=None, max_length=128),
-    section: int | None = Query(default=None, ge=1),
+    page: Annotated[int, Query(ge=1)] = 1,
+    chunk_id: Annotated[str | None, Query(max_length=128)] = None,
+    section: Annotated[int | None, Query(ge=1)] = None,
     # 청크 번호로 구간 찾기 — 이어 읽기처럼 chunk_index 만 아는 곳이 쓴다. 구간 경계는 서버만 안다.
-    at: int | None = Query(default=None, ge=0),
+    at: Annotated[int | None, Query(ge=0)] = None,
     service: JourneyService = Depends(get_journey_service),
 ) -> WordsResponse:
     return await service.words(volume, page, chunk_id, section, at)
@@ -65,7 +67,7 @@ async def get_words(
 
 @router.get("/me/jeongseong/today", response_model=JeongseongTodayResponse)
 async def get_jeongseong_today(
-    user: User = Depends(get_current_user),
-    service: JourneyService = Depends(get_journey_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[JourneyService, Depends(get_journey_service)],
 ) -> JeongseongTodayResponse:
     return await service.today(user.id)

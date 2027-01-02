@@ -5,6 +5,7 @@
 
 import uuid
 from datetime import date
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
@@ -33,8 +34,8 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"], dependencies=[Depends(no
 async def put_my_daily_note(
     note_date: date,
     data: DailyNoteInput,
-    user: User = Depends(get_current_user),
-    service: NoteService = Depends(get_note_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NoteService, Depends(get_note_service)],
 ) -> DailyNoteSaved:
     """API-HD-113 그날 오늘의 한 줄 저장(멱등). 빈 글이면 지운다. keep_existing 이면 이미 있는 한 줄을 그대로 둔다.
     422 서비스 오늘보다 뒤이거나 너무 오래된 날짜·글 200자 초과, 403 CSRF, 401 미인증."""
@@ -43,8 +44,8 @@ async def put_my_daily_note(
 
 @router.get("/me/notes/daily", response_model=NoteList)
 async def list_my_daily_notes(
-    before: date | None = Query(default=None),
-    limit: int = Query(default=LIST_LIMIT, ge=1, le=LIST_LIMIT_MAX),
+    before: Annotated[date | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=LIST_LIMIT_MAX)] = LIST_LIMIT,
     user: User = Depends(get_current_user),
     service: NoteService = Depends(get_note_service),
 ) -> NoteList:
@@ -60,8 +61,8 @@ async def list_my_daily_notes(
 )
 async def post_my_pray_note(
     data: PrayNoteInput,
-    user: User = Depends(get_current_user),
-    service: NoteService = Depends(get_note_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NoteService, Depends(get_note_service)],
 ) -> Note:
     """API-HD-115 마음 한 장 한 줄 남기기 — 쓸 때마다 한 건. 같은 id 로 다시 보내면 있는 한 줄을 돌려준다.
     422 날짜·빈 글·100자 초과, 409 남이 쓴 id, 403 CSRF, 401 미인증."""
@@ -70,8 +71,8 @@ async def post_my_pray_note(
 
 @router.get("/me/notes/pray", response_model=NoteList)
 async def list_my_pray_notes(
-    before: date | None = Query(default=None),
-    limit: int = Query(default=LIST_LIMIT, ge=1, le=LIST_LIMIT_MAX),
+    before: Annotated[date | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=LIST_LIMIT_MAX)] = LIST_LIMIT,
     user: User = Depends(get_current_user),
     service: NoteService = Depends(get_note_service),
 ) -> NoteList:
@@ -82,8 +83,8 @@ async def list_my_pray_notes(
 @router.put("/me/notes/meditate", response_model=MeditateNoteSaved, dependencies=[Depends(verify_csrf)])
 async def put_my_meditate_note(
     data: MeditateNoteInput,
-    user: User = Depends(get_current_user),
-    service: NoteService = Depends(get_note_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NoteService, Depends(get_note_service)],
 ) -> MeditateNoteSaved:
     """API-HD-146 AI 요약 묵상 질문의 답 저장 — (summary_id, question_index) 마다 한 건을 덮어쓴다(멱등). 빈 글이면 지운다.
     날짜는 서버가 정한다(저장한 서비스 하루). 422 글 500자 초과·질문 번호 범위 밖, 403 CSRF, 401 미인증."""
@@ -92,10 +93,10 @@ async def put_my_meditate_note(
 
 @router.get("/me/notes/meditate", response_model=MeditateNoteList)
 async def list_my_meditate_notes(
-    volume: str | None = Query(default=None, min_length=1, max_length=512),
-    summary_id: uuid.UUID | None = Query(default=None),
-    before: date | None = Query(default=None),
-    limit: int = Query(default=LIST_LIMIT, ge=1, le=LIST_LIMIT_MAX),
+    volume: Annotated[str | None, Query(min_length=1, max_length=512)] = None,
+    summary_id: Annotated[uuid.UUID | None, Query()] = None,
+    before: Annotated[date | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=LIST_LIMIT_MAX)] = LIST_LIMIT,
     user: User = Depends(get_current_user),
     service: NoteService = Depends(get_note_service),
 ) -> MeditateNoteList:
@@ -106,8 +107,8 @@ async def list_my_meditate_notes(
 @router.delete("/me/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 async def delete_my_note(
     note_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    service: NoteService = Depends(get_note_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NoteService, Depends(get_note_service)],
 ) -> None:
     """API-HD-117 한 줄 지우기. 404 남의·없는 한 줄, 403 CSRF, 401 미인증."""
     await service.remove(user.id, note_id)

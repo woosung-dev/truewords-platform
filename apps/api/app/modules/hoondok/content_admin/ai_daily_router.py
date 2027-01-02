@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -76,21 +76,21 @@ def image_response(path, mime: str) -> FileResponse:
 
 
 @router.get("/today", response_model=AiDailyToday | None)
-async def ai_daily_today(response: Response, svc: AiDailyService = Depends(service)):
+async def ai_daily_today(response: Response, svc: Annotated[AiDailyService, Depends(service)]):
     """오늘(KST) 편성된 AI 훈독 콘텐츠. 없으면 null — 홈이 매번 부르므로 쉬는 날을 오류(404)로 내지 않는다."""
     no_cache(response)
     return await svc.today()
 
 
 @router.get("/{content_id}/images/{image_id}", response_class=FileResponse)
-async def ai_daily_image(content_id: uuid.UUID, image_id: uuid.UUID, svc: AiDailyService = Depends(service)):
+async def ai_daily_image(content_id: uuid.UUID, image_id: uuid.UUID, svc: Annotated[AiDailyService, Depends(service)]):
     """오늘(KST)이나 그 전에 편성된 콘텐츠의 그림만 준다. 그 밖에는 404."""
     return image_response(*await svc.image_file(content_id, image_id))
 
 
 # 고정 경로(/toc·/preview·/prompt·/import·/schedule·/batch)를 /{content_id} 보다 먼저 선언한다.
 @admin_router.get("/toc", response_model=list[AiDailyTocItem])
-async def admin_ai_daily_toc(svc: AiDailyService = Depends(service)):
+async def admin_ai_daily_toc(svc: Annotated[AiDailyService, Depends(service)]):
     """천성경 편·장·절 목록과 절마다 말씀 수."""
     return svc.toc_items()
 
@@ -98,10 +98,10 @@ async def admin_ai_daily_toc(svc: AiDailyService = Depends(service)):
 @admin_router.get("/preview", response_model=AiDailyPreview)
 async def admin_ai_daily_preview(
     response: Response,
-    slug: str = Query(min_length=1, max_length=100),
-    paragraph_from: int = Query(alias="from", ge=1, le=999),
-    paragraph_to: int = Query(alias="to", ge=1, le=999),
-    svc: AiDailyService = Depends(service),
+    slug: Annotated[str, Query(min_length=1, max_length=100)],
+    paragraph_from: Annotated[int, Query(alias="from", ge=1, le=999)],
+    paragraph_to: Annotated[int, Query(alias="to", ge=1, le=999)],
+    svc: Annotated[AiDailyService, Depends(service)],
 ):
     no_cache(response)
     return await svc.preview(slug, paragraph_from, paragraph_to)
@@ -110,10 +110,10 @@ async def admin_ai_daily_preview(
 @admin_router.get("/prompt", response_model=AiDailyPrompt)
 async def admin_ai_daily_prompt(
     response: Response,
-    slug: str = Query(min_length=1, max_length=100),
-    paragraph_from: int = Query(alias="from", ge=1, le=999),
-    paragraph_to: int = Query(alias="to", ge=1, le=999),
-    svc: AiDailyService = Depends(service),
+    slug: Annotated[str, Query(min_length=1, max_length=100)],
+    paragraph_from: Annotated[int, Query(alias="from", ge=1, le=999)],
+    paragraph_to: Annotated[int, Query(alias="to", ge=1, le=999)],
+    svc: Annotated[AiDailyService, Depends(service)],
 ):
     """관리자 구독 AI(ChatGPT·Claude·Gemini 앱 등)에 붙여넣을 메타 프롬프트."""
     no_cache(response)
@@ -124,7 +124,7 @@ async def admin_ai_daily_prompt(
 async def admin_ai_daily_import_check(
     response: Response,
     data: AiDailyImportCheck,
-    svc: AiDailyService = Depends(service),
+    svc: Annotated[AiDailyService, Depends(service)],
 ):
     """외부 AI 결과(JSON)를 검증만 해 검토 폼에 채울 값을 돌려준다. 저장하지 않으며 형식이 틀리면 422."""
     no_cache(response)
@@ -134,9 +134,9 @@ async def admin_ai_daily_import_check(
 @admin_router.post("/import", response_model=AiDailyResponse, status_code=201)
 async def admin_ai_daily_import(
     data: AiDailyImport,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """검토를 마친 외부 AI 결과를 `ready` 행으로 저장한다. 편성은 따로 한다."""
     return await svc.import_external(
@@ -146,7 +146,7 @@ async def admin_ai_daily_import(
 
 @admin_router.post("/prompt/batch", response_model=AiDailyPromptBatch)
 async def admin_ai_daily_prompt_batch(
-    response: Response, data: AiDailyExternalBatch, svc: AiDailyService = Depends(service)
+    response: Response, data: AiDailyExternalBatch, svc: Annotated[AiDailyService, Depends(service)]
 ):
     """여러 범위(최대 5개)를 한 번에 맡기는 프롬프트. 답은 범위 순서대로 담은 JSON 배열이다."""
     no_cache(response)
@@ -155,7 +155,7 @@ async def admin_ai_daily_prompt_batch(
 
 @admin_router.post("/import/batch/check", response_model=AiDailyBatchCheck)
 async def admin_ai_daily_import_batch_check(
-    response: Response, data: AiDailyBatchImportCheck, svc: AiDailyService = Depends(service)
+    response: Response, data: AiDailyBatchImportCheck, svc: Annotated[AiDailyService, Depends(service)]
 ):
     """배열을 항목마다 따로 검사한다. 배열 자체를 못 읽으면 422. 저장하지 않는다."""
     no_cache(response)
@@ -165,9 +165,9 @@ async def admin_ai_daily_import_batch_check(
 @admin_router.post("/import/batch", response_model=list[AiDailyResponse], status_code=201)
 async def admin_ai_daily_import_batch(
     data: AiDailyBatchImport,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """검사를 통과한 항목만 보낸다. 원문을 하나라도 못 뽑으면 아무것도 저장하지 않는다(400, 몇 번째인지)."""
     return await svc.import_external_batch(data.items, audit, admin["user_id"])
@@ -176,9 +176,9 @@ async def admin_ai_daily_import_batch(
 @admin_router.post("/batch", response_model=list[AiDailyResponse], status_code=202)
 async def admin_ai_daily_batch(
     data: AiDailyBatchCreate,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """여러 범위(최대 7개)를 한 번에 만든다. 하나라도 틀리면 아무것도 만들지 않는다. 생성은 한 건씩 차례로."""
     return await svc.create_batch(data.items, audit, admin["user_id"])
@@ -187,9 +187,9 @@ async def admin_ai_daily_batch(
 @admin_router.get("/schedule", response_model=list[AiDailyScheduleDay])
 async def admin_ai_daily_schedule(
     response: Response,
-    start: date = Query(),
-    end: date = Query(),
-    svc: AiDailyService = Depends(service),
+    start: Annotated[date, Query()],
+    end: Annotated[date, Query()],
+    svc: Annotated[AiDailyService, Depends(service)],
 ):
     """편성된 날만 돌려준다(빈 날은 빠진다). 한 번에 62일까지(MAX_SCHEDULE_SPAN)."""
     no_cache(response)
@@ -199,9 +199,9 @@ async def admin_ai_daily_schedule(
 @admin_router.put("/schedule", response_model=list[AiDailyScheduleDay])
 async def admin_ai_daily_schedule_set(
     data: AiDailyScheduleSet,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """같은 콘텐츠를 여러 날에 편성한다. 다른 글이 있던 날은 바꾼다. 지난 날은 409, 오늘은 된다."""
     return await svc.set_schedule(data.days, data.content_id, audit, admin["user_id"])
@@ -210,9 +210,9 @@ async def admin_ai_daily_schedule_set(
 @admin_router.put("/schedule/topic", response_model=list[AiDailyScheduleDay])
 async def admin_ai_daily_schedule_topic(
     data: AiDailyScheduleTopicSet,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """API-HD-139 편성된 날들의 주제(책갈피 주제 태그 하나)를 정하거나 비운다. 지난 날·편성 안 된 날은 409."""
     return await svc.set_schedule_topic(data.days, data.topic, audit, admin["user_id"])
@@ -220,10 +220,10 @@ async def admin_ai_daily_schedule_topic(
 
 @admin_router.delete("/schedule", status_code=204)
 async def admin_ai_daily_schedule_clear(
-    days: list[date] = Query(min_length=1, max_length=MAX_SCHEDULE_DAYS),
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    days: Annotated[list[date], Query(min_length=1, max_length=MAX_SCHEDULE_DAYS)],
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """편성을 뺀다(?days=2026-12-10&days=2026-12-11). 지난 날은 409."""
     await svc.clear_schedule(days, audit, admin["user_id"])
@@ -233,7 +233,7 @@ async def admin_ai_daily_schedule_clear(
 @admin_router.get("/schedule/fill-suggestions", response_model=list[AiDailyScheduleDay])
 async def admin_ai_daily_fill_suggestions(
     response: Response,
-    days: int = Query(14, ge=1, le=MAX_SCHEDULE_SPAN),
+    days: Annotated[int, Query(ge=1, le=MAX_SCHEDULE_SPAN)] = 14,
     svc: AiDailyService = Depends(service),
 ):
     """오늘부터 days 일 중 빈 날을 채울 후보. 저장하지 않는다 — 관리자가 확인한 뒤 PUT 으로 편성한다."""
@@ -242,7 +242,7 @@ async def admin_ai_daily_fill_suggestions(
 
 
 @admin_router.get("", response_model=list[AiDailyListItem])
-async def admin_ai_daily_list(response: Response, svc: AiDailyService = Depends(service)):
+async def admin_ai_daily_list(response: Response, svc: Annotated[AiDailyService, Depends(service)]):
     no_cache(response)
     return await svc.items()
 
@@ -250,16 +250,18 @@ async def admin_ai_daily_list(response: Response, svc: AiDailyService = Depends(
 @admin_router.post("", response_model=AiDailyResponse, status_code=202)
 async def admin_ai_daily_create(
     data: AiDailyCreate,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """원문을 뽑아 `generating` 행을 만들고 바로 돌려준다. 생성은 백그라운드에서 이어진다."""
     return await svc.create(data.slug, data.paragraph_from, data.paragraph_to, audit, admin["user_id"])
 
 
 @admin_router.get("/{content_id}", response_model=AiDailyResponse)
-async def admin_ai_daily_detail(content_id: uuid.UUID, response: Response, svc: AiDailyService = Depends(service)):
+async def admin_ai_daily_detail(
+    content_id: uuid.UUID, response: Response, svc: Annotated[AiDailyService, Depends(service)]
+):
     no_cache(response)
     return await svc.detail(content_id)
 
@@ -268,9 +270,9 @@ async def admin_ai_daily_detail(content_id: uuid.UUID, response: Response, svc: 
 async def admin_ai_daily_update(
     content_id: uuid.UUID,
     data: AiDailyUpdate,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     return await svc.update(content_id, data.version, data.draft, audit, admin["user_id"])
 
@@ -278,9 +280,9 @@ async def admin_ai_daily_update(
 @admin_router.post("/{content_id}/regenerate", response_model=AiDailyResponse, status_code=202)
 async def admin_ai_daily_regenerate(
     content_id: uuid.UUID,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     return await svc.regenerate(content_id, audit, admin["user_id"])
 
@@ -288,9 +290,9 @@ async def admin_ai_daily_regenerate(
 @admin_router.delete("/{content_id}", status_code=204)
 async def admin_ai_daily_delete(
     content_id: uuid.UUID,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     await svc.delete(content_id, audit, admin["user_id"])
     return Response(status_code=204)
@@ -318,10 +320,10 @@ async def admin_ai_daily_image_prompt(
 )
 async def admin_ai_daily_image_upload(
     content_id: uuid.UUID,
-    file: UploadFile = File(...),
-    kind: Literal["scene", "concept"] = Form("scene"),
-    placement: Literal["s2", "s3"] | None = Form(None),
-    caption: str | None = Form(None, max_length=120),
+    file: Annotated[UploadFile, File()],
+    kind: Annotated[Literal["scene", "concept"], Form()] = "scene",
+    placement: Annotated[Literal["s2", "s3"] | None, Form()] = None,
+    caption: Annotated[str | None, Form(max_length=120)] = None,
     svc: AiDailyService = Depends(service),
     audit: AdminService = Depends(get_admin_service),
     admin: AdminPrincipal = Depends(get_current_admin),
@@ -332,7 +334,9 @@ async def admin_ai_daily_image_upload(
 
 
 @admin_router.get("/{content_id}/images/{image_id}", response_class=FileResponse)
-async def admin_ai_daily_image(content_id: uuid.UUID, image_id: uuid.UUID, svc: AiDailyService = Depends(service)):
+async def admin_ai_daily_image(
+    content_id: uuid.UUID, image_id: uuid.UUID, svc: Annotated[AiDailyService, Depends(service)]
+):
     return image_response(*await svc.image_file(content_id, image_id, admin=True))
 
 
@@ -341,9 +345,9 @@ async def admin_ai_daily_image_update(
     content_id: uuid.UUID,
     image_id: uuid.UUID,
     data: AiDailyImageUpdate,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """자리(발견·적용)·설명·같은 자리 안 순서를 바꾼다."""
     return await svc.update_image(content_id, image_id, data, audit, admin["user_id"])
@@ -353,9 +357,9 @@ async def admin_ai_daily_image_update(
 async def admin_ai_daily_image_delete(
     content_id: uuid.UUID,
     image_id: uuid.UUID,
-    svc: AiDailyService = Depends(service),
-    audit: AdminService = Depends(get_admin_service),
-    admin: AdminPrincipal = Depends(get_current_admin),
+    svc: Annotated[AiDailyService, Depends(service)],
+    audit: Annotated[AdminService, Depends(get_admin_service)],
+    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ):
     """그림 레코드와 파일을 함께 지운다."""
     return await svc.delete_image(content_id, image_id, audit, admin["user_id"])
