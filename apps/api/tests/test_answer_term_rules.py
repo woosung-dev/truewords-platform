@@ -4,9 +4,10 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
 from app.main import app
@@ -74,7 +75,7 @@ async def test_crud_and_audit(ctx: TestClient):
     assert ctx.delete(f"{URL}/{rule['id']}", headers=XHR).status_code == 204
     assert ctx.get(URL).json() == []
 
-    audit = (await ctx.session.execute(select(AdminAuditLog))).scalars().all()  # type: ignore[attr-defined]
+    audit = (await ctx.session.exec(select(AdminAuditLog))).all()  # type: ignore[attr-defined]
     assert [a.action for a in audit] == [
         "answer_term_rule.create",
         "answer_term_rule.update",

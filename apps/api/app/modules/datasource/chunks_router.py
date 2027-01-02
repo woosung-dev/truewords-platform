@@ -60,7 +60,9 @@ async def get_full_text_volumes(
 
     hoondok 이 datasource 를 import 하므로 순환을 피하려고 content_rights 테이블을 직접 읽는다.
     """
-    rows = await session.execute(text("SELECT volume FROM content_rights WHERE status = 'allowed' AND scope_full_text"))
+    rows = await (await session.connection()).execute(
+        text("SELECT volume FROM content_rights WHERE status = 'allowed' AND scope_full_text")
+    )
     return set(rows.scalars().all())
 
 

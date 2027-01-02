@@ -11,9 +11,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select as sa_select
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import KST, today_kst, week_start
 from app.main import app
@@ -263,9 +264,9 @@ async def test_put_inserts_once_and_records_receipt(ctx: Ctx):
     # 같은 주에 다른 카드를 넣어도 처음 카드가 남는다(멱등)
     again = ctx.put(2, "woven").json()["this_week"]
     assert (again["card"]["id"], again["basis"]) == (str(uuid.UUID(int=1)), "jeongseong")
-    rows = (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().all()
+    rows = (await ctx.session.exec(select(WeeklyBookmarkRow))).all()
     assert [(r.week_start, r.card_id) for r in rows] == [(THIS, uuid.UUID(int=1))]
-    receipts = (await ctx.session.execute(select(CardReceipt).where(CardReceipt.user_id == user.id))).scalars().all()
+    receipts = (await ctx.session.exec(select(CardReceipt).where(CardReceipt.user_id == user.id))).all()
     assert [(r.card_id, r.received_on) for r in receipts] == [(uuid.UUID(int=1), TODAY)]
 
     # 다음 주에는 새로 넣는다
@@ -283,9 +284,7 @@ async def test_open_is_separate_from_put_and_lasts_the_week(ctx: Ctx):
     assert ctx.put(1).json()["this_week"]["opened"] is False
     assert ctx.open().json()["this_week"]["opened"] is True
 
-    row = (
-        await ctx.session.execute(select(WeeklyBookmarkRow).where(WeeklyBookmarkRow.user_id == user.id))
-    ).scalar_one()
+    row = (await ctx.session.exec(select(WeeklyBookmarkRow).where(WeeklyBookmarkRow.user_id == user.id))).one()
     first = row.opened_at
     ctx.today = THIS + timedelta(days=6)  # 토요일
     assert ctx.get().json()["this_week"]["opened"] is True
@@ -307,7 +306,7 @@ async def test_put_card_already_received_in_earlier_week(ctx: Ctx):
     res = ctx.put(1)
     assert res.status_code == 200, res.text
     assert res.json()["this_week"]["card"]["id"] == str(uuid.UUID(int=1))
-    receipts = (await ctx.session.execute(select(CardReceipt).where(CardReceipt.user_id == user.id))).scalars().all()
+    receipts = (await ctx.session.exec(select(CardReceipt).where(CardReceipt.user_id == user.id))).all()
     assert [(r.card_id, r.received_on) for r in receipts] == [(uuid.UUID(int=1), LAST)]  # 처음 받은 날 그대로
 
 
@@ -338,9 +337,9 @@ async def test_put_concurrent_insert_returns_existing_row(ctx: Ctx):
     repo.weeks = weeks_then_race  # pyright: ignore[reportAttributeAccessIssue]
     body = await service.pick(user.id, WeeklyBookmarkPick(card_id=uuid.UUID(int=2), basis="general"))
     assert body.this_week.card is not None and body.this_week.card.id == uuid.UUID(int=1)
-    rows = (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().all()
+    rows = (await ctx.session.exec(select(WeeklyBookmarkRow))).all()
     assert [(r.week_start, r.card_id) for r in rows] == [(THIS, uuid.UUID(int=1))]
-    assert (await ctx.session.execute(select(CardReceipt))).scalars().all() == []
+    assert (await ctx.session.exec(select(CardReceipt))).all() == []
 
 
 @pytest.mark.asyncio
@@ -364,7 +363,7 @@ async def test_pin_last_week_is_idempotent(ctx: Ctx):
     pinned = ctx.pin()
     assert pinned.status_code == 200, pinned.text
     assert pinned.json()["last_week"]["pinned"] is True and pinned.json()["has_pinned_week"] is True
-    row = (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().one()
+    row = (await ctx.session.exec(select(WeeklyBookmarkRow))).one()
     first_pinned_at = row.pinned_at
     assert first_pinned_at is not None
     ctx.pin()
@@ -382,9 +381,7 @@ async def test_last_week_auto_pins_on_monday(ctx: Ctx):
     body = ctx.get().json()
     assert body["last_week"]["pinned"] is True and body["has_pinned_week"] is True
     assert body["last_week"]["pinned_on"] == "2026-12-14"  # 꽂힌 날 = 다음 주 월요일
-    assert (
-        await ctx.session.execute(select(WeeklyBookmarkRow))
-    ).scalars().one().pinned_at is None  # 저장하지 않고 계산
+    assert (await ctx.session.exec(select(WeeklyBookmarkRow))).one().pinned_at is None  # 저장하지 않고 계산
 
 
 @pytest.mark.asyncio
@@ -396,7 +393,7 @@ async def test_pin_after_auto_pin_keeps_monday(ctx: Ctx):
     pinned = ctx.pin()
     assert pinned.status_code == 200, pinned.text
     assert (pinned.json()["last_week"]["pinned"], pinned.json()["last_week"]["pinned_on"]) == (True, "2026-12-14")
-    assert (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().one().pinned_at is None
+    assert (await ctx.session.exec(select(WeeklyBookmarkRow))).one().pinned_at is None
 
 
 @pytest.mark.asyncio
@@ -510,7 +507,7 @@ async def test_purger_deletes_only_that_user(ctx: Ctx):
     await ctx.week(other, LAST, 1)
     await WeeklyBookmarkRepository(ctx.session).delete_for_user(user.id)
     await ctx.session.commit()
-    rows = (await ctx.session.execute(select(WeeklyBookmarkRow))).scalars().all()
+    rows = (await ctx.session.exec(select(WeeklyBookmarkRow))).all()
     assert [r.user_id for r in rows] == [other.id]
 
 

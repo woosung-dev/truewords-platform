@@ -4,7 +4,8 @@ from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy.exc import StatementError
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
 from app.modules.identity.models import User

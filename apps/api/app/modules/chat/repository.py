@@ -4,8 +4,8 @@ import uuid
 from collections.abc import Awaitable, Callable
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.chat.models import (
     AnswerCitation,
@@ -32,8 +32,8 @@ class ChatRepository:
         return research_session
 
     async def get_session(self, session_id: uuid.UUID) -> ResearchSession | None:
-        result = await self.session.execute(select(ResearchSession).where(ResearchSession.id == session_id))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(ResearchSession).where(ResearchSession.id == session_id))
+        return result.one_or_none()
 
     async def list_sessions_by_user(self, user_id: uuid.UUID, limit: int, offset: int) -> tuple[list[dict], int]:
         """로그인 사용자의 대화 세션 목록 + 총 개수.
@@ -42,7 +42,7 @@ class ChatRepository:
         각 항목 = 첫 사용자 질문(preview) + 메시지 수 + 봇 표시명 + 시각.
         analytics_repository 의 text() SQL 패턴을 따른다 (role 은 native enum 대문자).
         """
-        total_result = await self.session.execute(
+        total_result = await (await self.session.connection()).execute(
             text(
                 """
                 SELECT COUNT(*) FROM (
@@ -58,7 +58,7 @@ class ChatRepository:
         )
         total = total_result.scalar_one() or 0
 
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text(
                 """
                 SELECT
@@ -120,8 +120,8 @@ class ChatRepository:
         if pipeline_version is not None:
             stmt = stmt.where(SessionMessage.pipeline_version == pipeline_version)
         stmt = stmt.order_by(SessionMessage.created_at)
-        result = await self.session.execute(stmt)
-        return list(result.scalars().all())
+        result = await self.session.exec(stmt)
+        return list(result.all())
 
     async def get_recent_messages(
         self,
@@ -140,8 +140,8 @@ class ChatRepository:
             .order_by(SessionMessage.created_at.desc())
             .limit(limit)
         )
-        result = await self.session.execute(stmt)
-        return list(reversed(result.scalars().all()))
+        result = await self.session.exec(stmt)
+        return list(reversed(result.all()))
 
     # --- 검색 이벤트 ---
 
@@ -161,13 +161,13 @@ class ChatRepository:
 
     async def get_feedback(self, message_id: uuid.UUID, user_session_id: str) -> AnswerFeedback | None:
         """(message_id, user_session_id) 현재 피드백 조회. 없으면 None."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(AnswerFeedback).where(
                 AnswerFeedback.message_id == message_id,
                 AnswerFeedback.user_session_id == user_session_id,
             )
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def create_feedback(self, feedback: AnswerFeedback) -> AnswerFeedback:
         self.session.add(feedback)

@@ -46,8 +46,8 @@ async def seed() -> None:
     media_dir.mkdir(parents=True, exist_ok=True)
     async with async_session_factory() as session:
         right = (
-            await session.execute(select(ContentRight).where(ContentRight.volume == VOLUME))
-        ).scalar_one_or_none() or ContentRight(volume=VOLUME)
+            await session.exec(select(ContentRight).where(ContentRight.volume == VOLUME))
+        ).one_or_none() or ContentRight(volume=VOLUME)
         right.work_title = WORK_TITLE
         right.status = "allowed"
         right.scope_full_text = True
@@ -64,8 +64,8 @@ async def seed() -> None:
             if unit is not None:
                 unit.published_revision_id = None
                 await session.flush()
-                await session.execute(delete(SummaryRevision).where(SummaryRevision.unit_id == unit_id))
-                await session.execute(delete(SummaryAsset).where(SummaryAsset.unit_id == unit_id))
+                await session.exec(delete(SummaryRevision).where(SummaryRevision.unit_id == unit_id))
+                await session.exec(delete(SummaryAsset).where(SummaryAsset.unit_id == unit_id))
                 await session.flush()
             assets = []
             images = []

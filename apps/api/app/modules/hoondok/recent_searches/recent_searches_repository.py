@@ -2,8 +2,8 @@
 
 import uuid
 
-from sqlalchemy import delete, select
-from sqlmodel import col
+from sqlalchemy import delete
+from sqlmodel import col, select
 
 from app.modules.hoondok.recent_search_models import RecentSearchRow
 
@@ -18,7 +18,7 @@ class RecentSearchRepository:
             .where(col(RecentSearchRow.user_id) == user_id)
             .order_by(col(RecentSearchRow.searched_at).desc(), col(RecentSearchRow.id))
         )
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def get_by_query(self, user_id: uuid.UUID, query: str) -> RecentSearchRow | None:
         q = (
@@ -26,7 +26,7 @@ class RecentSearchRepository:
             .where(col(RecentSearchRow.user_id) == user_id, col(RecentSearchRow.query) == query)
             .with_for_update()
         )
-        return (await self.session.execute(q)).scalars().first()
+        return (await self.session.exec(q)).first()
 
     def add(self, row: RecentSearchRow) -> None:
         """커밋하지 않는다 — 서비스가 한 번에 commit() 한다."""
@@ -41,13 +41,13 @@ class RecentSearchRepository:
             .order_by(col(RecentSearchRow.searched_at).desc(), col(RecentSearchRow.id))
             .offset(keep)
         )
-        stale = list((await self.session.execute(q)).scalars().all())
+        stale = list((await self.session.exec(q)).all())
         if stale:
-            await self.session.execute(delete(RecentSearchRow).where(col(RecentSearchRow.id).in_(stale)))
+            await self.session.exec(delete(RecentSearchRow).where(col(RecentSearchRow.id).in_(stale)))
 
     async def delete_one(self, user_id: uuid.UUID, search_id: uuid.UUID) -> bool:
         """본인 것만 지운다. 지웠으면 True. 커밋하지 않는다."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             delete(RecentSearchRow).where(col(RecentSearchRow.id) == search_id, col(RecentSearchRow.user_id) == user_id)
         )
         return bool(getattr(result, "rowcount", 0))
@@ -60,4 +60,4 @@ class RecentSearchRepository:
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
         """모두 지우기(API-HD-125)와 계정 삭제(API-HD-011)에 쓴다 — 커밋하지 않는다."""
-        await self.session.execute(delete(RecentSearchRow).where(col(RecentSearchRow.user_id) == user_id))
+        await self.session.exec(delete(RecentSearchRow).where(col(RecentSearchRow.user_id) == user_id))

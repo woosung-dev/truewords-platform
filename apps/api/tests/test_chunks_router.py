@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.chatbot.dependencies import get_chatbot_service
 from app.modules.datasource.chunks_router import chunks_router, get_full_text_volumes
@@ -137,7 +138,7 @@ async def test_get_chunk_403_when_volume_has_no_full_text_right() -> None:
 @pytest.mark.asyncio
 async def test_full_text_volumes_reads_only_allowed_full_text_rights() -> None:
     """권리 표 질의 — allowed + scope_full_text 인 권만 원문 공개 대상이다."""
-    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+    from sqlalchemy.ext.asyncio import create_async_engine
     from sqlalchemy.pool import StaticPool
     from sqlmodel import SQLModel
 

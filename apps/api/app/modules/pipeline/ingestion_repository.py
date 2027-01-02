@@ -21,8 +21,8 @@ class IngestionJobRepository:
 
     async def get_by_volume_key(self, volume_key: str) -> IngestionJob | None:
         stmt = select(IngestionJob).where(IngestionJob.volume_key == volume_key)
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
+        result = await self.session.exec(stmt)
+        return result.one_or_none()
 
     async def upsert_pending(self, volume_key: str, filename: str, source: str) -> IngestionJob:
         """신규 생성 또는 기존 row 상태 초기화 (재업로드 지원)."""
@@ -165,8 +165,8 @@ class IngestionJobRepository:
 
     async def list_all(self) -> list[IngestionJob]:
         stmt = select(IngestionJob).order_by(IngestionJob.created_at.desc())
-        result = await self.session.execute(stmt)
-        return list(result.scalars().all())
+        result = await self.session.exec(stmt)
+        return list(result.all())
 
     async def list_display_names(self) -> list[tuple[str, str, str]]:
         """display_name 이 있는 행의 (source, volume_key, display_name). 최신순."""
@@ -179,8 +179,8 @@ class IngestionJobRepository:
             .where(col(IngestionJob.display_name).is_not(None))
             .order_by(col(IngestionJob.created_at).desc())
         )
-        result = await self.session.execute(stmt)
-        return [(row[0], row[1], row[2]) for row in result.all()]
+        result = await self.session.exec(stmt)
+        return [(source, key, name) for source, key, name in result.all() if name is not None]
 
     async def get_max_completed_at(self) -> float:
         """현재 corpus 의 max(completed_at) Unix timestamp.
@@ -193,8 +193,8 @@ class IngestionJobRepository:
           - 0건이면 0.0 (cache filter 가 모든 cache 를 valid 로 처리)
         """
         stmt = select(func.max(IngestionJob.completed_at)).where(IngestionJob.status == IngestionStatus.COMPLETED)
-        result = await self.session.execute(stmt)
-        latest = result.scalar_one_or_none()
+        result = await self.session.exec(stmt)
+        latest = result.one_or_none()
         return latest.timestamp() if latest is not None else 0.0
 
     async def commit(self) -> None:

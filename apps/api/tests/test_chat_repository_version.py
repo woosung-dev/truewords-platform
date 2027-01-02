@@ -16,16 +16,14 @@ from app.modules.chat.repository import ChatRepository
 def _make_repo_with_capture():
     captured: dict = {}
 
-    async def capture_execute(stmt):
+    async def capture_exec(stmt):
         captured["stmt"] = stmt
         result = MagicMock()
-        scalars = MagicMock()
-        scalars.all.return_value = []
-        result.scalars.return_value = scalars
+        result.all.return_value = []
         return result
 
     session = MagicMock()
-    session.execute = AsyncMock(side_effect=capture_execute)
+    session.exec = AsyncMock(side_effect=capture_exec)
     repo = ChatRepository(session)
     return repo, captured
 

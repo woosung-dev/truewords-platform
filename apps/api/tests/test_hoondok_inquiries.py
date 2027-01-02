@@ -10,6 +10,7 @@ from PIL import Image
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.database import get_async_session
 from app.core.config import settings
@@ -34,7 +35,7 @@ async def session_factory():
             SQLModel.metadata.create_all,
             tables=[SQLModel.metadata.tables[name] for name in ["hoondok_inquiries", AdminAuditLog.__tablename__]],
         )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async def session():
         async with factory() as db:
@@ -89,7 +90,7 @@ async def test_inquiry_privacy_and_processing(session_factory):
     assert client.delete(url, headers=XHR).status_code == 204
     assert client.get(url).status_code == 404
     async with session_factory() as db:
-        events = (await db.execute(select(AdminAuditLog))).scalars().all()
+        events = (await db.exec(select(AdminAuditLog))).all()
         assert len(events) == 2 and all("홈 버튼 위치" not in str(e.changes) for e in events)
 
 
@@ -130,7 +131,7 @@ async def test_photos_stop_at_the_storage_budget_but_text_still_works(session_fa
     assert refused.status_code == 503 and "사진" in refused.json()["detail"]
     assert client.post(PATH, json={**body, "image": None}, headers=XHR).status_code == 201
     async with session_factory() as db:
-        assert len((await db.execute(select(Inquiry))).scalars().all()) == 2
+        assert len((await db.exec(select(Inquiry))).all()) == 2
 
 
 async def test_one_address_cannot_use_up_the_photo_budget_of_everyone(session_factory):

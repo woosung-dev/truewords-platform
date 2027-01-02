@@ -17,8 +17,8 @@ async def create_admin(email: str, password: str):
     async with async_session_factory() as session:
         from sqlmodel import select
 
-        result = await session.execute(select(AdminUser).where(AdminUser.email == email))
-        if result.scalar_one_or_none():
+        result = await session.exec(select(AdminUser).where(AdminUser.email == email))
+        if result.one_or_none():
             print(f"이미 존재하는 계정: {email}")
             return
         user = AdminUser(

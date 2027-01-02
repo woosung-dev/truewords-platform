@@ -3,9 +3,8 @@
 from datetime import date
 
 from sqlalchemy import func
-from sqlalchemy import select as sa_select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.models import (
@@ -29,26 +28,26 @@ class HoondokStatsRepository:
         self.missions = MissionLogRepository(session)
 
     async def _count(self, stmt) -> int:
-        return int((await self.session.execute(stmt)).scalar_one() or 0)
+        return int((await self.session.exec(stmt)).one() or 0)
 
     # --- 송출 ---------------------------------------------------------------------
 
     async def ai_daily_between(self, start: date, end: date) -> dict[date, AiDailyContent]:
         """편성표에서 [start, end] 날짜마다 편성된 글."""
         q = (
-            sa_select(col(AiDailySchedule.day), AiDailyContent)
+            select(col(AiDailySchedule.day), AiDailyContent)
             .join(AiDailyContent, col(AiDailyContent.id) == AiDailySchedule.content_id)
             .where(col(AiDailySchedule.day) >= start, col(AiDailySchedule.day) <= end)
         )
-        return {day: row for day, row in (await self.session.execute(q)).all()}
+        return {day: row for day, row in (await self.session.exec(q)).all()}
 
     async def right_for(self, volume: str) -> ContentRight | None:
         q = select(ContentRight).where(ContentRight.volume == volume)
-        return (await self.session.execute(q)).scalar_one_or_none()
+        return (await self.session.exec(q)).one_or_none()
 
     async def active_cards(self) -> list[WordCard]:
         q = select(WordCard).where(WordCard.status == "active")
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def push_sent_on(self, day: date) -> int:
         return await self._count(select(func.count()).where(PushSubscription.last_sent_on == day))
@@ -113,4 +112,4 @@ class HoondokStatsRepository:
             )
             .group_by(col(JeongseongPeriod.duration_days))
         )
-        return {int(d): int(n) for d, n in (await self.session.execute(q)).all()}
+        return {int(d): int(n) for d, n in (await self.session.exec(q)).all()}

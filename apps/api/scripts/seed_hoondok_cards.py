@@ -165,7 +165,7 @@ async def insert_cards(pairs: list[tuple[Phrase, Chunk]]) -> tuple[int, int]:
     await init_db()
     created = skipped = 0
     async with async_session_factory() as session:
-        existing = {(c.chunk_id, c.text) for c in (await session.execute(select(WordCard))).scalars()}
+        existing = {(c.chunk_id, c.text) for c in (await session.exec(select(WordCard)))}
         for phrase, chunk in pairs:
             if (chunk.point_id, phrase.text) in existing:
                 skipped += 1

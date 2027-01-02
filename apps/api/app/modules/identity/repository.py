@@ -3,8 +3,8 @@
 import uuid
 
 from sqlalchemy import delete, func
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.identity.models import User, UserIdentity
 
@@ -32,19 +32,19 @@ class UserRepository:
         await self.session.commit()
 
     async def get_by_email(self, email: str) -> User | None:
-        result = await self.session.execute(select(User).where(User.email == normalize_email(email)))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(User).where(User.email == normalize_email(email)))
+        return result.one_or_none()
 
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
-        result = await self.session.execute(select(User).where(User.id == user_id))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(User).where(User.id == user_id))
+        return result.one_or_none()
 
     async def get_for_update(self, user_id: uuid.UUID) -> User | None:
         """계정 삭제와 사용자 연결 오류 저장이 공유하는 행 잠금."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(User).where(User.id == user_id).with_for_update().execution_options(populate_existing=True)
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def update_display_name(self, user_id: uuid.UUID, display_name: str) -> User | None:
         """표시 이름만 바꾸고 커밋한다. 잠근 뒤 삭제된 계정이면 변경 없이 None — session_version 은 건드리지 않는다."""
@@ -81,47 +81,47 @@ class UserIdentityRepository:
         self.session = session
 
     async def get_by_subject(self, issuer: str, subject_scope: str, subject: str) -> UserIdentity | None:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(UserIdentity).where(
                 UserIdentity.issuer == issuer,
                 UserIdentity.subject_scope == subject_scope,
                 UserIdentity.subject == subject,
             )
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def get_for_user(self, user_id: uuid.UUID, identity_id: uuid.UUID) -> UserIdentity | None:
         """남의 identity 는 없는 것과 같다(소유 검사를 쿼리에 넣는다)."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(UserIdentity).where(UserIdentity.id == identity_id, UserIdentity.user_id == user_id)
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def get_by_user_issuer(self, user_id: uuid.UUID, issuer: str, subject_scope: str) -> UserIdentity | None:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(UserIdentity).where(
                 UserIdentity.user_id == user_id,
                 UserIdentity.issuer == issuer,
                 UserIdentity.subject_scope == subject_scope,
             )
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def list_for_user(self, user_id: uuid.UUID) -> list[UserIdentity]:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(UserIdentity).where(UserIdentity.user_id == user_id).order_by(UserIdentity.created_at)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def count_for_user(self, user_id: uuid.UUID) -> int:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(func.count()).select_from(UserIdentity).where(UserIdentity.user_id == user_id)
         )
-        return int(result.scalar_one())
+        return int(result.one())
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
         """커밋하지 않는다 — 계정 삭제 트랜잭션(UserRepository.save 의 커밋)에 묶인다."""
-        await self.session.execute(delete(UserIdentity).where(UserIdentity.user_id == user_id))
+        await self.session.exec(delete(UserIdentity).where(UserIdentity.user_id == user_id))
 
     async def delete_and_commit(self, identity: UserIdentity) -> None:
         try:

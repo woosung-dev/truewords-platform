@@ -4,9 +4,10 @@ import sys
 from pathlib import Path
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
@@ -90,8 +91,8 @@ def _use_test_session(monkeypatch, session):
 
 
 async def _rights(session) -> dict[str, ContentRight]:
-    result = await session.execute(select(ContentRight))
-    return {row.volume: row for row in result.scalars().all()}
+    result = await session.exec(select(ContentRight))
+    return {row.volume: row for row in result.all()}
 
 
 # --- 분류 ------------------------------------------------------------------

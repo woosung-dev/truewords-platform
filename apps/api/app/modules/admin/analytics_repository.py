@@ -23,7 +23,7 @@ class AnalyticsRepository:
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         week_start = today_start - timedelta(days=today_start.weekday())
 
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     COUNT(*) FILTER (WHERE created_at >= :today) AS today_count,
@@ -37,7 +37,7 @@ class AnalyticsRepository:
 
     async def get_feedback_counts(self) -> dict:
         """피드백 긍정/부정 수 조회."""
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text(f"""
                 SELECT
                     COUNT(*) FILTER (WHERE feedback_type IN {POSITIVE_FEEDBACK_SQL}) AS helpful,
@@ -53,7 +53,7 @@ class AnalyticsRepository:
         # [가정] 일별 집계는 UTC 날짜 기준(기존 동작 유지). timestamptz 라 세션 TimeZone 에
         # 흔들리지 않게 AT TIME ZONE 'UTC' 를 명시한다. KST 전환은 제품 결정 대기.
         cutoff = utcnow() - timedelta(days=days)
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text("""
                 SELECT DATE(created_at AT TIME ZONE 'UTC') AS date, COUNT(*) AS count
                 FROM search_events
@@ -71,7 +71,7 @@ class AnalyticsRepository:
         # persona_overridden NULL = 측정값 없음/legacy → false 와 분리 (codex P2).
         # 날짜는 get_daily_trend 와 같은 UTC 날짜 기준.
         cutoff = utcnow() - timedelta(days=days)
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     DATE(created_at AT TIME ZONE 'UTC') AS date,
@@ -99,7 +99,7 @@ class AnalyticsRepository:
     async def get_search_stats(self, days: int = 30) -> dict:
         """검색 통계 집계."""
         cutoff = utcnow() - timedelta(days=days)
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     COUNT(*) AS total,
@@ -130,7 +130,7 @@ class AnalyticsRepository:
     async def get_top_queries(self, days: int = 30, limit: int = 10) -> list[dict]:
         """인기 질문 Top N."""
         cutoff = utcnow() - timedelta(days=days)
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text("""
                 SELECT query_text, COUNT(*) AS count
                 FROM search_events
@@ -150,7 +150,7 @@ class AnalyticsRepository:
         if days > 0:
             where = "WHERE created_at >= :cutoff"
             params["cutoff"] = utcnow() - timedelta(days=days)
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text(f"""
                 SELECT feedback_type, COUNT(*) AS count
                 FROM answer_feedback
@@ -183,7 +183,7 @@ class AnalyticsRepository:
 
         # 1) 전체 발생 수 (limit 초과 감지용)
         # 주: search_events.message_id 는 assistant 메시지를 가리킨다.
-        count_result = await self.session.execute(
+        count_result = await (await self.session.connection()).execute(
             text("""
                 SELECT COUNT(*) AS total
                 FROM search_events
@@ -204,7 +204,7 @@ class AnalyticsRepository:
             }
 
         # 2) 발생 목록 + 답변(assistant) + 봇명 조회
-        occ_result = await self.session.execute(
+        occ_result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     se.id AS search_event_id,
@@ -247,7 +247,7 @@ class AnalyticsRepository:
         assistant_ids = [row.assistant_message_id for row in occ_rows]
 
         # 3) 각 assistant 메시지의 직전 user 메시지 (질문 시점/텍스트 추적용)
-        user_msg_result = await self.session.execute(
+        user_msg_result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     assistant_sm.id AS assistant_message_id,
@@ -335,7 +335,7 @@ class AnalyticsRepository:
         if days > 0:
             date_filter = "AND af.created_at >= :cutoff"
             params["cutoff"] = utcnow() - timedelta(days=days)
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text(f"""
                 SELECT
                     af.id,
@@ -385,7 +385,7 @@ class AnalyticsRepository:
 
     async def _citations_by_message(self, message_ids: list[UUID]) -> dict[UUID, list[dict]]:
         """메시지별 출처 (rank 순). 출처가 없는 메시지는 키가 없다."""
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     message_id,
@@ -417,7 +417,7 @@ class AnalyticsRepository:
 
     async def _latest_feedback_by_message(self, message_ids: list[UUID]) -> dict[UUID, dict]:
         """메시지별 최신 피드백 1건. 피드백이 없는 메시지는 키가 없다."""
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text("""
                 SELECT DISTINCT ON (message_id)
                     message_id,
@@ -446,7 +446,7 @@ class AnalyticsRepository:
         세션 미존재 시 None.
         """
         # 1) 세션 메타 + 봇 표시명
-        session_result = await self.session.execute(
+        session_result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     rs.id,
@@ -467,7 +467,7 @@ class AnalyticsRepository:
             return None
 
         # 2) 메시지 시간순
-        msg_result = await self.session.execute(
+        msg_result = await (await self.session.connection()).execute(
             text("""
                 SELECT
                     id, role, content, created_at,
@@ -546,7 +546,7 @@ class AnalyticsRepository:
         offset = (page - 1) * size
 
         # 1) 총 고유 질문 수
-        total_result = await self.session.execute(
+        total_result = await (await self.session.connection()).execute(
             text("""
                 SELECT COUNT(DISTINCT query_text) AS total
                 FROM search_events
@@ -567,7 +567,7 @@ class AnalyticsRepository:
             }
 
         # 2) 페이지 항목 + 부정 피드백 집계
-        items_result = await self.session.execute(
+        items_result = await (await self.session.connection()).execute(
             text(f"""
                 WITH agg AS (
                     SELECT

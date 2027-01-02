@@ -5,9 +5,10 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import AsyncAdaptedQueuePool
 from sqlmodel import SQLModel
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.ask import public_questions_service
 from app.modules.hoondok.ask.public_questions_feed import BLOCK, FeedCandidate, build_feed, hot_score

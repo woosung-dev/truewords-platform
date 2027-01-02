@@ -6,9 +6,10 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
 from app.modules.hoondok.dependencies import get_recent_search_service
@@ -48,7 +49,7 @@ class Ctx:
 
     async def rows(self) -> list[RecentSearchRow]:
         self.session.expire_all()
-        return list((await self.session.execute(select(RecentSearchRow))).scalars().all())
+        return list((await self.session.exec(select(RecentSearchRow))).all())
 
 
 @pytest.fixture

@@ -15,8 +15,8 @@ from sqlalchemy import delete, func, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
 from app.core.config import settings
@@ -66,12 +66,12 @@ class PublicQuestionRepository:
 
     async def get_session_owner(self, session_id: uuid.UUID) -> uuid.UUID | None:
         """채팅 세션의 소유자(user_id). 익명 세션·없는 세션은 None."""
-        result = await self.session.execute(select(ResearchSession.user_id).where(ResearchSession.id == session_id))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(ResearchSession.user_id).where(ResearchSession.id == session_id))
+        return result.one_or_none()
 
     async def get_question_before(self, answer: SessionMessage) -> SessionMessage | None:
         """같은 세션에서 답 직전(같은 시각 포함)의 마지막 사용자 질문."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(SessionMessage)
             .where(
                 SessionMessage.session_id == answer.session_id,
@@ -81,11 +81,11 @@ class PublicQuestionRepository:
             .order_by(SessionMessage.created_at.desc())
             .limit(1)
         )
-        return result.scalars().first()
+        return result.first()
 
     async def has_answer_before(self, answer: SessionMessage) -> bool:
         """같은 세션에 이 답보다 먼저 온 답이 있는가 — 있으면 이어 물은 답이다."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(SessionMessage.id)
             .where(
                 SessionMessage.session_id == answer.session_id,
@@ -97,10 +97,10 @@ class PublicQuestionRepository:
         return result.first() is not None
 
     async def list_citations(self, message_id: uuid.UUID) -> list[AnswerCitation]:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(AnswerCitation).where(AnswerCitation.message_id == message_id).order_by(AnswerCitation.rank_position)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     # --- 공개 질문 ---------------------------------------------------------------
 
@@ -108,16 +108,16 @@ class PublicQuestionRepository:
         return await self.session.get(PublicQuestion, question_id)
 
     async def get_by_message(self, message_id: uuid.UUID) -> PublicQuestion | None:
-        result = await self.session.execute(select(PublicQuestion).where(PublicQuestion.message_id == message_id))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(PublicQuestion).where(PublicQuestion.message_id == message_id))
+        return result.one_or_none()
 
     async def list_for_user(self, user_id: uuid.UUID) -> list[PublicQuestion]:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestion)
             .where(PublicQuestion.user_id == user_id)
             .order_by(PublicQuestion.created_at.desc(), PublicQuestion.id)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def list_published_keys(self, q: str | None) -> list[tuple[str, int | None, datetime]]:
         """published 의 (id, pin_order, 공개 시각) — 순서는 서비스가 정한다. 본문은 읽지 않는다."""
@@ -128,12 +128,12 @@ class PublicQuestionRepository:
         ).where(PublicQuestion.status == "published")
         if q:
             query = query.where(PublicQuestion.question.ilike(f"%{_escape_like(q)}%", escape="\\"))
-        result = await self.session.execute(query)
+        result = await self.session.exec(query)
         return [(row[0], row[1], row[2]) for row in result.all()]
 
     async def list_feed_candidates(self) -> list[tuple[str, datetime, int, int]]:
         """편성 후보 — 고정되지 않은 published 의 (id, 공개 시각, 누적 인기도, 요즘 관심)."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(
                 PublicQuestion.id,
                 func.coalesce(PublicQuestion.reviewed_at, PublicQuestion.created_at),
@@ -149,7 +149,7 @@ class PublicQuestionRepository:
 
     async def list_interest_targets(self) -> list[tuple[str, str, list[float] | None, date | None]]:
         """요즘 관심을 셀 published 의 (id, 질문, 저장된 임베딩, 마지막으로 센 날)."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(
                 PublicQuestion.id,
                 PublicQuestion.question,
@@ -162,7 +162,7 @@ class PublicQuestionRepository:
     async def save_interest(self, values: dict[str, tuple[list[float], int]], day: date) -> None:
         """질문별 (임베딩, 관심 수) 와 센 날을 저장한다. 커밋한다."""
         for question_id, (embedding, interest) in values.items():
-            await self.session.execute(
+            await self.session.exec(
                 update(PublicQuestion)
                 .where(PublicQuestion.id == question_id)  # type: ignore[arg-type]
                 .values(embedding=embedding, interest=interest, interest_on=day)
@@ -171,10 +171,10 @@ class PublicQuestionRepository:
         await self.session.commit()
 
     async def get_last_interest_on(self) -> date | None:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(func.max(PublicQuestion.interest_on)).where(PublicQuestion.status == "published")
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     # --- 설정 -------------------------------------------------------------------------
 
@@ -195,7 +195,7 @@ class PublicQuestionRepository:
 
     async def daily_views_since(self, since: date) -> list[tuple[str, date, int]]:
         """(질문, KST 날짜, 그날 조회자 수) — since 이후."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestionView.question_id, PublicQuestionView.day, func.count())
             .where(PublicQuestionView.day >= since)
             .group_by(PublicQuestionView.question_id, PublicQuestionView.day)
@@ -204,7 +204,7 @@ class PublicQuestionRepository:
 
     async def asks_since(self, since: datetime) -> list[tuple[str, datetime]]:
         """(질문, 물은 시각) — since 이후."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestionAsk.question_id, PublicQuestionAsk.created_at).where(
                 PublicQuestionAsk.created_at >= since
             )
@@ -214,23 +214,23 @@ class PublicQuestionRepository:
     async def get_many(self, ids: list[str]) -> dict[str, PublicQuestion]:
         if not ids:
             return {}
-        result = await self.session.execute(select(PublicQuestion).where(PublicQuestion.id.in_(ids)))  # type: ignore[attr-defined]
-        return {row.id: row for row in result.scalars().all()}
+        result = await self.session.exec(select(PublicQuestion).where(PublicQuestion.id.in_(ids)))  # type: ignore[attr-defined]
+        return {row.id: row for row in result.all()}
 
     # --- 오늘의 편성 ---------------------------------------------------------------
 
     async def get_feed(self, day: date) -> PublicQuestionFeed | None:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestionFeed).where(PublicQuestionFeed.day == day).execution_options(populate_existing=True)
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def insert_feed(self, day: date, items: list[dict[str, str]]) -> PublicQuestionFeed:
         """그날 편성을 넣는다. 동시 요청이 먼저 넣었으면 그것을 그대로 쓴다. 오래된 편성은 지운다. 커밋한다."""
-        await self.session.execute(
+        await self.session.exec(
             self._insert()(PublicQuestionFeed).values(day=day, items=items, built_at=utcnow()).on_conflict_do_nothing()
         )
-        await self.session.execute(
+        await self.session.exec(
             delete(PublicQuestionFeed)
             .where(PublicQuestionFeed.day < day - timedelta(days=FEED_RETENTION_DAYS))
             .execution_options(synchronize_session=False)
@@ -242,7 +242,7 @@ class PublicQuestionRepository:
 
     async def delete_feed(self, day: date) -> None:
         """그날 편성을 지워 다음 요청이 다시 만들게 한다. 커밋하지 않는다."""
-        await self.session.execute(
+        await self.session.exec(
             delete(PublicQuestionFeed).where(PublicQuestionFeed.day == day).execution_options(synchronize_session=False)
         )
 
@@ -259,15 +259,15 @@ class PublicQuestionRepository:
             clause = PublicQuestion.question.ilike(f"%{_escape_like(q)}%", escape="\\")
             query = query.where(clause)
             count = count.where(clause)
-        total = int((await self.session.execute(count)).scalar_one())
+        total = int((await self.session.exec(count)).one())
         if sort == "newest":
             order = (PublicQuestion.created_at.desc(), PublicQuestion.id)
         elif sort == "popular":
             order = (popularity_score().desc(), PublicQuestion.created_at.desc(), PublicQuestion.id)
         else:
             order = (PublicQuestion.created_at, PublicQuestion.id)
-        result = await self.session.execute(query.order_by(*order).offset(offset).limit(limit))
-        return list(result.scalars().all()), total
+        result = await self.session.exec(query.order_by(*order).offset(offset).limit(limit))
+        return list(result.all()), total
 
     async def list_pins(self, *, lock: bool = False) -> list[PublicQuestion]:
         """고정된 질문 — pin_order 순. lock 이면 행을 잠가(SELECT ... FOR UPDATE, sqlite 에서는 무시) 동시 고정 변경을 직렬화한다."""
@@ -278,18 +278,18 @@ class PublicQuestionRepository:
         )
         if lock:
             query = query.with_for_update()
-        result = await self.session.execute(query)
-        return list(result.scalars().all())
+        result = await self.session.exec(query)
+        return list(result.all())
 
     async def get_for_update(self, question_id: str) -> PublicQuestion | None:
         """대상 행을 잠그고 읽는다(고정 변경 경로). 캐시된 객체도 DB 값으로 갱신한다."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestion)
             .where(PublicQuestion.id == question_id)
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        return result.scalar_one_or_none()
+        return result.one_or_none()
 
     async def renumber_pins(self) -> None:
         """남은 고정을 0..n-1 로 이어 붙인다. 커밋하지 않는다."""
@@ -324,7 +324,7 @@ class PublicQuestionRepository:
         동시 요청이 같은 행을 넣으면 한쪽만 rowcount 1 이라 한 번만 센다(unique PK + ON CONFLICT DO NOTHING).
         """
         try:
-            result = await self.session.execute(
+            result = await self.session.exec(
                 self._insert()(PublicQuestionView)
                 .values(question_id=question_id, viewer_key=key, day=today)
                 .on_conflict_do_nothing()
@@ -332,13 +332,13 @@ class PublicQuestionRepository:
             if result.rowcount != 1:  # type: ignore[attr-defined]
                 await self.session.rollback()
                 return False
-            await self.session.execute(
+            await self.session.exec(
                 update(PublicQuestion)
                 .where(PublicQuestion.id == question_id)
                 .values(view_count=PublicQuestion.view_count + 1)
                 .execution_options(synchronize_session=False)
             )
-            await self.session.execute(
+            await self.session.exec(
                 delete(PublicQuestionView)
                 .where(PublicQuestionView.day < today - timedelta(days=VIEW_RETENTION_DAYS))
                 .execution_options(synchronize_session=False)
@@ -352,12 +352,12 @@ class PublicQuestionRepository:
     async def record_ask(self, question_id: str, user_id: uuid.UUID) -> bool:
         """계정당 질문 1회만 ask_count 를 올린다. 이미 셌거나 공개 질문이 아니면 False. 커밋한다."""
         try:
-            published = await self.session.execute(
+            published = await self.session.exec(
                 select(PublicQuestion.id).where(PublicQuestion.id == question_id, PublicQuestion.status == "published")
             )
             if published.first() is None:
                 return False
-            result = await self.session.execute(
+            result = await self.session.exec(
                 self._insert()(PublicQuestionAsk)
                 .values(question_id=question_id, user_id=user_id, created_at=utcnow())
                 .on_conflict_do_nothing()
@@ -365,7 +365,7 @@ class PublicQuestionRepository:
             if result.rowcount != 1:  # type: ignore[attr-defined]
                 await self.session.rollback()
                 return False
-            await self.session.execute(
+            await self.session.exec(
                 update(PublicQuestion)
                 .where(PublicQuestion.id == question_id)
                 .values(ask_count=PublicQuestion.ask_count + 1)
@@ -382,7 +382,7 @@ class PublicQuestionRepository:
     async def add_bookmark(self, question_id: str, user_id: uuid.UUID) -> None:
         """멱등 — 이미 있으면 그대로 둔다. 커밋한다."""
         try:
-            await self.session.execute(
+            await self.session.exec(
                 self._insert()(PublicQuestionBookmark)
                 .values(question_id=question_id, user_id=user_id, created_at=utcnow())
                 .on_conflict_do_nothing()
@@ -393,7 +393,7 @@ class PublicQuestionRepository:
 
     async def remove_bookmark(self, question_id: str, user_id: uuid.UUID) -> None:
         """멱등 — 없어도 오류가 아니다. 커밋한다."""
-        await self.session.execute(
+        await self.session.exec(
             delete(PublicQuestionBookmark)
             .where(PublicQuestionBookmark.question_id == question_id, PublicQuestionBookmark.user_id == user_id)
             .execution_options(synchronize_session=False)
@@ -404,28 +404,28 @@ class PublicQuestionRepository:
         """주어진 질문 중 내가 담은 것 — 한 번의 쿼리."""
         if not question_ids:
             return set()
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestionBookmark.question_id).where(
                 PublicQuestionBookmark.user_id == user_id, PublicQuestionBookmark.question_id.in_(question_ids)
             )
         )
-        return set(result.scalars().all())
+        return set(result.all())
 
     async def list_bookmarked(self, user_id: uuid.UUID, limit: int) -> list[PublicQuestion]:
         """내가 담은 공개(published) 질문 — 최근에 담은 순."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestion)
             .join(PublicQuestionBookmark, PublicQuestionBookmark.question_id == PublicQuestion.id)
             .where(PublicQuestionBookmark.user_id == user_id, PublicQuestion.status == "published")
             .order_by(PublicQuestionBookmark.created_at.desc(), PublicQuestion.id.desc())
             .limit(limit)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def _delete_children(self, question_ids) -> None:
         """조회·질문 중복 방지 행을 먼저 지운다(DB cascade 에 기대지 않는다). 커밋하지 않는다."""
         for model in (PublicQuestionView, PublicQuestionAsk, PublicQuestionBookmark):
-            await self.session.execute(
+            await self.session.exec(
                 delete(model).where(model.question_id.in_(question_ids)).execution_options(synchronize_session=False)
             )
 
@@ -446,28 +446,28 @@ class PublicQuestionRepository:
         """
         mine = select(PublicQuestion.id).where(PublicQuestion.user_id == user_id)
         had_pins = (
-            await self.session.execute(
+            await self.session.exec(
                 select(PublicQuestion.id).where(
                     PublicQuestion.user_id == user_id, col(PublicQuestion.pin_order).is_not(None)
                 )
             )
         ).first() is not None
         await self._delete_children(mine)
-        await self.session.execute(
+        await self.session.exec(
             delete(PublicQuestionAsk)
             .where(col(PublicQuestionAsk.user_id) == user_id)
             .execution_options(synchronize_session=False)
         )
-        await self.session.execute(
+        await self.session.exec(
             delete(PublicQuestionBookmark)
             .where(PublicQuestionBookmark.user_id == user_id)
             .execution_options(synchronize_session=False)
         )
-        await self.session.execute(
+        await self.session.exec(
             delete(PublicQuestionView)
             .where(PublicQuestionView.viewer_key == viewer_key("u", user_id))
             .execution_options(synchronize_session=False)
         )
-        await self.session.execute(delete(PublicQuestion).where(PublicQuestion.user_id == user_id))
+        await self.session.exec(delete(PublicQuestion).where(PublicQuestion.user_id == user_id))
         if had_pins:
             await self.renumber_pins()

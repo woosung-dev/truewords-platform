@@ -3,8 +3,8 @@
 import uuid
 
 from sqlalchemy import delete, func
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.library_category_models import (
     LibraryCategory,
@@ -21,21 +21,21 @@ class LibraryCategoryRepository:
         query = select(LibraryCategory)
         if visible_only:
             query = query.where(col(LibraryCategory.is_visible).is_(True))
-        result = await self.session.execute(query.order_by(col(LibraryCategory.sort_order), col(LibraryCategory.name)))
-        return list(result.scalars().all())
+        result = await self.session.exec(query.order_by(col(LibraryCategory.sort_order), col(LibraryCategory.name)))
+        return list(result.all())
 
     async def list_series(self) -> list[LibraryCategorySeries]:
         """모든 배정 — 분류 안 순서 → 키순."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(LibraryCategorySeries).order_by(
                 col(LibraryCategorySeries.sort_order),
                 col(LibraryCategorySeries.series_key),
             )
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def series_of(self, category_id: uuid.UUID) -> list[str]:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(col(LibraryCategorySeries.series_key))
             .where(col(LibraryCategorySeries.category_id) == category_id)
             .order_by(
@@ -43,18 +43,18 @@ class LibraryCategoryRepository:
                 col(LibraryCategorySeries.series_key),
             )
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def get(self, category_id: uuid.UUID) -> LibraryCategory | None:
         return await self.session.get(LibraryCategory, category_id)
 
     async def get_by_name(self, name: str) -> LibraryCategory | None:
-        result = await self.session.execute(select(LibraryCategory).where(LibraryCategory.name == name))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(LibraryCategory).where(LibraryCategory.name == name))
+        return result.one_or_none()
 
     async def max_sort_order(self) -> int:
-        result = await self.session.execute(select(func.max(LibraryCategory.sort_order)))
-        value = result.scalar_one_or_none()
+        result = await self.session.exec(select(func.max(LibraryCategory.sort_order)))
+        value = result.one_or_none()
         return int(value) if value is not None else -1
 
     async def save(self, category: LibraryCategory, series_keys: list[str] | None = None) -> None:
@@ -67,7 +67,7 @@ class LibraryCategoryRepository:
         try:
             await self.session.flush()
             if series_keys is not None:
-                await self.session.execute(
+                await self.session.exec(
                     delete(LibraryCategorySeries).where(
                         (col(LibraryCategorySeries.category_id) == category.id)
                         | col(LibraryCategorySeries.series_key).in_(series_keys)
@@ -86,7 +86,7 @@ class LibraryCategoryRepository:
 
         PostgreSQL 은 FK `ON DELETE CASCADE` 가 지우지만 SQLite 테스트는 FK 를 끄고 돌아서 직접 지운다.
         """
-        await self.session.execute(
+        await self.session.exec(
             delete(LibraryCategorySeries).where(col(LibraryCategorySeries.category_id) == category.id)
         )
         await self.session.delete(category)

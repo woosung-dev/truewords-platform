@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import delete, func, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import (
     ClientErrorEvent,
@@ -41,7 +42,7 @@ OTHER_BODY = (
 async def pg():
     assert DATABASE_URL and DATABASE_URL.startswith("postgresql+asyncpg://")
     engine = create_async_engine(DATABASE_URL)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     user_id, period_id = uuid.uuid4(), uuid.uuid4()
     volume = f"concurrency-{uuid.uuid4()}"
     async with factory() as session:
@@ -76,17 +77,17 @@ async def pg():
         yield factory, user_id, period_id, volume
     finally:
         async with factory() as session:
-            await session.execute(delete(JeongseongReading).where(JeongseongReading.period_id == period_id))
-            await session.execute(delete(JeongseongPeriod).where(JeongseongPeriod.id == period_id))
-            await session.execute(delete(ClientErrorEvent).where(ClientErrorEvent.user_id == user_id))
-            await session.execute(delete(User).where(User.id == user_id))
-            await session.execute(delete(ContentRight).where(ContentRight.volume == volume))
+            await session.exec(delete(JeongseongReading).where(JeongseongReading.period_id == period_id))
+            await session.exec(delete(JeongseongPeriod).where(JeongseongPeriod.id == period_id))
+            await session.exec(delete(ClientErrorEvent).where(ClientErrorEvent.user_id == user_id))
+            await session.exec(delete(User).where(User.id == user_id))
+            await session.exec(delete(ContentRight).where(ContentRight.volume == volume))
             await session.commit()
         await engine.dispose()
 
 
 async def count(session, model, condition):
-    return (await session.execute(select(func.count()).select_from(model).where(condition))).scalar_one()
+    return (await session.exec(select(func.count()).select_from(model).where(condition))).one()
 
 
 async def assert_database_lock_wait(factory, waiter_pid, task):
@@ -95,7 +96,9 @@ async def assert_database_lock_wait(factory, waiter_pid, task):
         async with asyncio.timeout(5):
             while True:
                 blockers = (
-                    await inspector.execute(text("SELECT pg_blocking_pids(:pid)"), {"pid": waiter_pid})
+                    await (await inspector.connection()).execute(
+                        text("SELECT pg_blocking_pids(:pid)"), {"pid": waiter_pid}
+                    )
                 ).scalar_one()
                 if blockers:
                     return
@@ -110,7 +113,7 @@ async def test_error_authenticated_before_delete_cannot_recreate_user_record(pg)
         # 인증은 삭제 전에 끝났으나 오류 저장은 사용자 잠금 뒤에 대기한다.
         authenticated_user = await UserRepository(reporter).get_by_id(user_id)
         user = await UserRepository(deleter).get_for_update(user_id)
-        reporter_pid = (await reporter.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+        reporter_pid = (await (await reporter.connection()).execute(text("SELECT pg_backend_pid()"))).scalar_one()
         error_task = asyncio.create_task(
             JourneyRepository(reporter).save_error(
                 ClientErrorEvent(
@@ -138,17 +141,17 @@ async def test_delete_locks_parent_before_child_delete(pg):
     child_deleted, allow_delete = asyncio.Event(), asyncio.Event()
     async with factory() as deleter, factory() as writer:
         # writer 연결을 deleter보다 먼저 확보해 둔다
-        await writer.execute(text("SELECT pg_backend_pid()"))
-        original_execute = deleter.execute
+        await (await writer.connection()).execute(text("SELECT pg_backend_pid()"))
+        original_exec = deleter.exec
 
-        async def paused_execute(statement, *args, **kwargs):
-            result = await original_execute(statement, *args, **kwargs)
+        async def paused_exec(statement, *args, **kwargs):
+            result = await original_exec(statement, *args, **kwargs)
             if getattr(statement, "is_delete", False) and statement.table.name == "jeongseong_readings":
                 child_deleted.set()
                 await allow_delete.wait()
             return result
 
-        deleter.execute = paused_execute
+        deleter.exec = paused_exec
         user = await UserRepository(deleter).get_by_id(user_id)
         deletion = asyncio.create_task(
             IdentityService(UserRepository(deleter)).delete_account(user, [JeongseongRepository(deleter)])

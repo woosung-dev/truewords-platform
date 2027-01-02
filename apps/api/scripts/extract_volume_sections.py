@@ -88,10 +88,8 @@ async def select_targets(client: RawQdrantClient, volume: str | None, series: st
         counts = await list_volume_counts(client, settings.collection_name)
         return sorted((name, series) for name in counts if classify_volume_series(name) == series)
     async with async_session_factory() as session:
-        result = await session.execute(
-            select(ContentRight).where(ContentRight.book_series.in_(list(BOOK_SERIES_TITLES)))
-        )
-        rows = result.scalars().all()
+        result = await session.exec(select(ContentRight).where(ContentRight.book_series.in_(list(BOOK_SERIES_TITLES))))
+        rows = result.all()
     return sorted((row.volume, str(row.book_series)) for row in rows)
 
 

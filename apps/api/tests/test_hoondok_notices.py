@@ -5,9 +5,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
 from app.main import app
@@ -239,7 +240,7 @@ async def test_admin_changes_are_audited(ctx: TestClient):
     ctx.patch(f"/admin/hoondok/notices/{notice['id']}", json={"body": "바뀐 본문"}, headers=XHR)
     ctx.delete(f"/admin/hoondok/notice-categories/{cat['id']}", headers=XHR)
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    logs = (await session.execute(select(AdminAuditLog).order_by(col(AdminAuditLog.created_at)))).scalars().all()
+    logs = (await session.exec(select(AdminAuditLog).order_by(col(AdminAuditLog.created_at)))).all()
     assert [log.action for log in logs] == [
         "notice_category.create",
         "notice.create",

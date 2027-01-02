@@ -8,9 +8,10 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
 from app.core.common.middleware import HoondokAccessLogFilter
@@ -318,7 +319,7 @@ async def test_error_saves_only_safe_fields(setup):
     await ClientErrorService(svc.repo).record(
         ClientErrorInput(kind="api_5xx", path="/hoondok/words/private?q=SECRET"), None
     )
-    row = (await session.execute(select(ClientErrorEvent))).scalar_one()
+    row = (await session.exec(select(ClientErrorEvent))).one()
     assert row.path == "/words/:id" and row.message == "API 서비스 오류" and row.user_id is None
 
 
@@ -331,7 +332,7 @@ async def test_error_save_removes_rows_past_retention(setup):
         )
     await session.commit()
     await ClientErrorService(svc.repo).record(ClientErrorInput(kind="api_5xx", path="/"), None)
-    left = (await session.execute(select(ClientErrorEvent.message))).scalars().all()
+    left = (await session.exec(select(ClientErrorEvent.message))).all()
     assert sorted(left) == ["89", "API 서비스 오류"]
 
 

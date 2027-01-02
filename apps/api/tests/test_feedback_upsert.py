@@ -16,9 +16,10 @@ from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.chat.models import AnswerFeedback, FeedbackType
 from app.modules.chat.repository import ChatRepository
@@ -64,8 +65,8 @@ def _req(message_id: uuid.UUID, feedback_type: str) -> FeedbackRequest:
 
 
 async def _count(repo: ChatRepository, message_id: uuid.UUID) -> list[AnswerFeedback]:
-    result = await repo.session.execute(select(AnswerFeedback).where(AnswerFeedback.message_id == message_id))
-    return list(result.scalars().all())
+    result = await repo.session.exec(select(AnswerFeedback).where(AnswerFeedback.message_id == message_id))
+    return list(result.all())
 
 
 class TestUpsertSequence:

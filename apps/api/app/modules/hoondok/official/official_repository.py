@@ -4,8 +4,8 @@ import uuid
 from datetime import date
 
 from sqlalchemy import func, update
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import JeongseongPeriod, OfficialJeongseong
 from app.modules.identity.models import User
@@ -17,21 +17,21 @@ class OfficialJeongseongRepository:
 
     async def list_all(self) -> list[OfficialJeongseong]:
         """전부, 시작일 최근 순. 협회 정성은 많지 않아 페이지를 두지 않는다."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(OfficialJeongseong).order_by(
                 col(OfficialJeongseong.started_on).desc(), col(OfficialJeongseong.created_at).desc()
             )
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def list_starting_since(self, day: date) -> list[OfficialJeongseong]:
         """시작일이 day 이후인 것(기간은 최대 365일이라 day = 오늘 - 365 면 진행 중인 것도 들어온다), 시작일 순."""
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(OfficialJeongseong)
             .where(OfficialJeongseong.started_on >= day)
             .order_by(col(OfficialJeongseong.started_on))
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def get(self, official_id: uuid.UUID) -> OfficialJeongseong | None:
         return await self.session.get(OfficialJeongseong, official_id, populate_existing=True)
@@ -40,7 +40,7 @@ class OfficialJeongseongRepository:
         """함께한 사람 수(그만둔 참여 제외, 탈퇴 계정 제외). 사람당 공식 정성 참여는 그만둔 뒤 다시 할 수 있어 distinct 로 센다."""
         if not official_ids:
             return {}
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(JeongseongPeriod.official_id, func.count(func.distinct(JeongseongPeriod.user_id)))
             .join(User, col(User.id) == col(JeongseongPeriod.user_id))
             .where(
@@ -54,7 +54,7 @@ class OfficialJeongseongRepository:
 
     async def sync_participants(self, official: OfficialJeongseong) -> None:
         """참여 행에 공식 이름·시작일·기간을 맞춘다(시작 전 수정, 이름 수정). 커밋은 save 가 한다."""
-        await self.session.execute(
+        await self.session.exec(
             update(JeongseongPeriod)
             .where(col(JeongseongPeriod.official_id) == official.id)
             .values(topic=official.name, started_on=official.started_on, duration_days=official.duration_days)

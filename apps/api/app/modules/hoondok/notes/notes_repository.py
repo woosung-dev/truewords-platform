@@ -3,8 +3,8 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import delete, select
-from sqlmodel import col
+from sqlalchemy import delete
+from sqlmodel import col, select
 
 from app.modules.hoondok.note_models import HoondokNote
 
@@ -22,7 +22,7 @@ class NoteRepository:
             col(HoondokNote.kind) == "daily",
             col(HoondokNote.note_date) == note_date,
         )
-        return (await self.session.execute(q)).scalars().first()
+        return (await self.session.exec(q)).first()
 
     async def meditate_of(self, user_id: uuid.UUID, summary_id: uuid.UUID, question_index: int) -> HoondokNote | None:
         q = select(HoondokNote).where(
@@ -31,7 +31,7 @@ class NoteRepository:
             col(HoondokNote.summary_id) == summary_id,
             col(HoondokNote.question_index) == question_index,
         )
-        return (await self.session.execute(q)).scalars().first()
+        return (await self.session.exec(q)).first()
 
     @staticmethod
     def _scope(q, volume: str | None, summary_id: uuid.UUID | None):
@@ -57,7 +57,7 @@ class NoteRepository:
         if before is not None:
             q = q.where(col(HoondokNote.note_date) < before)
         q = q.distinct().order_by(col(HoondokNote.note_date).desc()).limit(limit)
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def on_days(
         self,
@@ -77,7 +77,7 @@ class NoteRepository:
             col(HoondokNote.created_at).desc(),
             col(HoondokNote.id),
         )
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     def add(self, row: HoondokNote) -> None:
         self.session.add(row)
@@ -93,4 +93,4 @@ class NoteRepository:
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
         """계정 삭제(API-HD-011)의 일부 — 커밋하지 않는다. 같은 세션의 사용자 저장과 함께 커밋한다."""
-        await self.session.execute(delete(HoondokNote).where(col(HoondokNote.user_id) == user_id))
+        await self.session.exec(delete(HoondokNote).where(col(HoondokNote.user_id) == user_id))

@@ -6,9 +6,10 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
 from app.main import app
@@ -138,7 +139,7 @@ async def test_order_update_and_audit(ctx: TestClient):
     titles = [i["title"] for i in ctx.get("/hoondok/bgm/tracks").json()["items"]]
     assert titles == ["말씀을 따라 한 걸음", "평안이 머무는 자리"]
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    actions = [a.action for a in (await session.execute(select(AdminAuditLog))).scalars().all()]
+    actions = [a.action for a in (await session.exec(select(AdminAuditLog))).all()]
     assert actions.count("bgm_track.create") == 2 and actions.count("bgm_track.update") == 2
 
 

@@ -13,9 +13,10 @@ import pytest
 from pydantic import SecretStr
 from pywebpush import WebPushException
 from sqlalchemy import delete
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import KST
 from app.core.config import settings
@@ -163,8 +164,8 @@ async def _set_reading(factory, state: str | None) -> None:
     옛 `daily_readings` 는 건드리지 않는다 — 발송기가 보지 않아야 한다(`_set_legacy_reading`).
     """
     async with factory() as session:
-        await session.execute(delete(AiDailySchedule).where(col(AiDailySchedule.day) == TODAY))
-        await session.execute(delete(ContentRight).where(col(ContentRight.volume) == AI_DAILY_VOLUME))
+        await session.exec(delete(AiDailySchedule).where(col(AiDailySchedule.day) == TODAY))
+        await session.exec(delete(ContentRight).where(col(ContentRight.volume) == AI_DAILY_VOLUME))
         if state is not None:
             content = AiDailyContent(
                 volume=AI_DAILY_VOLUME,
@@ -194,7 +195,7 @@ async def _set_reading(factory, state: str | None) -> None:
 async def _set_legacy_reading(factory, present: bool) -> None:
     """옛 훈독하기 편성(`daily_readings`, 2026-10-13 이후 비어 있음). 발송 판정에 영향이 없어야 한다."""
     async with factory() as session:
-        await session.execute(delete(DailyReading).where(col(DailyReading.reading_date) == TODAY))
+        await session.exec(delete(DailyReading).where(col(DailyReading.reading_date) == TODAY))
         if present:
             session.add(
                 DailyReading(
@@ -255,8 +256,8 @@ async def _seed_right(
 
 async def _subscriptions(factory) -> list[PushSubscription]:
     async with factory() as session:
-        result = await session.execute(select(PushSubscription))
-        return list(result.scalars().all())
+        result = await session.exec(select(PushSubscription))
+        return list(result.all())
 
 
 async def _run(factory, **kwargs):
@@ -715,7 +716,7 @@ async def test_row_removed_during_delivery_does_not_stop_the_run(factory):
         repo = PushSenderRepository(session)
         gone, left = [sub for sub, _ in await repo.list_candidates(TODAY)]
         async with factory() as other:
-            await other.execute(delete(PushSubscription).where(col(PushSubscription.id) == gone.id))
+            await other.exec(delete(PushSubscription).where(col(PushSubscription.id) == gone.id))
             await other.commit()
         await repo.mark_sent(gone, TODAY)
         assert await repo.bump_failure(gone) is False

@@ -6,8 +6,9 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import update
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import SQLModel
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import ContentRight
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
@@ -124,7 +125,7 @@ async def test_right_for_sees_withdrawal_from_another_session(tmp_path, reposito
         assert before is not None and before.allows_full_text
         await reading.commit()
 
-        await admin.execute(update(ContentRight).values(status="withdrawn"))
+        await admin.exec(update(ContentRight).values(status="withdrawn"))
         await admin.commit()
 
         after = await repo.right_for("v")

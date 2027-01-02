@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 with patch("app.main.init_db", new_callable=AsyncMock):
     from app.main import app
@@ -212,11 +212,11 @@ def _top_level(resp) -> list[str]:
 
 
 def _spy_session() -> MagicMock:
-    """요청 범위 AsyncSession 자리. 읽기(execute)만 허용하고 쓰기 호출을 센다."""
+    """요청 범위 AsyncSession 자리. 읽기(exec)만 허용하고 쓰기 호출을 센다."""
     session = MagicMock(spec=AsyncSession)
     result = MagicMock()
-    result.scalar_one_or_none.return_value = None
-    session.execute = AsyncMock(return_value=result)
+    result.one_or_none.return_value = None
+    session.exec = AsyncMock(return_value=result)
     for name in ("flush", "commit", "rollback", "delete", "merge", "refresh"):
         setattr(session, name, AsyncMock())
     return session
@@ -252,7 +252,7 @@ async def test_router_run_writes_nothing_to_db_or_cache(harness) -> None:
     body = resp.json()
     assert body["partial"] is False and body["generation"]["answer"]
     # corpus_updated_at 읽기 1회뿐 — 메시지·검색 이벤트·인용 INSERT 경로(add/flush/commit) 0회.
-    assert session.execute.await_count == 1
+    assert session.exec.await_count == 1
     session.add.assert_not_called()
     session.add_all.assert_not_called()
     for name in ("flush", "commit", "delete", "merge"):

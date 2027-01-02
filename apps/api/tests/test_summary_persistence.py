@@ -12,6 +12,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
 from app.modules.admin.dependencies import (
@@ -50,7 +51,7 @@ async def database(tmp_path):
                 AdminAuditLog.__table__,
             ],
         )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with factory() as session:
         rights = [
             ContentRight(work_title=name, volume=name, status="allowed", scope_full_text=True)
@@ -199,7 +200,7 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path, admin_co
                     json={"action": "withdraw", "version": saved["version"]},
                 )
                 assert result.status_code == 200, result.text
-                assert len((await session.execute(select(AdminAuditLog))).scalars().all()) == 8
+                assert len((await session.exec(select(AdminAuditLog))).all()) == 8
         finally:
             for provider in [
                 service,
@@ -209,10 +210,10 @@ async def test_persistent_admin_to_public_lifecycle(database, tmp_path, admin_co
             ]:
                 app.dependency_overrides.pop(provider, None)
     async with factory() as fresh:
-        unit = (await fresh.execute(select(SummaryUnit))).scalar_one()
+        unit = (await fresh.exec(select(SummaryUnit))).one()
         assert unit.published_revision_id is None
         assert unit.draft["title"] == "새 작업본"
-        assert len((await fresh.execute(select(SummaryRevision))).scalars().all()) == 1
+        assert len((await fresh.exec(select(SummaryRevision))).all()) == 1
 
 
 def content_entry(slug):
@@ -299,8 +300,8 @@ async def test_content_import_is_private_valid_and_idempotent(database, tmp_path
     await module.run(args)
     await module.run(args)
     async with factory() as session:
-        units = (await session.execute(select(SummaryUnit))).scalars().all()
-        assets = (await session.execute(select(SummaryAsset))).scalars().all()
+        units = (await session.exec(select(SummaryUnit))).all()
+        assets = (await session.exec(select(SummaryAsset))).all()
         assert len(units) == 2 and len(assets) == 4
         assert len({u.slug for u in units}) == 2
         for unit in units:
@@ -349,6 +350,6 @@ async def test_import_copy_failure_rolls_back_files_and_database(database, tmp_p
             )
         )
     async with factory() as session:
-        assert not (await session.execute(select(SummaryUnit))).scalars().all()
-        assert not (await session.execute(select(SummaryAsset))).scalars().all()
+        assert not (await session.exec(select(SummaryUnit))).all()
+        assert not (await session.exec(select(SummaryAsset))).all()
     assert not list(media.iterdir())

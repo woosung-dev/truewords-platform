@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.content_admin.source_schemas import (
     SourceRangeInput,
@@ -255,7 +256,7 @@ async def test_http_persistence_and_summary_binding_require_explicit_unchanged_v
                 AdminAuditLog.__table__,
             ],
         )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     monkeypatch.setattr(settings, "collection_name", "test-collection")
     async with factory() as session:
         session.add(

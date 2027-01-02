@@ -9,9 +9,10 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
 from app.main import app
@@ -252,7 +253,7 @@ async def test_subscribe_upserts_by_endpoint_and_transfers_ownership(client: Tes
     assert client.get(PREFS).json()["subscription_count"] == 0
 
     session: AsyncSession = client.session  # type: ignore[attr-defined]
-    rows = (await session.execute(select(PushSubscription))).scalars().all()
+    rows = (await session.exec(select(PushSubscription))).all()
     assert len(rows) == 1 and rows[0].p256dh == "BPk3" and rows[0].failed_count == 0
 
 
@@ -339,7 +340,7 @@ async def test_preference_read_time_persists_as_time_column(client: TestClient):
     _login(client, client.me)  # type: ignore[attr-defined]
     client.put(PREFS, json={"read_enabled": True, "read_time": "05:45"}, headers=XHR)
     session: AsyncSession = client.session  # type: ignore[attr-defined]
-    row = (await session.execute(select(NotificationPreference))).scalars().one()
+    row = (await session.exec(select(NotificationPreference))).one()
     assert row.read_time == time(5, 45) and row.read_enabled is True
 
 
@@ -461,8 +462,8 @@ async def test_account_deletion_purges_notification_rows():
         ):
             app.dependency_overrides.pop(provider, None)
 
-    assert (await session.execute(select(PushSubscription))).scalars().all() == []
-    assert (await session.execute(select(NotificationPreference))).scalars().all() == []
+    assert (await session.exec(select(PushSubscription))).all() == []
+    assert (await session.exec(select(NotificationPreference))).all() == []
     await session.close()
     await engine.dispose()
 

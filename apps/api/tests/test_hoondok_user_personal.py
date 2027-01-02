@@ -5,9 +5,10 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
 from app.modules.hoondok.dependencies import get_user_personal_service
@@ -47,7 +48,7 @@ class Ctx:
     async def rows(self) -> list[UserPersonalRow]:
         # expire_all 을 쓰지 않는다 — 다음 요청이 쓰는 User 객체까지 만료돼 비동기 밖에서 다시 읽게 된다
         q = select(UserPersonalRow).execution_options(populate_existing=True)
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
 
 def _answers(body: dict) -> dict:

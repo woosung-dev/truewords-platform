@@ -4,9 +4,10 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import AsyncAdaptedQueuePool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.chat.models import AnswerCitation, MessageRole, ResearchSession, SearchEvent, SessionMessage
 from app.modules.chat.repository import ChatRepository
@@ -52,7 +53,7 @@ async def test_no_connection_is_held_while_waiting_for_outside_calls(tmp_path, f
         chatbots = MagicMock()
 
         async def runtime_config(*args, **kwargs):
-            await session.execute(select(ResearchSession))  # 실제로는 봇 설정 조회 — 커넥션을 다시 잡는다
+            await session.exec(select(ResearchSession))  # 실제로는 봇 설정 조회 — 커넥션을 다시 잡는다
             return None
 
         chatbots.get_config_id = AsyncMock(return_value=None)
@@ -71,7 +72,7 @@ async def test_no_connection_is_held_while_waiting_for_outside_calls(tmp_path, f
                 assert fails
         assert held == {"embed": 0, "intent": 0, "search": 0, "generate": 0}
         await session.rollback()
-        roles = [m.role for m in (await session.execute(select(SessionMessage))).scalars()]
+        roles = [m.role for m in (await session.exec(select(SessionMessage)))]
         # 답을 못 만든 질문은 남지 않는다
         assert roles == ([] if fails else [MessageRole.USER, MessageRole.ASSISTANT])
     await engine.dispose()

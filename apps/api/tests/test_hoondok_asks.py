@@ -11,9 +11,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
 from app.core.config import settings
@@ -316,7 +317,7 @@ async def test_start_charges_kst_day(ctx: TestClient):
     frames = await service.start(user.id, AskRequest(query="참사랑이란?"))
     async for _ in frames:
         pass
-    days = (await ctx.session.execute(select(AskUsage.day).where(AskUsage.user_id == user.id))).scalars().all()  # type: ignore[attr-defined]
+    days = (await ctx.session.exec(select(AskUsage.day).where(AskUsage.user_id == user.id))).all()  # type: ignore[attr-defined]
     assert days == [date(2026, 11, 5)]
 
 
@@ -434,7 +435,7 @@ async def test_anonymous_or_demo_chat_cannot_continue_hoondok_session(ctx: TestC
             raw.cookies.set(name, value)
         res = raw.post("/chat/stream", json={"query": "이어서", "session_id": str(session_id)}, headers=XHR)
         assert "event: sources" not in res.text
-    messages = (await ctx.session.execute(select(SessionMessage.content))).scalars().all()  # type: ignore[attr-defined]
+    messages = (await ctx.session.exec(select(SessionMessage.content))).all()  # type: ignore[attr-defined]
     assert "이어서" not in messages
 
 
@@ -493,10 +494,10 @@ async def test_list_detail_save_and_delete_mine(ctx: TestClient):
     assert [i["id"] for i in ctx.get("/hoondok/me/asks").json()["items"]] == [other_sid]
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     assert await session.get(ResearchSession, uuid.UUID(sid)) is None
-    left = (await session.execute(select(SessionMessage.session_id))).scalars().all()
+    left = (await session.exec(select(SessionMessage.session_id))).all()
     assert set(left) == {uuid.UUID(other_sid)}
-    assert len((await session.execute(select(AnswerCitation))).all()) == 1  # 남은 대화의 인용만
-    assert (await session.execute(select(PublicQuestion))).scalar_one().id == pub.json()["id"]
+    assert len((await session.exec(select(AnswerCitation))).all()) == 1  # 남은 대화의 인용만
+    assert (await session.exec(select(PublicQuestion))).one().id == pub.json()["id"]
     assert ask(ctx, session_id=sid).status_code == 403  # 지운 대화는 이어 묻지 못한다
 
 
@@ -516,11 +517,11 @@ async def test_delete_for_user_purges_asks(ctx: TestClient):
 
     await AskRepository(session).delete_for_user(me.id)
     await session.commit()
-    sessions = (await session.execute(select(ResearchSession.id))).scalars().all()
+    sessions = (await session.exec(select(ResearchSession.id))).all()
     assert sessions == [uuid.UUID(kept)]
-    assert me.id not in (await session.execute(select(AskUsage.user_id))).scalars().all()
-    assert all(t.user_id != me.id for t in (await session.execute(select(AskTurn))).scalars().all())
-    assert all(t.user_id != me.id for t in (await session.execute(select(AskThread))).scalars().all())
+    assert me.id not in (await session.exec(select(AskUsage.user_id))).all()
+    assert all(t.user_id != me.id for t in (await session.exec(select(AskTurn))).all())
+    assert all(t.user_id != me.id for t in (await session.exec(select(AskThread))).all())
 
 
 @pytest.mark.asyncio
@@ -541,7 +542,7 @@ async def test_answer_finished_after_account_deletion_is_not_kept(ctx: TestClien
     monkeypatch.setattr(chat.session_stage, "execute", delete_account_meanwhile)
     assert ask(ctx).status_code == 403  # 첫 답 조각 전이라 오류 응답이 된다
     for model in (ResearchSession, SessionMessage, AnswerCitation, AskThread, AskTurn):
-        assert (await session.execute(select(model))).scalars().all() == [], model.__name__
+        assert (await session.exec(select(model))).all() == [], model.__name__
 
 
 # --- 공개 질문 질문 수(ask_count) -----------------------------------------------------
@@ -648,5 +649,5 @@ async def test_padding_around_a_question_is_dropped_before_length_check(ctx: Tes
     await login(ctx)
     res = ask(ctx, "참사랑이란?" + " \x1c\n" * 20_000)
     assert res.status_code == 200
-    rows = (await vars(ctx)["session"].execute(select(SessionMessage))).scalars().all()
+    rows = (await vars(ctx)["session"].exec(select(SessionMessage))).all()
     assert {m.content for m in rows} == {"참사랑이란?", "참사랑이란?에 대한 답"}

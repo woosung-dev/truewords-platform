@@ -5,9 +5,10 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
 from app.modules.hoondok.ai_daily_models import AiDailySchedule
@@ -73,11 +74,11 @@ class Ctx:
         return self.client.put(URL, headers=XHR, json=body)
 
     async def rows(self) -> list[MeditationRecordRow]:
-        return list((await self.session.execute(select(MeditationRecordRow))).scalars().all())
+        return list((await self.session.exec(select(MeditationRecordRow))).all())
 
     async def logs(self, user_id: uuid.UUID) -> list[MissionLog]:
         q = select(MissionLog).where(MissionLog.user_id == user_id, MissionLog.kind == "meditate")
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
 
 @pytest.fixture
