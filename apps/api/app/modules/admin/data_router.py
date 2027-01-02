@@ -143,6 +143,10 @@ router = APIRouter(
 async def upload_document(
     background_tasks: BackgroundTasks,
     file: Annotated[UploadFile, File()],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    datasource_service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
+    ingestion_service: Annotated[IngestionJobService, Depends(get_ingestion_service)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
     source: Annotated[str, Form(description="데이터 소스 카테고리 key (비워두면 미분류로 적재)")] = "",
     on_duplicate: Annotated[
         str,
@@ -157,10 +161,6 @@ async def upload_document(
         SecretStr | None,
         Form(description="이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다."),
     ] = None,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    datasource_service: DataSourceCategoryService = Depends(get_datasource_service),
-    ingestion_service: IngestionJobService = Depends(get_ingestion_service),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
 ) -> UploadResponse:
     """업로드된 파일을 백그라운드에서 RAG 지식 베이스로 적재합니다."""
     if on_duplicate not in _VALID_ON_DUPLICATE:

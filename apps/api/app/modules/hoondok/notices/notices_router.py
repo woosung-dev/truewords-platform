@@ -14,10 +14,10 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
 @router.get("/notices", response_model=NoticeListResponse)
 async def list_notices(
+    service: Annotated[NoticeService, Depends(get_notice_service)],
     category: Annotated[uuid.UUID | None, Query(description="분류 id. 없으면 전체")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=50)] = 20,
-    service: NoticeService = Depends(get_notice_service),
 ) -> NoticeListResponse:
     """API-HD-078 게시된 공지 — 고정 글 먼저, 그다음 게시 최신순. `categories` 는 게시 글이 있는 분류만."""
     return await service.list(category, page, page_size)

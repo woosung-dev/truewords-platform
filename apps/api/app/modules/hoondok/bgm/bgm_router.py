@@ -100,14 +100,15 @@ async def admin_list_bgm_tracks(
     max_body_size=UPLOAD_BODY_LIMIT,
 )
 async def admin_create_bgm_track(
+    *,
     title: Annotated[str, Form(max_length=40)],
     description: Annotated[str, Form(max_length=120)] = "",
     is_active: Annotated[bool, Form()] = True,
-    image: UploadFile = File(...),
-    audio: UploadFile = File(...),
-    service: BgmService = Depends(get_bgm_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    image: Annotated[UploadFile, File()],
+    audio: Annotated[UploadFile, File()],
+    service: Annotated[BgmService, Depends(get_bgm_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> BgmTrackAdmin:
     """API-HD-085 배경음 올리기 → 201. 그림(PNG·JPEG·WebP 10MB)·음원(MP3·M4A·OGG·WAV 20MB) 모두 필요하다. 맨 뒤 순서."""
     image_blob = await _read(image, MAX_IMAGE_BYTES)

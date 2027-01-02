@@ -69,10 +69,10 @@ async def open_weekly_bookmark(
 
 @router.get("/weekly-bookmarks", response_model=WeeklyBookmarkHistory)
 async def list_weekly_bookmarks(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[WeeklyBookmarkService, Depends(get_weekly_bookmark_service)],
     before: Annotated[date | None, Query(description="이 주(week_start) 미만부터")] = None,
     limit: Annotated[int, Query(ge=1, le=30)] = 10,
-    user: User = Depends(get_current_user),
-    service: WeeklyBookmarkService = Depends(get_weekly_bookmark_service),
 ) -> WeeklyBookmarkHistory:
     """API-HD-137 꽂아 둔 지난 주들(정원), 최근 주부터. 401 미인증."""
     return await service.history(user.id, before, limit)

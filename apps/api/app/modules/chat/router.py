@@ -69,10 +69,10 @@ async def chat_stream(
 
 @router.get("/chat/sessions", response_model=SessionListResponse)
 async def list_my_sessions(
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    service: Annotated[ChatService, Depends(get_chat_service)],
     limit: int = 100,
     offset: int = 0,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    service: ChatService = Depends(get_chat_service),
 ) -> SessionListResponse:
     """내 대화 세션 목록 (최근 활동순). 로그인 필수 — 본인 세션만."""
     result = await service.list_user_sessions(current_admin["user_id"], min(limit, 200), max(offset, 0))

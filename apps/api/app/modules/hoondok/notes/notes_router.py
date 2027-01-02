@@ -44,10 +44,10 @@ async def put_my_daily_note(
 
 @router.get("/me/notes/daily", response_model=NoteList)
 async def list_my_daily_notes(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NoteService, Depends(get_note_service)],
     before: Annotated[date | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=LIST_LIMIT_MAX)] = LIST_LIMIT,
-    user: User = Depends(get_current_user),
-    service: NoteService = Depends(get_note_service),
 ) -> NoteList:
     """API-HD-114 내 오늘의 한 줄 — 날짜 내림차순. before 는 그 날짜 미만. 401 미인증."""
     return await service.list(user.id, "daily", before, limit)
@@ -71,10 +71,10 @@ async def post_my_pray_note(
 
 @router.get("/me/notes/pray", response_model=NoteList)
 async def list_my_pray_notes(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NoteService, Depends(get_note_service)],
     before: Annotated[date | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=LIST_LIMIT_MAX)] = LIST_LIMIT,
-    user: User = Depends(get_current_user),
-    service: NoteService = Depends(get_note_service),
 ) -> NoteList:
     """API-HD-116 내 마음 한 장 한 줄 — 날짜 내림차순(같은 날은 최근 순). limit 은 날짜 수. 401 미인증."""
     return await service.list(user.id, "pray", before, limit)
@@ -93,12 +93,12 @@ async def put_my_meditate_note(
 
 @router.get("/me/notes/meditate", response_model=MeditateNoteList)
 async def list_my_meditate_notes(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[NoteService, Depends(get_note_service)],
     volume: Annotated[str | None, Query(min_length=1, max_length=512)] = None,
     summary_id: Annotated[uuid.UUID | None, Query()] = None,
     before: Annotated[date | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=LIST_LIMIT_MAX)] = LIST_LIMIT,
-    user: User = Depends(get_current_user),
-    service: NoteService = Depends(get_note_service),
 ) -> MeditateNoteList:
     """API-HD-147 내 묵상 답 — 날짜 내림차순(같은 날은 최근 순). volume·summary_id 로 좁힌다. limit 은 날짜 수. 401 미인증."""
     return await service.list_meditate(user.id, volume, summary_id, before, limit)

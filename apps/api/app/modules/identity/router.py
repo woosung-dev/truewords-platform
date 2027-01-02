@@ -214,12 +214,12 @@ def _redirect(
 async def oauth_callback(
     provider: str,
     request: Request,
+    session: Annotated[AuthSession | None, Depends(get_optional_session)],
+    providers: Annotated[dict[str, LoginProvider], Depends(get_login_providers)],
+    oauth: Annotated[OAuthService, Depends(get_oauth_service)],
     code: Annotated[str | None, Query()] = None,
     state: Annotated[str | None, Query()] = None,
     error: Annotated[str | None, Query()] = None,
-    session: AuthSession | None = Depends(get_optional_session),
-    providers: dict[str, LoginProvider] = Depends(get_login_providers),
-    oauth: OAuthService = Depends(get_oauth_service),
 ) -> RedirectResponse:
     """제공자가 돌려보내는 곳. 항상 302 `{WEB}/onboarding/done?status=…|error=…` — 응답 본문·JSON 오류를 내지 않는다."""
     base = oauth_flow.web_base(request)

@@ -53,10 +53,10 @@ async def put_my_meditation_record(
 
 @router.get("/me/meditate/records", response_model=MeditationHistory)
 async def list_my_meditation_records(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
     before: Annotated[date | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=HISTORY_LIMIT_MAX)] = HISTORY_LIMIT,
-    user: User = Depends(get_current_user),
-    service: MeditationRecordService = Depends(get_meditation_record_service),
 ) -> MeditationHistory:
     """API-HD-095 내 지난 네 단계 훈독 — 마친 기록만 날짜 내림차순. before 는 그 날짜 미만."""
     return await service.history(user, before, limit)
