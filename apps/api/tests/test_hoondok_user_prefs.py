@@ -51,7 +51,7 @@ class Ctx:
 
     async def rows(self) -> list[UserPrefsRow]:
         self.session.expire_all()
-        return list((await self.session.execute(select(UserPrefsRow))).scalars().all())
+        return list((await self.session.exec(select(UserPrefsRow))).all())
 
 
 @pytest.fixture
@@ -260,7 +260,7 @@ async def test_card_photos(ctx: Ctx):
     assert client.delete(url, headers=XHR).status_code == 204
     assert client.post(path, json=photo("green"), headers=XHR).status_code == 201
     await IdentityService(UserRepository(ctx.session)).delete_account(me, purgers=[UserPrefsRepository(ctx.session)])
-    assert not (await ctx.session.execute(select(CardPhotoRow))).all()
+    assert not (await ctx.session.exec(select(CardPhotoRow))).all()
     # 로그인 확인을 지난 뒤 탈퇴가 끝난 업로드 — 사진이 다시 남지 않는다
     assert client.post(path, json=photo("red"), headers=XHR).status_code == 401
-    assert not (await ctx.session.execute(select(CardPhotoRow))).all()
+    assert not (await ctx.session.exec(select(CardPhotoRow))).all()

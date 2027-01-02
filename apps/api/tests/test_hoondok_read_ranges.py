@@ -5,10 +5,9 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel
+from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
@@ -105,7 +104,7 @@ async def test_same_volume_twice_in_one_request_is_one_row(ctx: Ctx):
     me = await ctx.user()
     body = ctx.add(me, [{"volume": VOL, "ranges": [[0, 1]]}, {"volume": VOL, "ranges": [[2, 3]]}]).json()
     assert body == {"items": [{"volume": VOL, "ranges": [[0, 3]]}]}
-    rows = (await ctx.session.execute(select(ReadRangeRow))).scalars().all()
+    rows = (await ctx.session.exec(select(ReadRangeRow))).all()
     assert len(rows) == 1
 
 
@@ -116,7 +115,7 @@ async def test_keeps_recent_volumes_only(ctx: Ctx):
     items = [{"volume": f"권{i}", "ranges": [[0, 0]]} for i in range(VOLUME_MAX)]
     assert ctx.add(me, items).status_code == 200
     assert ctx.add(me, [{"volume": "새 권", "ranges": [[0, 0]]}]).status_code == 200
-    volumes = {r.volume for r in (await ctx.session.execute(select(ReadRangeRow))).scalars().all()}
+    volumes = {r.volume for r in (await ctx.session.exec(select(ReadRangeRow))).all()}
     assert len(volumes) == VOLUME_MAX
     assert "새 권" in volumes and "권0" in volumes and f"권{VOLUME_MAX - 1}" not in volumes
 
@@ -162,5 +161,5 @@ async def test_account_delete_purges_only_own_ranges(ctx: Ctx):
     await ReadRangeRepository(ctx.session).delete_for_user(me.id)
     await ctx.session.commit()
 
-    rows = (await ctx.session.execute(select(ReadRangeRow))).scalars().all()
+    rows = (await ctx.session.exec(select(ReadRangeRow))).all()
     assert [r.user_id for r in rows] == [other.id]

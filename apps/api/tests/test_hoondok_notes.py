@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, insert, inspect, select
+from sqlalchemy import create_engine, insert, inspect
 from sqlalchemy import text as sql
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, col
+from sqlmodel import SQLModel, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
@@ -246,7 +246,7 @@ async def test_account_delete_purges_only_own_notes(ctx: Ctx):
     await NoteRepository(ctx.session).delete_for_user(me.id)
     await ctx.session.commit()
 
-    rows = (await ctx.session.execute(select(HoondokNote))).scalars().all()
+    rows = (await ctx.session.exec(select(HoondokNote))).all()
     assert [r.user_id for r in rows] == [other.id]
 
 
@@ -275,7 +275,7 @@ async def test_meditate_put_overwrites_one_per_question_and_empty_deletes(ctx: C
         (0, "다시 쓴 답"),
         (1, "둘째 질문의 답"),
     ]
-    rows = (await ctx.session.execute(select(HoondokNote).where(col(HoondokNote.kind) == "meditate"))).scalars().all()
+    rows = (await ctx.session.exec(select(HoondokNote).where(col(HoondokNote.kind) == "meditate"))).all()
     assert len(rows) == 2
 
     cleared = ctx.meditate(me, summary, 0, "   ")
@@ -349,7 +349,7 @@ async def test_meditate_concurrent_first_answer_ends_as_one(ctx: Ctx, monkeypatc
     data = MeditateNoteInput(summary_id=summary, question_index=0, question="질문 0", volume="천성경", text="내 답")
     saved = await NoteService(repo, lambda: TODAY).save_meditate(user_id, data)
 
-    rows = (await ctx.session.execute(select(HoondokNote).where(col(HoondokNote.kind) == "meditate"))).scalars().all()
+    rows = (await ctx.session.exec(select(HoondokNote).where(col(HoondokNote.kind) == "meditate"))).all()
     assert len(rows) == 1 and rows[0].text == "내 답"
     assert saved.note is not None and saved.note.id == rows[0].id
 

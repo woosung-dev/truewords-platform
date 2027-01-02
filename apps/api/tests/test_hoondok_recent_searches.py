@@ -49,7 +49,7 @@ class Ctx:
 
     async def rows(self) -> list[RecentSearchRow]:
         self.session.expire_all()
-        return list((await self.session.execute(select(RecentSearchRow))).scalars().all())
+        return list((await self.session.exec(select(RecentSearchRow))).all())
 
 
 @pytest.fixture

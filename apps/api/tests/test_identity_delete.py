@@ -105,7 +105,7 @@ async def test_delete_account_sets_deleted_at_anonymizes_email_and_blocks_login(
     assert fetched.email == f"deleted:{user.id}"
     assert fetched.display_name == ""
     assert fetched.password_hash is None
-    assert (await session.execute(select(UserIdentity))).first() is None  # 같은 구글 계정으로 다시 가입할 수 있다
+    assert (await session.exec(select(UserIdentity))).first() is None  # 같은 구글 계정으로 다시 가입할 수 있다
     assert await users.get_by_email("del@example.com") is None
     with pytest.raises(HTTPException) as exc:
         await service.login(LoginRequest(email="del@example.com", password="password1"))
@@ -142,8 +142,8 @@ async def test_delete_account_purges_hoondok_rows_in_same_commit(session: AsyncS
     assert await missions.list_dates(other.id, "read") == [TODAY] and await periods.get_active(other.id) is not None
     assert (await users.get_by_id(me.id)).deleted_at is not None
     assert (await users.get_by_id(other.id)).deleted_at is None
-    assert len((await session.execute(select(JeongseongReading))).scalars().all()) == 1
-    errors = (await session.execute(select(ClientErrorEvent))).scalars().all()
+    assert len((await session.exec(select(JeongseongReading))).all()) == 1
+    errors = (await session.exec(select(ClientErrorEvent))).all()
     assert len(errors) == 1 and errors[0].user_id == other.id
     # 같은 이메일로 재가입 — unique 인덱스 충돌 없음
     again = await users.create(_new_user("me@example.com", password="password2"))
