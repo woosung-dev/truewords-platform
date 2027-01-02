@@ -2195,6 +2195,7 @@ dependencies = [
     { name = "qdrant-client", extra = ["fastembed"] },
     { name = "regex" },
     { name = "sentry-sdk", extra = ["fastapi"] },
+    { name = "sqlalchemy" },
     { name = "sqlmodel" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -2217,7 +2218,7 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.32.0" },
     { name = "bcrypt", specifier = ">=5.0.0" },
     { name = "fastapi", specifier = ">=0.165.0" },
-    { name = "google-genai", specifier = ">=2.34.0" },
+    { name = "google-genai", specifier = ">=2.34.0,<3" },
     { name = "greenlet", specifier = ">=3.5.6" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "kiwipiepy", specifier = "==0.26.0" },
@@ -2232,8 +2233,9 @@ requires-dist = [
     { name = "qdrant-client", extras = ["fastembed"], specifier = ">=1.21.0" },
     { name = "regex", specifier = ">=2026.3.32" },
     { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.78.0,<3" },
+    { name = "sqlalchemy", specifier = ">=2.0.48,<2.1" },
     { name = "sqlmodel", specifier = ">=0.0.50" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.54.0,<0.55" },
 ]
 
 [package.metadata.requires-dev]
