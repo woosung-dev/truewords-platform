@@ -13,7 +13,7 @@
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docker-compose.yml`       | web, admin, backend, qdrant, postgres, cloudflared 6컨테이너와 기존 공용 네트워크를 정의합니다. 운영 적용 전입니다.                                                                                                                                                                                              |
 | `.env.example`             | VM 통합 환경 변수 템플릿입니다. VM 의 `~/truewords/.env` 로 복사해 채웁니다.                                                                                                                                                                                                                                     |
-| `setup-vm.sh`              | Docker 설치, Qdrant 디렉토리, 4GB swap, 로그 로테이션, Compose 기동을 처리합니다.                                                                                                                                                                                                                                |
+| `setup-vm.sh`              | Docker 설치, Qdrant 디렉토리, 4GB swap, system.slice 메모리 보호, 로그 로테이션, Compose 기동을 처리합니다.                                                                                                                                                                                                      |
 | `backup-db.sh`             | Postgres·summary-media 백업 (6시간마다 · pg_dump → 무결성 검증 → 미디어 tar → Object Storage 업로드 → 보관 기간 정리).                                                                                                                                                                                           |
 | `restore-drill.sh`         | 백업 복구 리허설. 운영 DB 는 읽기만 하고 임시 DB 로 복원해 대조합니다.                                                                                                                                                                                                                                           |
 | `refresh-questions.sh`     | 봇별 추천 질문 주간 갱신. backend 컨테이너 안에서 실행합니다.                                                                                                                                                                                                                                                    |
@@ -84,6 +84,53 @@
 
 실측(2026-09-06 컷오버): VM 은 nexus·kairos·quantbridge 와 공유(22+ 컨테이너). web idle 35~42MiB, 동시 SSE 5건 피크 72MiB; admin 38MiB; backend 500MiB; qdrant 1.0GiB. host available 7.2GB.
 
+### Qdrant 메모리 보호
+
+오래 쉰 뒤 첫 검색이 느려지는 것을 막는다. 같은 VM 의 다른 프로젝트가 메모리를 쓰면 Qdrant 색인이 스왑으로 밀려나고, 다음 검색이 그것을 조금씩 되읽느라 초 단위로 걸렸다. 아래 세 값이 함께 있어야 듣는다.
+
+| 어디                              | 값                 | 뜻                                                                                  |
+| --------------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| compose `mem_reservation`         | 4500m              | cgroup `memory.low`. 메모리가 모자랄 때 Qdrant 의 이만큼은 가장 나중에 회수한다     |
+| compose `memswap_limit`           | 6g (= `mem_limit`) | Qdrant 는 스왑을 쓰지 않는다 (`memory.swap.max` 0)                                  |
+| 호스트 `system.slice` `MemoryLow` | 4500M              | 컨테이너의 `memory.low` 는 상위 cgroup 값을 넘지 못한다. 없으면 위 값은 효과가 없다 |
+
+- 호스트 값은 compose 로 넣을 수 없다. 새 VM 은 `setup-vm.sh` 가 넣는다. `--runtime` 을 붙이면 재부팅 때 사라진다.
+- compose 값은 Qdrant 컨테이너를 만들 때만 적용된다. 돌고 있는 컨테이너에는 아래 `docker update` 로 넣는다. 재생성하면 짧은 중단이 있고 색인을 디스크에서 다시 읽는다.
+- compose 의 `qdrant` 정의가 컨테이너와 달라진 뒤에는 `--no-deps` 없는 `up -d` 가 Qdrant 를 재생성한다. backend 만 다시 띄울 때도 `--no-deps` 를 붙인다.
+- 스왑을 막았으므로 대량 적재나 세그먼트 병합으로 메모리가 6g 를 넘으려 하면, 파일 캐시를 버린 뒤에는 OOM 으로 죽는다. 큰 적재 전에는 아래 "되돌리기"를 하고, 끝난 뒤 다시 넣는다.
+
+돌고 있는 VM 에 넣기(재시작 없음):
+
+```bash
+sudo systemctl set-property system.slice MemoryLow=4500M
+sudo docker update --memory 6g --memory-swap 6g --memory-reservation 4500m qdrant
+# docker update 만으로는 systemd 가 가진 MemorySwapMax 가 옛값으로 남는다. scope 에도 넣는다.
+SCOPE="docker-$(sudo docker inspect qdrant --format '{{.Id}}').scope"
+sudo systemctl set-property --runtime "$SCOPE" MemoryLow=4500M MemorySwapMax=0
+```
+
+확인 — 값은 cgroup 파일에서 읽는다. Qdrant 를 재생성했거나 VM 을 재부팅한 뒤에도 다시 본다.
+
+```bash
+CG="/sys/fs/cgroup/system.slice/docker-$(sudo docker inspect qdrant --format '{{.Id}}').scope"
+cat /sys/fs/cgroup/system.slice/memory.low                       # 4718592000
+sudo cat "$CG/memory.low" "$CG/memory.swap.max" "$CG/memory.max" # 4718592000 / 0 / 6442450944
+ls /etc/systemd/system.control/system.slice.d/                   # 50-MemoryLow.conf — 재부팅 뒤에도 남는 파일
+sudo cat "$CG/memory.events"                                     # oom_kill 이 늘지 않는지 본다
+```
+
+되돌리기(재시작 없음):
+
+```bash
+sudo docker update --memory 6g --memory-swap 12g --memory-reservation 0 qdrant
+# docker update 의 reservation 0 은 "안 바꿈"으로 처리된다. scope 에 0 을 직접 넣는다.
+SCOPE="docker-$(sudo docker inspect qdrant --format '{{.Id}}').scope"
+sudo systemctl set-property --runtime "$SCOPE" MemoryLow=0 MemorySwapMax=6G
+sudo systemctl set-property system.slice MemoryLow=0
+```
+
+compose 값까지 되돌리려면 main 에 되돌림 커밋을 넣는다.
+
 ## Cloudflare Tunnel
 
 터널 `truewords-oracle` 의 Published application routes 는 아래 표다(2026-09-06 컷오버에서 `app` 을 `web:3000` 으로 전환, `truewords-admin` 신규 등록). 터널은 **원격 관리형**이라 설정은 대시보드에서만 바뀐다.
@@ -147,7 +194,7 @@ chmod 600 .env
 bash ~/truewords/setup-vm.sh
 ```
 
-ARM Ubuntu 용 Docker CE 설치, `/opt/qdrant/{data,config,snapshots}` 생성, 4GB swapfile, Docker 로그 로테이션을 처리한다.
+ARM Ubuntu 용 Docker CE 설치, `/opt/qdrant/{data,config,snapshots}` 생성, 4GB swapfile, `system.slice` 의 `MemoryLow`(§Qdrant 메모리 보호), Docker 로그 로테이션을 처리한다.
 
 > `setup-vm.sh` 는 기존 swap 이 조금이라도 있으면 swap 설정 전체를 건너뛴다. 기동 후 `swapon --show` 로 4G 가 실제로 잡혔는지 확인한다.
 
@@ -652,7 +699,7 @@ sudo docker compose exec -T postgres rm -f /tmp/restore.dump
 # 4. 스키마 head 확인 후 기동
 sudo docker compose exec -T postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
   -c "select version_num from alembic_version;"
-sudo docker compose --env-file .env up -d --wait backend
+sudo docker compose --env-file .env up -d --no-deps --wait backend
 ```
 
 3단계에서 `DROP DATABASE` 가 실패하면 남은 연결이 있는 것이다. backend 가 완전히 내려갔는지 `sudo docker compose ps` 로 확인한다.
@@ -676,7 +723,7 @@ sudo docker compose --env-file .env stop backend
 sudo mv /opt/truewords/summary-media /opt/truewords/summary-media.before-restore-$(date +%Y%m%d%H%M)
 sudo tar -xzpf /opt/backups/summary-media-<시각>.tar.gz --numeric-owner -C /opt/truewords
 
-sudo docker compose --env-file .env up -d --wait backend
+sudo docker compose --env-file .env up -d --no-deps --wait backend
 ```
 
 기동 뒤 관리자에서 AI 요약·훈독 그림·배경음·표지가 열리는지 확인하고, 문제가 없으면 `summary-media.before-restore-*` 를 지운다.
@@ -692,9 +739,9 @@ sudo docker compose --env-file .env up -d --wait backend
 | web이 시작하지 않음                    | `WEB_TAG`·`truewords-web` 이미지, standalone entrypoint와 backend health를 확인합니다.                                                                                                                                                                                                          |
 | admin이 시작하지 않음                  | `ADMIN_TAG` 와 `sudo docker image ls truewords-admin` 의 태그를 확인합니다. admin 은 backend healthy 를 기다리므로 backend 부터 봅니다.                                                                                                                                                         |
 | web/admin 에서 API 가 404/502          | 빌드 시 `NEXT_PUBLIC_API_URL` 이 `http://backend:8080` 이었는지 확인합니다. rewrites 는 빌드 타임에 구워져 재빌드해야 바뀝니다.                                                                                                                                                                 |
-| 관리자 화면 전체가 403 / access-denied | `.env` 의 `DEMO_ADMIN_EMAIL` 이 비어 있거나 로그인 계정과 다릅니다. 값을 채우고 `sudo docker compose up -d --wait backend`. admin 이미지도 같은 값으로 빌드돼야 합니다(`make deploy-admin DEMO_ADMIN_EMAIL=…`).                                                                                 |
+| 관리자 화면 전체가 403 / access-denied | `.env` 의 `DEMO_ADMIN_EMAIL` 이 비어 있거나 로그인 계정과 다릅니다. 값을 채우고 `sudo docker compose up -d --no-deps --wait backend`. admin 이미지도 같은 값으로 빌드돼야 합니다(`make deploy-admin DEMO_ADMIN_EMAIL=…`).                                                                       |
 | backend 가 DB 에 못 붙음               | `sudo docker compose ps postgres` 가 healthy 인지, `.env` 의 `DATABASE_URL` 호스트가 `postgres` 인지 확인합니다.                                                                                                                                                                                |
-| Qdrant OOM                             | `docker stats` 로 메모리를 확인하고 적재와 대량 검색을 분리합니다. 6GB 제한을 임의로 낮추지 않습니다.                                                                                                                                                                                           |
+| Qdrant OOM                             | `docker stats` 로 메모리를 확인하고 적재와 대량 검색을 분리합니다. 6GB 제한을 임의로 낮추지 않습니다. Qdrant 는 스왑을 쓰지 않으므로 큰 적재 전에는 §Qdrant 메모리 보호의 되돌리기로 스왑을 열어 둡니다.                                                                                        |
 | VM 디스크가 증가함                     | `make prune-images` (또는 `ssh truewords-oracle 'bash ~/truewords/prune-images.sh'`) 를 돌립니다. **`docker image prune` 은 여기서 무효입니다** — 구버전 이미지가 전부 커밋 sha 태그를 달고 있어 dangling 이 아닙니다. 그래도 부족하면 `/opt/qdrant/snapshots` 와 `/opt/backups` 를 확인합니다. |
 | 백업이 안 돎                           | `tail ~/truewords-backup.log` 와 `crontab -l` 을 확인합니다. Object Storage 업로드 실패는 경고만 남고 로컬 백업은 정상입니다.                                                                                                                                                                   |
 | 터널이 두 곳으로 연결됨                | 다른 환경이 같은 토큰을 쓰는지 확인하고 `truewords-oracle` 전용 토큰으로 교체합니다.                                                                                                                                                                                                            |

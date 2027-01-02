@@ -72,6 +72,12 @@ else
   echo "==> 4GB swapfile enabled."
 fi
 
+# 3-1) Qdrant 메모리 보호가 듣도록 상위 cgroup 에도 같은 보호 구간을 둔다 (README §Qdrant 메모리 보호).
+#      컨테이너의 memory.low(compose mem_reservation)는 system.slice 의 memory.low 를 넘지 못한다.
+#      --runtime 없이 넣어 재부팅 뒤에도 남긴다. 다시 실행해도 결과가 같다.
+sudo systemctl set-property system.slice MemoryLow=4500M
+echo "==> system.slice MemoryLow=4500M 설정."
+
 # 4) Docker json-file 로그 로테이션 설정
 if [[ -e /etc/docker/daemon.json ]]; then
   echo "WARNING: /etc/docker/daemon.json 이 이미 있어 로그 로테이션 설정을 덮어쓰지 않았습니다." >&2
