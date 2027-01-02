@@ -50,9 +50,7 @@ async def run(args):
             right = await session.get(ContentRight, right_id)
             if not right or right.work_title != work:
                 raise ValueError(f"{work}: 권리 원장의 저작물 이름이 일치하지 않습니다")
-            existing = (
-                await session.execute(select(SummaryUnit).where(SummaryUnit.slug == entry["slug"]))
-            ).scalar_one_or_none()
+            existing = (await session.exec(select(SummaryUnit).where(SummaryUnit.slug == entry["slug"]))).one_or_none()
             if existing:
                 print(f"SKIP {entry['slug']} (기존 초안·공개본 보존)")
                 continue

@@ -32,6 +32,9 @@ class FakeSession:
         self.rows_by_table = rows_by_table
         self.ids_by_table: dict[str, Any] = {}
 
+    async def connection(self) -> FakeSession:
+        return self
+
     async def execute(self, statement: Any, params: dict[str, Any]) -> MagicMock:
         sql = str(statement)
         table = next(t for t in self.rows_by_table if t in sql)

@@ -65,8 +65,8 @@ def _req(message_id: uuid.UUID, feedback_type: str) -> FeedbackRequest:
 
 
 async def _count(repo: ChatRepository, message_id: uuid.UUID) -> list[AnswerFeedback]:
-    result = await repo.session.execute(select(AnswerFeedback).where(AnswerFeedback.message_id == message_id))
-    return list(result.scalars().all())
+    result = await repo.session.exec(select(AnswerFeedback).where(AnswerFeedback.message_id == message_id))
+    return list(result.all())
 
 
 class TestUpsertSequence:

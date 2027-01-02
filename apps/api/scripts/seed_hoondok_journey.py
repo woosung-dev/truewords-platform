@@ -65,8 +65,8 @@ async def seed() -> None:
     await init_db()
     async with async_session_factory() as session:
         for volume, status, search, full_text, jeongseong, count, series in WORKS:
-            result = await session.execute(select(ContentRight).where(ContentRight.volume == volume))
-            right = result.scalar_one_or_none()
+            result = await session.exec(select(ContentRight).where(ContentRight.volume == volume))
+            right = result.one_or_none()
             if right is None:
                 right = ContentRight(volume=volume)
             right.work_title = volume
@@ -79,8 +79,8 @@ async def seed() -> None:
             right.chunk_count = count
             right.note = "E2E 합성 코퍼스 전용 권리 fixture"
             session.add(right)
-        existing = await session.execute(select(VolumeSection).where(VolumeSection.volume == FIXTURE_VOLUME))
-        rows = {row.position: row for row in existing.scalars()}
+        existing = await session.exec(select(VolumeSection).where(VolumeSection.volume == FIXTURE_VOLUME))
+        rows = {row.position: row for row in existing}
         for position, level, title, start, end, spoken_on, place in FIXTURE_SECTIONS:
             section = rows.get(position) or VolumeSection(volume=FIXTURE_VOLUME, position=position)
             section.level = level

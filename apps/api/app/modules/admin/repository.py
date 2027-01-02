@@ -14,12 +14,12 @@ class AdminRepository:
         self.session = session
 
     async def get_user_by_email(self, email: str) -> AdminUser | None:
-        result = await self.session.execute(select(AdminUser).where(AdminUser.email == email))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(AdminUser).where(AdminUser.email == email))
+        return result.one_or_none()
 
     async def get_user_by_id(self, user_id: uuid.UUID) -> AdminUser | None:
-        result = await self.session.execute(select(AdminUser).where(AdminUser.id == user_id))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(AdminUser).where(AdminUser.id == user_id))
+        return result.one_or_none()
 
     async def create_user(self, user: AdminUser) -> AdminUser:
         self.session.add(user)
@@ -35,10 +35,10 @@ class AdminRepository:
         return user
 
     async def list_users(self, limit: int = 100, offset: int = 0) -> list[AdminUser]:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(AdminUser).order_by(AdminUser.created_at.desc()).limit(limit).offset(offset)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def create_audit_log(self, log: AdminAuditLog) -> AdminAuditLog:
         self.session.add(log)
@@ -46,10 +46,10 @@ class AdminRepository:
         return log
 
     async def get_audit_logs(self, limit: int = 50, offset: int = 0) -> list[AdminAuditLog]:
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(AdminAuditLog).order_by(AdminAuditLog.created_at.desc()).limit(limit).offset(offset)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def commit(self) -> None:
         await self.session.commit()

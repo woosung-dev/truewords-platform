@@ -75,7 +75,7 @@ async def test_crud_and_audit(ctx: TestClient):
     assert ctx.delete(f"{URL}/{rule['id']}", headers=XHR).status_code == 204
     assert ctx.get(URL).json() == []
 
-    audit = (await ctx.session.execute(select(AdminAuditLog))).scalars().all()  # type: ignore[attr-defined]
+    audit = (await ctx.session.exec(select(AdminAuditLog))).all()  # type: ignore[attr-defined]
     assert [a.action for a in audit] == [
         "answer_term_rule.create",
         "answer_term_rule.update",

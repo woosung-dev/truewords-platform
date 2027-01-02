@@ -414,8 +414,8 @@ async def test_external_flow(client):
     assert (await http.delete(f"{BASE}/{unit_id}", params={"version": version})).status_code == 204
     assert not files[0].exists()
     assert (await http.get(f"{BASE}/{unit_id}")).status_code == 404
-    assert (await session.execute(select(SummaryRevision))).scalars().all() == []
-    actions = [a.action for a in (await session.execute(select(AdminAuditLog))).scalars().all()]
+    assert (await session.exec(select(SummaryRevision))).all() == []
+    actions = [a.action for a in (await session.exec(select(AdminAuditLog))).all()]
     assert "ai_summary.delete" in actions and "ai_summary.import_overwrite" in actions
 
 

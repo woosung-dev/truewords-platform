@@ -70,8 +70,8 @@ async def seed():
             # 중복 방지: chatbot_id로 기존 데이터 확인
             from sqlmodel import select
 
-            result = await session.execute(select(ChatbotConfig).where(ChatbotConfig.chatbot_id == config.chatbot_id))
-            existing = result.scalar_one_or_none()
+            result = await session.exec(select(ChatbotConfig).where(ChatbotConfig.chatbot_id == config.chatbot_id))
+            existing = result.one_or_none()
             if existing:
                 print(f"  이미 존재: {config.chatbot_id}")
                 continue

@@ -120,7 +120,7 @@ async def test_upload_shows_in_library_and_serves_file(ctx: TestClient):
     assert summary["cheonseong_gyeong"]["cover_url"] == admin_url
     assert summary["pyeonghwa_gyeong"]["cover_url"] is None
 
-    logs = (await ctx.session.execute(select(AdminAuditLog))).scalars().all()  # type: ignore[attr-defined]
+    logs = (await ctx.session.exec(select(AdminAuditLog))).all()  # type: ignore[attr-defined]
     assert [log.action for log in logs] == ["series_cover.replace"]
     assert logs[0].changes["book_series"] == "cheonseong_gyeong"
 

@@ -91,8 +91,8 @@ def _use_test_session(monkeypatch, session):
 
 
 async def _rights(session) -> dict[str, ContentRight]:
-    result = await session.execute(select(ContentRight))
-    return {row.volume: row for row in result.scalars().all()}
+    result = await session.exec(select(ContentRight))
+    return {row.volume: row for row in result.all()}
 
 
 # --- 분류 ------------------------------------------------------------------

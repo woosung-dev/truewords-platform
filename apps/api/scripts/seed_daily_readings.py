@@ -72,10 +72,8 @@ async def seed(start: date, days: int) -> None:
     await init_db()
     async with async_session_factory() as session:
         for reading in build_readings(items, start, days):
-            existing = await session.execute(
-                select(DailyReading).where(DailyReading.reading_date == reading.reading_date)
-            )
-            if existing.scalar_one_or_none():
+            existing = await session.exec(select(DailyReading).where(DailyReading.reading_date == reading.reading_date))
+            if existing.one_or_none():
                 print(f"  이미 존재: {reading.reading_date}")
                 continue
             session.add(reading)

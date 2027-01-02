@@ -156,22 +156,22 @@ async def seed_previous_jeongseong_day(
     today = today_kst()
     yesterday = today - timedelta(days=1)
     async with async_session_factory() as session:
-        result = await session.execute(
+        result = await session.exec(
             select(JeongseongPeriod).where(JeongseongPeriod.user_id == user.id, JeongseongPeriod.status == "active")
         )
-        period = result.scalar_one()
+        period = result.one()
         period.started_on = yesterday
-        result = await session.execute(
+        result = await session.exec(
             select(JeongseongReading).where(
                 JeongseongReading.period_id == period.id, JeongseongReading.reading_date == today
             )
         )
-        for reading in result.scalars():
+        for reading in result:
             reading.reading_date = yesterday
-        result = await session.execute(
+        result = await session.exec(
             select(MissionLog).where(MissionLog.user_id == user.id, MissionLog.mission_date == today)
         )
-        for mission in result.scalars():
+        for mission in result:
             mission.mission_date = yesterday
         await session.commit()
     return {"previous_date": yesterday.isoformat(), "today": today.isoformat()}

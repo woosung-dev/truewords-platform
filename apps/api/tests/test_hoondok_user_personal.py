@@ -48,7 +48,7 @@ class Ctx:
     async def rows(self) -> list[UserPersonalRow]:
         # expire_all 을 쓰지 않는다 — 다음 요청이 쓰는 User 객체까지 만료돼 비동기 밖에서 다시 읽게 된다
         q = select(UserPersonalRow).execution_options(populate_existing=True)
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
 
 def _answers(body: dict) -> dict:

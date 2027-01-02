@@ -16,34 +16,34 @@ class ChatbotRepository:
         self.session = session
 
     async def get_by_chatbot_id(self, chatbot_id: str) -> ChatbotConfig | None:
-        result = await self.session.execute(select(ChatbotConfig).where(ChatbotConfig.chatbot_id == chatbot_id))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(ChatbotConfig).where(ChatbotConfig.chatbot_id == chatbot_id))
+        return result.one_or_none()
 
     async def get_by_id(self, config_id: uuid.UUID) -> ChatbotConfig | None:
-        result = await self.session.execute(select(ChatbotConfig).where(ChatbotConfig.id == config_id))
-        return result.scalar_one_or_none()
+        result = await self.session.exec(select(ChatbotConfig).where(ChatbotConfig.id == config_id))
+        return result.one_or_none()
 
     async def list_active(self) -> list[ChatbotConfig]:
-        result = await self.session.execute(select(ChatbotConfig).where(ChatbotConfig.is_active == True))
-        return list(result.scalars().all())
+        result = await self.session.exec(select(ChatbotConfig).where(ChatbotConfig.is_active == True))
+        return list(result.all())
 
     async def list_paginated(self, limit: int = 20, offset: int = 0, active_only: bool = False) -> list[ChatbotConfig]:
         """페이지네이션 목록 조회 (created_at DESC). 필터는 자르기 전에 건다."""
         query = select(ChatbotConfig)
         if active_only:
             query = query.where(ChatbotConfig.is_active == True)
-        result = await self.session.execute(
+        result = await self.session.exec(
             query.order_by(col(ChatbotConfig.created_at).desc()).limit(limit).offset(offset)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def count_all(self, active_only: bool = False) -> int:
         """챗봇 설정 개수. active_only 면 활성만 센다."""
         query = select(func.count()).select_from(ChatbotConfig)
         if active_only:
             query = query.where(ChatbotConfig.is_active == True)
-        result = await self.session.execute(query)
-        return result.scalar_one()
+        result = await self.session.exec(query)
+        return result.one()
 
     async def create(self, config: ChatbotConfig) -> ChatbotConfig:
         self.session.add(config)
@@ -75,7 +75,7 @@ class ChatbotRepository:
         GET /chatbots 로 익명에게 공개되므로 남의 질문이 추천 질문으로 새지 않게 한다.
         """
         cutoff = utcnow() - timedelta(days=days)
-        result = await self.session.execute(
+        result = await (await self.session.connection()).execute(
             text(
                 """
                 SELECT sm.content AS query_text, COUNT(*) AS count

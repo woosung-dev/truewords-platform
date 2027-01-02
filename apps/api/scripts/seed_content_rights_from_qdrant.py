@@ -158,8 +158,8 @@ async def seed(
         grouped.setdefault(series, []).append((volume, count))
 
     async with async_session_factory() as session:
-        result = await session.execute(select(ContentRight))
-        existing = {right.volume: right for right in result.scalars().all()}
+        result = await session.exec(select(ContentRight))
+        existing = {right.volume: right for right in result.all()}
 
         created = updated = 0
         print(f"{'시리즈':28} {'권':>5} {'신규':>5} {'기존':>5} {'허용':>5}")
