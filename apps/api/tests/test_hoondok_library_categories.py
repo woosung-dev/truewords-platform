@@ -126,8 +126,8 @@ def _create(c: Ctx, **body) -> dict:
 
 
 async def _audit_actions(c: Ctx) -> list[str]:
-    result = await c.session.execute(select(AdminAuditLog.action).order_by(col(AdminAuditLog.created_at)))
-    return list(result.scalars().all())
+    result = await c.session.exec(select(AdminAuditLog.action).order_by(col(AdminAuditLog.created_at)))
+    return list(result.all())
 
 
 # --- 관리자 (API-HD-148~151) ----------------------------------------------------
@@ -270,7 +270,7 @@ async def test_delete_returns_series_to_unassigned(ctx: Ctx):
     created = _create(ctx, name="경전", series_keys=["cheonseong_gyeong"])
     assert ctx.client.delete(f"{PATH}/{created['id']}", headers=XHR).status_code == 204
     assert ctx.client.delete(f"{PATH}/{created['id']}", headers=XHR).status_code == 404
-    rows = (await ctx.session.execute(select(LibraryCategorySeries))).scalars().all()
+    rows = (await ctx.session.exec(select(LibraryCategorySeries))).all()
     assert rows == []
     body = ctx.client.get("/hoondok/library").json()
     assert body["categories"] == [] and body["works"][0]["category"] is None

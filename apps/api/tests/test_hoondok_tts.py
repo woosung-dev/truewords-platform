@@ -138,7 +138,7 @@ async def _allow(session, volume: str = "v", **scopes) -> None:
 
 
 async def _usage(session) -> list[TtsUsage]:
-    return list((await session.execute(select(TtsUsage))).scalars().all())
+    return list((await session.exec(select(TtsUsage))).all())
 
 
 # --- 캐시 ---------------------------------------------------------------------
@@ -718,7 +718,7 @@ async def test_usage_is_committed_and_connection_released_before_google(db, tmp_
     async def synth(voice_name, spoken):
         seen["in_transaction"] = db.in_transaction()
         async with AsyncSession(db.bind) as other:  # 다른 세션에서도 보인다 = 커밋됨
-            seen["reserved"] = (await other.execute(select(TtsUsage.chars))).scalars().all()
+            seen["reserved"] = (await other.exec(select(TtsUsage.chars))).all()
         return MP3
 
     service, _, _ = _make(db, tmp_path, synth=AsyncMock(side_effect=synth))
@@ -742,7 +742,7 @@ async def test_connection_released_while_waiting_for_qdrant(db, tmp_path):
         return [_point(0, "앞 단락입니다.", pid=2)], None
 
     qdrant.retrieve.side_effect, qdrant.scroll.side_effect = retrieve, scroll
-    await db.execute(select(User))  # 라우터의 로그인 확인이 같은 세션으로 먼저 조회한다
+    await db.exec(select(User))  # 라우터의 로그인 확인이 같은 세션으로 먼저 조회한다
     await service.sentence_audio(CHUNK_ID, 0, "sulafat", USER)
     assert seen == [False, False]
 

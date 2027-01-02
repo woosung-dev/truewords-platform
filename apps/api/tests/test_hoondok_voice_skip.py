@@ -71,7 +71,7 @@ async def ctx():
     c.session = AsyncSession(engine, expire_on_commit=False)
     c.repo = VoiceSkipRepository(c.session)
     c.source_id = str(uuid.uuid4())
-    await c.session.execute(
+    await c.session.exec(
         voice_skip_items.insert().values(
             id=uuid.UUID(c.source_id), name="출처", patterns=[SOURCE], is_builtin=True, sort_order=0
         )
@@ -227,7 +227,7 @@ async def test_item_lifecycle_and_audit(ctx):
     assert await ctx.repo.patterns_of("가.pdf") == []
     assert ctx.client.delete(f"{PATH}/items/{item['id']}", headers=XHR).status_code == 404
 
-    logs = (await ctx.session.execute(select(AdminAuditLog))).scalars().all()
+    logs = (await ctx.session.exec(select(AdminAuditLog))).all()
     assert [log.action for log in logs] == [
         "voice_skip.create",
         "voice_skip.book",

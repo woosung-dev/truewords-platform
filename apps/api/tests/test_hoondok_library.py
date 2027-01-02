@@ -466,7 +466,7 @@ async def test_reading_position_upsert_and_newest_first(ctx: TestClient):
         json={"chunk_index": 5},
         headers=XHR,
     )
-    rows = (await session.execute(select(ReadingPosition))).scalars().all()
+    rows = (await session.exec(select(ReadingPosition))).all()
     assert len(rows) == 2  # upsert — 천성경은 1행 유지
 
     items = ctx.get("/hoondok/me/reading-positions").json()["items"]
@@ -527,7 +527,7 @@ async def test_me_routes_require_login_and_csrf(ctx: TestClient):
     assert ctx.patch(highlight_url, json={"color": 2}).status_code == 403
     assert ctx.delete(highlight_url).status_code == 403
     # CSRF 로 막힌 POST 는 아무것도 남기지 않는다
-    assert (await session.execute(select(PassageHighlight))).scalars().all() == []
+    assert (await session.exec(select(PassageHighlight))).all() == []
 
 
 def test_csrf_dependency_is_declared_on_every_mutating_route():
@@ -743,7 +743,7 @@ async def test_highlight_range_and_field_validation(ctx: TestClient, override: d
     await login(ctx)
     response = ctx.post("/hoondok/me/highlights", json={**HIGHLIGHT, **override}, headers=XHR)
     assert response.status_code == 422
-    assert (await session.execute(select(PassageHighlight))).scalars().all() == []
+    assert (await session.exec(select(PassageHighlight))).all() == []
 
 
 @pytest.mark.asyncio
@@ -770,7 +770,7 @@ async def test_highlight_404_when_full_text_not_allowed(ctx: TestClient):
     for volume in ("검색만.docx", "보류.docx", "없음.docx"):
         response = ctx.post("/hoondok/me/highlights", json={**HIGHLIGHT, "volume": volume}, headers=XHR)
         assert response.status_code == 404
-    assert (await session.execute(select(PassageHighlight))).scalars().all() == []
+    assert (await session.exec(select(PassageHighlight))).all() == []
 
 
 @pytest.mark.asyncio
@@ -855,13 +855,13 @@ async def test_bulk_updates_series_and_writes_one_audit_row(ctx: TestClient):
     assert result.status_code == 200
     assert result.json() == {"book_series": "father_anthology", "updated": 2}
 
-    rows = (await session.execute(select(ContentRight))).scalars().all()
+    rows = (await session.exec(select(ContentRight))).all()
     anthology = [r for r in rows if r.book_series == "father_anthology"]
     assert all(r.status == "allowed" and r.authority_grade == "O1" for r in anthology)
     # 다른 시리즈는 그대로
     assert [r for r in rows if r.book_series == "cheonseong_gyeong"][0].status == "pending"
 
-    logs = (await session.execute(select(AdminAuditLog))).scalars().all()
+    logs = (await session.exec(select(AdminAuditLog))).all()
     assert len(logs) == 1
     assert logs[0].action == "content_right.bulk" and logs[0].target_table == "content_rights"
     assert logs[0].changes["book_series"] == "father_anthology"
@@ -880,7 +880,7 @@ async def test_bulk_without_grade_preserves_grade_and_404_on_unknown_series(ctx:
         "scope_jeongseong": False,
     }
     assert ctx.post("/admin/hoondok/content-rights/bulk", json=body, headers=XHR).status_code == 200
-    row = (await session.execute(select(ContentRight))).scalars().one()
+    row = (await session.exec(select(ContentRight))).one()
     assert row.status == "withdrawn" and row.authority_grade == "O1"  # 등급 보존
 
     missing = ctx.post(
@@ -889,7 +889,7 @@ async def test_bulk_without_grade_preserves_grade_and_404_on_unknown_series(ctx:
         headers=XHR,
     )
     assert missing.status_code == 404
-    assert (await session.execute(select(AdminAuditLog))).scalars().all().__len__() == 1
+    assert (await session.exec(select(AdminAuditLog))).all().__len__() == 1
 
 
 @pytest.mark.asyncio
@@ -1081,9 +1081,9 @@ async def test_account_deletion_purges_library_rows(ctx: TestClient):
         ):
             app.dependency_overrides.pop(provider, None)
 
-    assert (await session.execute(select(ReadingPosition))).scalars().all() == []
-    assert (await session.execute(select(PassageMark))).scalars().all() == []
-    remaining = (await session.execute(select(PassageHighlight))).scalars().all()
+    assert (await session.exec(select(ReadingPosition))).all() == []
+    assert (await session.exec(select(PassageMark))).all() == []
+    remaining = (await session.exec(select(PassageHighlight))).all()
     assert [row.user_id for row in remaining] == [other.id]
     refreshed = await session.get(User, user.id)
     assert refreshed is not None and refreshed.deleted_at is not None

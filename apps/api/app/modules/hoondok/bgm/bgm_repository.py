@@ -21,14 +21,14 @@ class BgmRepository:
         q = select(BgmTrack).order_by(col(BgmTrack.position), col(BgmTrack.created_at))
         if active_only:
             q = q.where(col(BgmTrack.is_active).is_(True))
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def get(self, track_id: uuid.UUID) -> BgmTrack | None:
         return await self.session.get(BgmTrack, track_id)
 
     async def next_position(self) -> int:
         q = select(func.max(BgmTrack.position))
-        top = (await self.session.execute(q)).scalar_one_or_none()
+        top = (await self.session.exec(q)).one_or_none()
         return 0 if top is None else int(top) + 1
 
     async def save(self, row: BgmTrack) -> None:
