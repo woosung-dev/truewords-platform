@@ -46,10 +46,10 @@ async def generate_answer_stream(
                 async for chunk in paid:
                     yield chunk
                 return
-    async for chunk in generate_text_stream(
-        prompt, system_instruction=generation_config.system_prompt, model=MODEL_GENERATE
-    ):
-        yield chunk
+    default = generate_text_stream(prompt, system_instruction=generation_config.system_prompt, model=MODEL_GENERATE)
+    async with aclosing(default):
+        async for chunk in default:
+            yield chunk
 
 
 async def sanitize_answer_stream(chunks: AsyncGenerator[str], ctx: ChatContext) -> AsyncGenerator[str]:

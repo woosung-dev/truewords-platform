@@ -300,6 +300,24 @@ async def test_client_disconnect_saves_nothing(
     assert env.log == []
 
 
+async def test_client_disconnect_closes_the_model_stream(env: SimpleNamespace) -> None:
+    """끊긴 순간 모델 응답 스트림까지 바로 닫는다 — 가비지 수집을 기다리지 않는다."""
+    closed: list[bool] = []
+
+    async def provider(*_args: Any, **_kwargs: Any):
+        try:
+            yield "첫 문장. "
+            yield "다음"
+        finally:
+            closed.append(True)
+
+    with patch("app.modules.chat.stream_generator.generate_text_stream", provider):
+        stream = env.service.process_chat_stream(ChatRequest(query=NORMAL, chatbot_id="test"))
+        await anext(stream)
+        await stream.aclose()
+        assert closed == [True]
+
+
 async def test_citation_numbers_match_cards_everywhere(env: SimpleNamespace) -> None:
     """답의 `[5]` 는 프롬프트 5번 문단이고, 스트림·동기·인용 기록·캐시 hit 카드도 같은 번호로 그 문단을 가리킨다."""
     env.results[:] = [

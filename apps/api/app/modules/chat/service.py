@@ -7,6 +7,7 @@
 import asyncio
 import uuid
 from collections.abc import AsyncGenerator
+from contextlib import aclosing
 
 from sqlalchemy.exc import IntegrityError
 
@@ -425,9 +426,10 @@ class ChatService:
             )
             # ctx.answer 는 원문으로 쌓이고, 내보내는 조각만 치환한다(낱말이 조각 경계에 걸리면 붙잡아 둔다).
             term_sub = TermSubstituter(ctx.term_rules)
-            async for released in sanitize_answer_stream(chunks, ctx):
-                if shown := term_sub.feed(released):
-                    yield sse_frame("chunk", {"text": shown})
+            async with aclosing(sanitize_answer_stream(chunks, ctx)) as answer_stream:
+                async for released in answer_stream:
+                    if shown := term_sub.feed(released):
+                        yield sse_frame("chunk", {"text": shown})
 
             if shown := term_sub.flush():
                 yield sse_frame("chunk", {"text": shown})
