@@ -368,7 +368,7 @@ def test_data_router_applies_verify_csrf_at_router_level():
     """
     from app.modules.admin.data_router import router as data_router
 
-    dep_callables = [d.dependency for d in data_router.dependencies]
+    dep_callables = [getattr(d, "dependency", None) for d in data_router.dependencies]
     assert verify_csrf in dep_callables, (
         "data_router APIRouter dependencies 에 verify_csrf 누락 — destructive POST/"
         "PUT/PATCH/DELETE 8 routes 가 CSRF 무방비"

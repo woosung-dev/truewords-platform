@@ -86,3 +86,12 @@ POST /hoondok/me/jeongseong the `duration_days` request property's min was set t
 # 2026-12-18 초대 코드 가입 게이트 제거 — 선택 필드였고 운영에서 꺼져 있었다. 우리 웹은 이 필드를 보내지 않는다.
 POST /hoondok/auth/oauth/{provider}/start removed the request property `invite_code`
 POST /hoondok/auth/signup removed the request property `invite_code`
+# 2027-01-02 fastapi 0.165.1 부터 업로드 파일에 `format: binary` 를 함께 적는다. 표기만 늘었고 보내는 방식(multipart)과 생성 SDK 는 그대로다.
+POST /admin/data-sources/upload the `file` request property `format` changed from `none` to `binary`
+POST /admin/hoondok/ai-daily/{content_id}/images the `file` request property `format` changed from `none` to `binary`
+POST /admin/hoondok/ai-summaries/{unit_id}/media the `file` request property `format` changed from `none` to `binary`
+POST /admin/hoondok/bgm/tracks the `audio` request property `format` changed from `none` to `binary`
+POST /admin/hoondok/bgm/tracks the `image` request property `format` changed from `none` to `binary`
+PUT /admin/hoondok/bgm/tracks/{track_id}/{kind} the `file` request property `format` changed from `none` to `binary`
+PUT /admin/hoondok/content-rights/series/{series}/cover the `file` request property `format` changed from `none` to `binary`
+POST /admin/hoondok/hero/images the `file` request property `format` changed from `none` to `binary`
