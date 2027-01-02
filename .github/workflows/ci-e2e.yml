@@ -25,9 +25,9 @@ jobs:
         with:
           node-version: "24"
           cache: pnpm
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          version: "0.10.4"
+          version: "0.13.17"
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
@@ -39,14 +39,14 @@ jobs:
       - name: Migrate and seed fixture accounts
         working-directory: apps/api
         run: |
-          uv run alembic upgrade head
-          uv run python scripts/create_admin.py "$DEMO_ADMIN_EMAIL" test1234
-          uv run python scripts/create_admin.py admin@test.com test1234
-          uv run python scripts/seed_chatbot_configs.py
-          uv run python scripts/seed_daily_readings.py
-          uv run python scripts/seed_hoondok_user.py hoondok@example.com test1234 --name 시드식구
-          uv run python scripts/seed_hoondok_journey.py
-          uv run python scripts/seed_hoondok_summaries.py
+          uv run --frozen alembic upgrade head
+          uv run --frozen python scripts/create_admin.py "$DEMO_ADMIN_EMAIL" test1234
+          uv run --frozen python scripts/create_admin.py admin@test.com test1234
+          uv run --frozen python scripts/seed_chatbot_configs.py
+          uv run --frozen python scripts/seed_daily_readings.py
+          uv run --frozen python scripts/seed_hoondok_user.py hoondok@example.com test1234 --name 시드식구
+          uv run --frozen python scripts/seed_hoondok_journey.py
+          uv run --frozen python scripts/seed_hoondok_summaries.py
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()

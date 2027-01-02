@@ -58,7 +58,7 @@ verify: ## 작업 완료 전 단일 검증 — `make fix` 뒤 `make ci`
 
 ci: ## ci.yml 과 같은 검증 (API·웹·관리자·계약·저장소 검사). E2E 는 `make e2e`
 	@cd apps/api && uv sync --frozen
-	@cd apps/api && GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest -q
+	@cd apps/api && GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run --frozen pytest -q
 	@cd apps/api && uv run --frozen ruff check .
 	@cd apps/api && uv run --frozen ruff format --check .
 	@cd apps/api && uv run --frozen basedpyright -p pyproject.toml
@@ -98,18 +98,18 @@ e2e: ## 두 앱 + API 통합 E2E — ci-e2e.yml 과 같은 격리 compose·시�
 	  QDRANT_URL=http://127.0.0.1:16333 ADMIN_FRONTEND_URL=http://localhost:3001 \
 	  WEB_FRONTEND_URL=http://127.0.0.1:3000 EMBED_BATCH_SLEEP=0.001 \
 	  DEMO_ADMIN_EMAIL=$(E2E_ADMIN_EMAIL) E2E_ADMIN_EMAIL=$(E2E_ADMIN_EMAIL); \
-	(cd apps/api && uv run alembic upgrade head \
-	  && uv run python scripts/create_admin.py $(E2E_ADMIN_EMAIL) test1234 \
-	  && uv run python scripts/create_admin.py admin@test.com test1234 \
-	  && uv run python scripts/seed_chatbot_configs.py \
-	  && uv run python scripts/seed_daily_readings.py \
-	  && uv run python scripts/seed_hoondok_user.py hoondok@example.com test1234 --name 시드식구 \
-	  && uv run python scripts/seed_hoondok_journey.py \
-	  && uv run python scripts/seed_hoondok_summaries.py) \
+	(cd apps/api && uv run --frozen alembic upgrade head \
+	  && uv run --frozen python scripts/create_admin.py $(E2E_ADMIN_EMAIL) test1234 \
+	  && uv run --frozen python scripts/create_admin.py admin@test.com test1234 \
+	  && uv run --frozen python scripts/seed_chatbot_configs.py \
+	  && uv run --frozen python scripts/seed_daily_readings.py \
+	  && uv run --frozen python scripts/seed_hoondok_user.py hoondok@example.com test1234 --name 시드식구 \
+	  && uv run --frozen python scripts/seed_hoondok_journey.py \
+	  && uv run --frozen python scripts/seed_hoondok_summaries.py) \
 	&& pnpm test:e2e
 
 backend-test: ## backend 전체 pytest (ci-api.yml 과 같은 env·범위)
-	@cd apps/api && GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run pytest
+	@cd apps/api && GEMINI_API_KEY=test-key-for-ci EMBED_BATCH_SLEEP=0.001 uv run --frozen pytest
 
 ##@ 배포 — 비상 경로 (정상 경로는 GitHub Actions Release, infra/oracle-vm/README.md §배포와 롤백)
 #

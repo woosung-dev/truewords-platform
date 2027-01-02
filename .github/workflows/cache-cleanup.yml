@@ -51,10 +51,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           # ci-*.yml 과 같은 버전으로 고정. latest 는 어느 날 uv.lock 해석이 달라져 조용히 깨진다.
-          version: "0.10.4"
+          version: "0.13.17"
 
       - uses: actions/setup-python@v7
         with:
@@ -89,7 +89,7 @@ jobs:
           fi
 
           echo "Running: scripts/cleanup_semantic_cache.py ${ARGS[*]}"
-          uv run python scripts/cleanup_semantic_cache.py "${ARGS[@]}"
+          uv run --frozen python scripts/cleanup_semantic_cache.py "${ARGS[@]}"
 
       # 실패를 사람이 알 수 있게 Issue 로 올린다. 예약 작업은 아무도 안 보고
       # 있어서, 조용히 실패하면 며칠이 지나간다 (2026-07-24~29 사고).
