@@ -8,7 +8,7 @@
 | 웹·관리자 화면 기준 | [훈독 디자인](specs/web/hoondok-design-system.md), [웹](specs/web/ui-ux.md), [관리자](specs/admin/ui-ux.md) |
 | 꺼진·예정·옛 경로 | [경로 현황](specs/web/route-status.md) |
 | 시스템 경계·기술 결정 | [모노레포 설계](architecture/2026-09-05-pwa-monorepo.md), [ADR](adr/) |
-| 개발·배포·복구 | [환경 설정](runbooks/environment-setup.md), [CI/CD](runbooks/ci-cd-pipeline.md), [훈독 롤아웃](runbooks/hoondok-pwa-rollout.md), [Oracle VM](../infra/oracle-vm/README.md) |
+| 개발·배포·복구 | [환경 설정](runbooks/environment-setup.md), [CI/CD](runbooks/ci-cd-pipeline.md), [훈독 롤아웃](runbooks/hoondok-pwa-rollout.md), [Qdrant 업그레이드](runbooks/qdrant-upgrade.md), [Oracle VM](../infra/oracle-vm/README.md) |
 | 남은 결정·운영 작업 | [TODO](TODO.md) |
 
 `plans/active/`의 기존 계획은 진행 중인 트랙의 범위와 인수 조건을 확인할 때만 사용한다. 오래된 `research/` 자료는 당시의 기록이며 현재 운영 상태나 테스트 결과를 뜻하지 않는다. 끝난 계획(`plans/completed/`)과 보관 문서(`archive/`)는 저장소에 두지 않는다. 과거 기록은 필요한 근거가 남은 것만 유지하고, 제거한 자료는 Git 이력에서 찾는다(두 폴더가 마지막으로 있던 커밋: `318ad53b`).
