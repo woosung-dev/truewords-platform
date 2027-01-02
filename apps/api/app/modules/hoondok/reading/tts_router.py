@@ -14,8 +14,7 @@ from app.core.common.schemas import ErrorResponse
 from app.modules.hoondok.dependencies import get_tts_service
 from app.modules.hoondok.reading.tts_schemas import TtsVoicesResponse
 from app.modules.hoondok.reading.tts_service import TtsAudio, TtsService
-from app.modules.identity.dependencies import get_current_user
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser
 from app.modules.safety.middleware import extract_client_ip
 from app.modules.safety.rate_limiter import RateLimiter
 
@@ -64,7 +63,7 @@ async def require_same_origin_fetch(request: Request) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF 검증 실패")
 
 
-async def check_tts_limit(request: Request, user: Annotated[User, Depends(get_current_user)]) -> None:
+async def check_tts_limit(request: Request, user: CurrentUser) -> None:
     tts_ip_limiter.check(extract_client_ip(request))
     tts_user_limiter.check(f"user:{user.id}")
 
@@ -94,7 +93,7 @@ async def get_tts_voices(service: Annotated[TtsService, Depends(get_tts_service)
 async def get_chunk_audio(
     chunk_id: Annotated[str, Path(max_length=128)],
     voice: Annotated[str, Query(max_length=16)],
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[TtsService, Depends(get_tts_service)],
 ) -> Response:
     """API-HD-045 원문 뷰 단락(청크) 1개의 mp3. 본문은 서버가 display_text 로 조회한다. 옛 앱 호환용 — 제거 예정."""
@@ -111,7 +110,7 @@ async def get_sentence_audio(
     chunk_id: Annotated[str, Path(max_length=128)],
     index: Annotated[int, Path(ge=0, le=9999)],
     voice: Annotated[str, Query(max_length=16)],
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[TtsService, Depends(get_tts_service)],
     if_none_match: Annotated[str | None, Header(max_length=1024)] = None,
 ) -> Response:
@@ -132,7 +131,7 @@ async def get_ai_daily_sentence_audio(
     paragraph: Annotated[int, Path(ge=0, le=999)],
     index: Annotated[int, Path(ge=0, le=9999)],
     voice: Annotated[str, Query(max_length=16)],
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[TtsService, Depends(get_tts_service)],
     if_none_match: Annotated[str | None, Header(max_length=1024)] = None,
 ) -> Response:

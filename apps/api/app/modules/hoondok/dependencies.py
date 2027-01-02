@@ -5,10 +5,9 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import Depends, Response
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.clock import today_kst
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.core.config import settings
 from app.modules.admin.answer_term_dependencies import get_answer_term_rule_service
 from app.modules.admin.answer_term_service import AnswerTermRuleService
@@ -84,7 +83,7 @@ async def no_store(response: Response) -> None:
 
 
 async def get_hoondok_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> DailyReadingRepository:
     return DailyReadingRepository(session)
 
@@ -96,7 +95,7 @@ async def get_hoondok_service(
 
 
 async def get_mission_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> MissionLogRepository:
     return MissionLogRepository(session)
 
@@ -120,7 +119,7 @@ async def get_together_service(
 
 
 async def get_jeongseong_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> JeongseongRepository:
     return JeongseongRepository(session)
 
@@ -140,7 +139,7 @@ async def get_jeongseong_service(
 
 
 async def get_official_jeongseong_service(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
     jeongseong: Annotated[JeongseongService, Depends(get_jeongseong_service)],
     today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> OfficialJeongseongService:
@@ -152,12 +151,12 @@ async def get_official_jeongseong_service(
     )
 
 
-async def get_journey_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> JourneyRepository:
+async def get_journey_repository(session: DbSession) -> JourneyRepository:
     return JourneyRepository(session)
 
 
 async def get_library_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> LibraryRepository:
     return LibraryRepository(session)
 
@@ -169,7 +168,7 @@ async def get_library_service(
 
 
 async def get_library_category_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> LibraryCategoryRepository:
     return LibraryCategoryRepository(session)
 
@@ -185,7 +184,7 @@ _voice_skip_corpus = CorpusCache()
 
 
 async def get_voice_skip_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> VoiceSkipRepository:
     return VoiceSkipRepository(session)
 
@@ -208,7 +207,7 @@ async def get_journey_service(
     return JourneyService(repo, get_raw_client(), periods, library=library, categories=categories, skips=skips)
 
 
-async def get_tts_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> TtsRepository:
+async def get_tts_repository(session: DbSession) -> TtsRepository:
     return TtsRepository(session)
 
 
@@ -230,7 +229,7 @@ async def get_tts_service(
 
 
 async def get_notification_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> NotificationRepository:
     return NotificationRepository(session)
 
@@ -241,7 +240,7 @@ async def get_notification_service(
     return NotificationService(repo)
 
 
-async def get_card_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> CardRepository:
+async def get_card_repository(session: DbSession) -> CardRepository:
     return CardRepository(session)
 
 
@@ -254,7 +253,7 @@ async def get_card_admin_service(repo: Annotated[CardRepository, Depends(get_car
 
 
 async def get_meditation_record_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> MeditationRecordRepository:
     return MeditationRecordRepository(session)
 
@@ -268,7 +267,7 @@ async def get_meditation_record_service(
 
 
 async def get_weekly_bookmark_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> WeeklyBookmarkRepository:
     return WeeklyBookmarkRepository(session)
 
@@ -285,7 +284,7 @@ async def get_weekly_bookmark_service(
 
 
 async def get_card_collection_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> CardCollectionRepository:
     return CardCollectionRepository(session)
 
@@ -300,7 +299,7 @@ async def get_card_collection_service(
 
 
 async def get_jeongseong_closing_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> JeongseongClosingRepository:
     return JeongseongClosingRepository(session)
 
@@ -313,7 +312,7 @@ async def get_jeongseong_closing_service(
     return JeongseongClosingService(repo, CardService(cards, today_fn), today_fn=today_fn)
 
 
-async def get_notice_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> NoticeRepository:
+async def get_notice_repository(session: DbSession) -> NoticeRepository:
     return NoticeRepository(session)
 
 
@@ -328,7 +327,7 @@ async def get_notice_admin_service(
 
 
 async def get_public_question_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> PublicQuestionRepository:
     return PublicQuestionRepository(session)
 
@@ -345,7 +344,7 @@ async def get_public_question_admin_service(
     return PublicQuestionAdminService(repo)
 
 
-async def get_ask_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> AskRepository:
+async def get_ask_repository(session: DbSession) -> AskRepository:
     return AskRepository(session)
 
 
@@ -355,7 +354,7 @@ async def get_ask_service(repo: Annotated[AskRepository, Depends(get_ask_reposit
 
 
 async def get_ask_chat_service(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
     chatbot_service: Annotated[ChatbotService, Depends(get_chatbot_service)],
     ingestion_repo: Annotated[IngestionJobRepository, Depends(get_ingestion_repository)],
     term_rule_service: Annotated[AnswerTermRuleService, Depends(get_answer_term_rule_service)],
@@ -383,7 +382,7 @@ async def get_ask_stream_service(
 
 
 async def get_hoondok_stats_service(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
     today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> HoondokStatsService:
     """API-HD-073 관리자 오늘 운영 요약."""
@@ -391,12 +390,12 @@ async def get_hoondok_stats_service(
 
 
 async def get_meditation_share_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> MeditationShareRepository:
     return MeditationShareRepository(session)
 
 
-async def get_note_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> NoteRepository:
+async def get_note_repository(session: DbSession) -> NoteRepository:
     return NoteRepository(session)
 
 
@@ -408,7 +407,7 @@ async def get_note_service(
 
 
 async def get_read_range_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> ReadRangeRepository:
     return ReadRangeRepository(session)
 
@@ -420,7 +419,7 @@ async def get_read_range_service(
 
 
 async def get_user_prefs_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> UserPrefsRepository:
     return UserPrefsRepository(session)
 
@@ -432,7 +431,7 @@ async def get_user_prefs_service(
 
 
 async def get_user_personal_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> UserPersonalRepository:
     return UserPersonalRepository(session)
 
@@ -444,7 +443,7 @@ async def get_user_personal_service(
 
 
 async def get_recent_search_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> RecentSearchRepository:
     return RecentSearchRepository(session)
 

@@ -17,8 +17,7 @@ from app.modules.hoondok.read_ranges.read_ranges_schemas import (
     ReadRangesSaved,
 )
 from app.modules.hoondok.read_ranges.read_ranges_service import ReadRangeService
-from app.modules.identity.dependencies import get_current_user
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"], dependencies=[Depends(no_store)])
 
@@ -26,7 +25,7 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"], dependencies=[Depends(no
 @router.get("/me/read-ranges", response_model=ReadRanges)
 async def get_my_read_ranges(
     volume: Annotated[str, Query(min_length=1, max_length=VOLUME_LENGTH_MAX)],
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[ReadRangeService, Depends(get_read_range_service)],
 ) -> ReadRanges:
     """API-HD-118 이 권에서 끝까지 읽은 범위. 없으면 ranges=[]. 401 미인증."""
@@ -41,7 +40,7 @@ async def get_my_read_ranges(
 )
 async def add_my_read_ranges(
     data: ReadRangesInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[ReadRangeService, Depends(get_read_range_service)],
 ) -> ReadRangesSaved:
     """API-HD-119 읽은 범위 더하기. 서버 범위와 합쳐 보낸 권마다 돌려준다. 422 형식, 403 CSRF, 401 미인증."""

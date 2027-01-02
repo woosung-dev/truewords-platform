@@ -9,8 +9,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin, verify_csrf
-from app.modules.admin.service import AdminService
+from app.modules.admin.dependencies import (
+    Audit,
+    CurrentAdmin,
+    verify_csrf,
+)
 from app.modules.hoondok.cards.cards_schemas import (
     CardAdminCreate,
     CardAdminItem,
@@ -31,7 +34,7 @@ cards_admin_router = APIRouter(
 @cards_admin_router.get("", response_model=CardAdminListResponse)
 async def list_cards(
     service: Annotated[CardAdminService, Depends(get_card_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     status_filter: Annotated[CardStatus | None, Query(alias="status")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = 50,
@@ -44,8 +47,8 @@ async def list_cards(
 async def create_card(
     data: CardAdminCreate,
     service: Annotated[CardAdminService, Depends(get_card_admin_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> CardAdminItem:
     """API-HD-052 카드 등록 → 201. 409 같은 날짜 고정, 422 검증."""
     created = await service.create_with_audit(data, admin_service, current_admin["user_id"])
@@ -57,8 +60,8 @@ async def update_card(
     card_id: uuid.UUID,
     data: CardAdminUpdate,
     service: Annotated[CardAdminService, Depends(get_card_admin_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> CardAdminItem:
     """API-HD-052 활성화·중지(status)·날짜 고정(pinned_on, null 이면 해제). 404 없음, 409 날짜 충돌, 422 그 밖의 필드(text 포함)."""
     updated = await service.update_with_audit(card_id, data, admin_service, current_admin["user_id"])

@@ -25,15 +25,14 @@ from app.modules.hoondok.meditate_record.record_schemas import (
     MyMeditationRecord,
 )
 from app.modules.hoondok.meditate_record.record_service import MeditationRecordService
-from app.modules.identity.dependencies import get_current_user
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"], dependencies=[Depends(no_store)])
 
 
 @router.get("/me/meditate/record", response_model=MyMeditationRecord)
 async def get_my_meditation_record(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> MyMeditationRecord:
     """API-HD-094 오늘(서버 훈독 날짜) 편성된 글에 대한 내 네 단계 훈독 기록. 없으면 record=null."""
@@ -43,7 +42,7 @@ async def get_my_meditation_record(
 @router.put("/me/meditate/record", response_model=MeditationRecordSaved, dependencies=[Depends(verify_csrf)])
 async def put_my_meditation_record(
     data: MeditationRecordInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> MeditationRecordSaved:
     """API-HD-094 저장. source=user 는 덮어쓰고 source=guest 는 오늘 이미 마친 기록을 그대로 둔다.
@@ -53,7 +52,7 @@ async def put_my_meditation_record(
 
 @router.get("/me/meditate/records", response_model=MeditationHistory)
 async def list_my_meditation_records(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
     before: Annotated[date | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=HISTORY_LIMIT_MAX)] = HISTORY_LIMIT,
@@ -65,7 +64,7 @@ async def list_my_meditation_records(
 @router.get("/me/meditate/records/{open_date}", response_model=MeditationDay)
 async def get_my_meditation_day(
     open_date: date,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> MeditationDay:
     """API-HD-096 그날 내 기록 하루 보기. 없거나 마치지 않았으면 404."""
@@ -75,7 +74,7 @@ async def get_my_meditation_day(
 @router.put("/me/meditate/record/card", response_model=MeditationCard, dependencies=[Depends(verify_csrf)])
 async def put_my_meditation_card(
     data: MeditationCardInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> MeditationCard:
     """API-HD-107 오늘 마친 훈독의 카드 남기기·고치기(멱등, 하루 한 장).
@@ -85,7 +84,7 @@ async def put_my_meditation_card(
 
 @router.get("/me/meditate/record/cards", response_model=MeditationCardList)
 async def list_my_meditation_cards(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> MeditationCardList:
     """API-HD-108 내가 남긴 카드 — 남긴 시각 최근 순. 원문을 보여 줄 수 없게 된 글의 카드는 빠진다. 401 미인증."""
@@ -99,7 +98,7 @@ async def list_my_meditation_cards(
 )
 async def delete_my_meditation_card(
     record_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> None:
     """API-HD-109 남기지 않기 — 카드 칸을 비우고 담긴 모음에서도 뺀다(카드가 없어도 204). 404 남의·없는 기록, 403 CSRF, 401 미인증."""
@@ -113,7 +112,7 @@ async def delete_my_meditation_card(
 )
 async def mark_my_meditation_card_shared(
     record_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> MeditationCard:
     """API-HD-110 카드를 보냈다고 표시 — 처음 보낸 시각만 남긴다. 404 남긴 카드 없음, 403 CSRF, 401 미인증."""

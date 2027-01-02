@@ -7,8 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import StreamingResponse
 
 from app.modules.admin.dependencies import (
-    AdminPrincipal,
-    get_current_admin,
+    CurrentAdmin,
     require_admin_gate,
 )
 from app.modules.chat.anon_session import get_or_issue_session_id
@@ -69,7 +68,7 @@ async def chat_stream(
 
 @router.get("/chat/sessions", response_model=SessionListResponse)
 async def list_my_sessions(
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     service: Annotated[ChatService, Depends(get_chat_service)],
     limit: int = 100,
     offset: int = 0,
@@ -82,7 +81,7 @@ async def list_my_sessions(
 @router.get("/chat/sessions/{session_id}", response_model=SessionHistoryResponse)
 async def get_session_history(
     session_id: uuid.UUID,
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     service: Annotated[ChatService, Depends(get_chat_service)],
 ) -> SessionHistoryResponse:
     """단일 세션 대화 이력. 로그인 필수 + 소유권 검증 (본인 세션만)."""

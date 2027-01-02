@@ -5,18 +5,16 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from fastapi.responses import FileResponse
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT, UPLOAD_BODY_LIMIT
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.core.config import settings
 from app.modules.admin.dependencies import (
-    AdminPrincipal,
-    get_admin_service,
+    Audit,
+    CurrentAdmin,
     get_current_admin,
     verify_csrf,
 )
-from app.modules.admin.service import AdminService
 from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.content_admin.source_repository import SourceRepository
 from app.modules.hoondok.content_admin.source_service import SourceService
@@ -54,7 +52,7 @@ admin_router = APIRouter(
 )
 
 
-def service(session: Annotated[AsyncSession, Depends(get_async_session)]):
+def service(session: DbSession):
     client = get_raw_client()
     sources = SourceService(SourceRepository(session), client, settings.collection_name)
     return SummaryService(SummaryRepository(session), settings.hoondok_summary_media_dir, client, sources)
@@ -149,8 +147,8 @@ async def admin_external_check(
 async def admin_external_import(
     data: SummaryExternalImportInput,
     ext: Annotated[SummaryExternalService, Depends(external_service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """다시 검사해 통과한 건만 초안으로 저장한다. 이미 있는 단위는 작업본만 덮어쓴다(공개본 유지, versions 확인)."""
     return await ext.import_(data.raw, data.strict, data.source_label, data.versions, audit, admin["user_id"])
@@ -168,8 +166,8 @@ async def admin_summary_detail(
 async def create_summary(
     data: SummaryInput,
     svc: Annotated[SummaryService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     return await svc.create(data, audit, admin["user_id"])
 
@@ -179,8 +177,8 @@ async def update_summary(
     unit_id: uuid.UUID,
     data: SummaryUpdate,
     svc: Annotated[SummaryService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     return await svc.update(unit_id, data, audit, admin["user_id"])
 
@@ -190,8 +188,8 @@ async def delete_summary(
     unit_id: uuid.UUID,
     version: Annotated[int, Query(ge=1)],
     svc: Annotated[SummaryService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     """요약 단위 삭제. 공개 중이면 409(먼저 내림). 그림 파일도 지운다."""
     await svc.delete(unit_id, version, audit, admin["user_id"])
@@ -203,8 +201,8 @@ async def summary_action(
     unit_id: uuid.UUID,
     data: SummaryActionInput,
     svc: Annotated[SummaryService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     return await svc.action(unit_id, data, audit, admin["user_id"])
 
@@ -216,8 +214,8 @@ async def upload_summary_image(
     unit_id: uuid.UUID,
     file: Annotated[UploadFile, File()],
     svc: Annotated[SummaryService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     blob = await file.read(10 * 1024 * 1024 + 1)
     return await svc.upload(unit_id, blob, audit, admin["user_id"])

@@ -1,8 +1,10 @@
 """PostgreSQL AsyncSession 팩토리. 요청 스코프 + 백그라운드 태스크용."""
 
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
 from asyncpg.exceptions import DataError
+from fastapi import Depends
 from sqlalchemy import event
 from sqlalchemy.engine import ExceptionContext
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -57,6 +59,10 @@ async def get_async_session() -> AsyncGenerator[AsyncSession]:
     """요청 스코프 세션. Depends()로 주입."""
     async with async_session_factory() as session:
         yield session
+
+
+# 요청 하나가 함께 쓰는 DB 세션.
+DbSession = Annotated[AsyncSession, Depends(get_async_session)]
 
 
 # audit 2차 R-5 (2026-05-15, opus 메타 P1 신규 finding): `get_background_session()`

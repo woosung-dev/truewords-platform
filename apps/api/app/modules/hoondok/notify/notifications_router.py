@@ -13,8 +13,7 @@ from app.modules.hoondok.notify.notifications_schemas import (
     PushSubscriptionResponse,
 )
 from app.modules.hoondok.notify.notifications_service import NotificationService
-from app.modules.identity.dependencies import get_current_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, verify_csrf
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
@@ -29,7 +28,7 @@ async def get_push_config(
 
 @router.get("/me/notifications", response_model=NotificationPreferenceResponse)
 async def get_notifications(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> NotificationPreferenceResponse:
     """API-HD-020 알림 설정. 저장된 행이 없으면 기본값(끔·06:00·neutral). 401 미인증."""
@@ -43,7 +42,7 @@ async def get_notifications(
 )
 async def put_notifications(
     data: NotificationPreferenceInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> NotificationPreferenceResponse:
     """API-HD-020 알림 설정 전체 교체. 422 시각 형식, 403 CSRF, 401 미인증."""
@@ -58,7 +57,7 @@ async def put_notifications(
 )
 async def create_push_subscription(
     data: PushSubscriptionInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> PushSubscriptionResponse:
     """API-HD-021 구독 등록(endpoint upsert). 409 PUSH_DISABLED, 422 형식, 403 CSRF, 401 미인증."""
@@ -68,7 +67,7 @@ async def create_push_subscription(
 @router.delete("/me/push", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 async def delete_push_subscription(
     endpoint: Annotated[str, Query(min_length=1, max_length=2048)],
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> None:
     """API-HD-022 구독 해지. 본인 것만 지우고 없어도 204. 403 CSRF, 401 미인증."""

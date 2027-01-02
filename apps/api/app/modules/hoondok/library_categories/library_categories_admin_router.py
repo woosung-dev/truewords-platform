@@ -11,12 +11,11 @@ from fastapi import APIRouter, Depends, Response, status
 
 from app.modules.admin.dependencies import (
     AdminPrincipal,
-    get_admin_service,
+    Audit,
     require_admin_role,
     verify_csrf,
 )
 from app.modules.admin.models import AdminRole
-from app.modules.admin.service import AdminService
 from app.modules.hoondok.dependencies import get_library_category_admin_service
 from app.modules.hoondok.library_categories.library_categories_schemas import (
     LibraryCategoryAdminItem,
@@ -48,7 +47,7 @@ async def list_library_categories(
 async def create_library_category(
     data: LibraryCategoryCreate,
     service: Annotated[LibraryCategoryAdminService, Depends(get_library_category_admin_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    admin_service: Audit,
     current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> LibraryCategoryAdminItem:
     """API-HD-149 분류 만들기 → 201(맨 뒤 순서). 409 같은 이름, 422 알 수 없는 시리즈, 403 viewer."""
@@ -60,7 +59,7 @@ async def update_library_category(
     category_id: uuid.UUID,
     data: LibraryCategoryUpdate,
     service: Annotated[LibraryCategoryAdminService, Depends(get_library_category_admin_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    admin_service: Audit,
     current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> LibraryCategoryAdminItem:
     """API-HD-150 이름·보이기·순서·시리즈 바꾸기(보낸 필드만). 404 없음, 409 같은 이름, 422 알 수 없는 시리즈, 403 viewer."""
@@ -71,7 +70,7 @@ async def update_library_category(
 async def delete_library_category(
     category_id: uuid.UUID,
     service: Annotated[LibraryCategoryAdminService, Depends(get_library_category_admin_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    admin_service: Audit,
     current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> Response:
     """API-HD-151 분류 지우기 → 204. 넣어 둔 시리즈는 분류 없음으로 돌아간다. 404 없음, 403 viewer."""

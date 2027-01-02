@@ -5,15 +5,14 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.common.database import async_session_factory, get_async_session
+from app.core.common.database import DbSession, async_session_factory
 from app.modules.pipeline.ingestion_repository import IngestionJobRepository
 from app.modules.pipeline.ingestion_service import IngestionJobService
 
 
 async def get_ingestion_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> IngestionJobRepository:
     return IngestionJobRepository(session)
 

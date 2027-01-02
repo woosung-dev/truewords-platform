@@ -19,8 +19,11 @@ from app.modules.hoondok.ask.public_questions_schemas import (
 )
 from app.modules.hoondok.ask.public_questions_service import PublicQuestionService
 from app.modules.hoondok.dependencies import get_public_question_service
-from app.modules.identity.dependencies import get_current_user, get_optional_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import (
+    CurrentUser,
+    OptionalUser,
+    verify_csrf,
+)
 from app.modules.safety.middleware import check_question_view_rate_limit, extract_client_ip
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
@@ -29,7 +32,7 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 @router.get("/questions", response_model=PublicQuestionListResponse)
 async def list_public_questions(
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
-    user: Annotated[User | None, Depends(get_optional_user)],
+    user: OptionalUser,
     q: Annotated[str | None, Query(max_length=100, description="질문 문장 부분 일치(대소문자 무시)")] = None,
     cursor: Annotated[str | None, Query(max_length=32, description="직전 응답의 next_cursor")] = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
@@ -46,7 +49,7 @@ async def list_public_questions(
 async def get_public_question(
     question_id: str,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
-    user: Annotated[User | None, Depends(get_optional_user)],
+    user: OptionalUser,
 ) -> PublicQuestionDetail:
     """공개 질문 1건. published 가 아니면(검토 중·숨김·없음) 404. 로그인했으면 bookmarked 를 채운다."""
     return await service.get_public(question_id, user.id if user else None)
@@ -61,7 +64,7 @@ async def record_public_question_view(
     question_id: str,
     request: Request,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
-    user: Annotated[User | None, Depends(get_optional_user)],
+    user: OptionalUser,
 ) -> Response:
     """조회 1회 기록 — 본문 없음. (질문, 조회자, KST 날짜)당 한 번만 센다. 로그인 계정이 우선, 익명은 클라이언트 IP(HMAC 해시).
 
@@ -78,7 +81,7 @@ async def record_public_question_view(
 )
 async def put_public_question_bookmark(
     question_id: str,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
 ) -> Response:
     """추천 질문 담기(멱등). published 가 아니면 404, 401 미인증, 403 CSRF."""
@@ -93,7 +96,7 @@ async def put_public_question_bookmark(
 )
 async def delete_public_question_bookmark(
     question_id: str,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
 ) -> Response:
     """담기 해제(멱등). 공개가 내려갔거나 없는 질문이어도 204 — 남은 저장을 지울 수 있다."""
@@ -103,7 +106,7 @@ async def delete_public_question_bookmark(
 
 @router.get("/me/question-bookmarks", response_model=PublicQuestionBookmarkListResponse)
 async def list_my_question_bookmarks(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> PublicQuestionBookmarkListResponse:
@@ -119,7 +122,7 @@ async def list_my_question_bookmarks(
 )
 async def submit_public_question(
     data: PublicQuestionCreate,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
 ) -> MyPublicQuestionItem:
     """공개 신청 → status=pending. 본인 재신청은 기존 신청을 돌려준다.
@@ -132,7 +135,7 @@ async def submit_public_question(
 
 @router.get("/me/questions", response_model=MyPublicQuestionListResponse)
 async def list_my_public_questions(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
 ) -> MyPublicQuestionListResponse:
     """내 공개 신청과 상태(최근 신청순). 401 미인증."""
@@ -146,7 +149,7 @@ async def list_my_public_questions(
 )
 async def delete_my_public_question(
     question_id: str,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[PublicQuestionService, Depends(get_public_question_service)],
 ) -> Response:
     """내 신청 삭제 — 바로 비노출되고 되살릴 수 없다. 남의 것·없는 것은 404."""

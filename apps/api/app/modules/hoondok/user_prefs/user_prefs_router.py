@@ -11,8 +11,7 @@ from app.modules.hoondok.dependencies import get_user_prefs_service
 from app.modules.hoondok.user_prefs.card_photos import CardPhoto, CardPhotoInput
 from app.modules.hoondok.user_prefs.user_prefs_schemas import UserPrefs, UserPrefsPatch
 from app.modules.hoondok.user_prefs.user_prefs_service import UserPrefsService
-from app.modules.identity.dependencies import get_current_user
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
@@ -24,7 +23,7 @@ def _no_store(response: Response) -> None:
 @router.get("/me/prefs", response_model=UserPrefs)
 async def get_my_prefs(
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPrefsService, Depends(get_user_prefs_service)],
 ) -> UserPrefs:
     """API-HD-120 내 화면 설정. 저장한 적이 없으면 빈 값. 401 미인증."""
@@ -36,7 +35,7 @@ async def get_my_prefs(
 async def patch_my_prefs(
     data: UserPrefsPatch,
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPrefsService, Depends(get_user_prefs_service)],
 ) -> UserPrefs:
     """API-HD-121 보낸 칸만 바꾼다(source=device 는 서버 값 우선 합치기). 422 형식, 403 CSRF, 401 미인증."""
@@ -47,7 +46,7 @@ async def patch_my_prefs(
 @router.get("/me/card-photos")
 async def my_card_photos(
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPrefsService, Depends(get_user_prefs_service)],
 ) -> list[CardPhoto]:
     _no_store(response)
@@ -63,7 +62,7 @@ async def my_card_photos(
 async def add_card_photo(
     data: CardPhotoInput,
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPrefsService, Depends(get_user_prefs_service)],
 ) -> CardPhoto:
     _no_store(response)
@@ -73,7 +72,7 @@ async def add_card_photo(
 @router.delete("/me/card-photos/{photo_id}", dependencies=[Depends(verify_csrf)], status_code=204)
 async def delete_card_photo(
     photo_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPrefsService, Depends(get_user_prefs_service)],
 ) -> None:
     await service.delete_photo(user.id, photo_id)

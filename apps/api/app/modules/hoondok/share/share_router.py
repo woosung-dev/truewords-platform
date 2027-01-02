@@ -6,12 +6,10 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.csrf import verify_csrf
-from app.core.common.database import get_async_session
-from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin
-from app.modules.admin.service import AdminService
+from app.core.common.database import DbSession
+from app.modules.admin.dependencies import Audit, CurrentAdmin
 from app.modules.hoondok.share.share_repository import MeditationShareRepository
 from app.modules.hoondok.share.share_schemas import (
     MeditationShareAdminItem,
@@ -23,8 +21,7 @@ from app.modules.hoondok.share.share_schemas import (
     ShareStatus,
 )
 from app.modules.hoondok.share.share_service import MeditationShareService
-from app.modules.identity.dependencies import get_current_user, get_optional_user
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, OptionalUser
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 admin_router = APIRouter(
@@ -32,7 +29,7 @@ admin_router = APIRouter(
 )
 
 
-async def get_share_service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> MeditationShareService:
+async def get_share_service(session: DbSession) -> MeditationShareService:
     return MeditationShareService(MeditationShareRepository(session))
 
 
@@ -43,7 +40,7 @@ def _no_store(response: Response) -> None:
 @router.get("/meditate/shares", response_model=MeditationShareFeed)
 async def list_meditation_shares(
     response: Response,
-    user: Annotated[User | None, Depends(get_optional_user)],
+    user: OptionalUser,
     service: Annotated[MeditationShareService, Depends(get_share_service)],
     before: Annotated[datetime | None, Query()] = None,
 ) -> MeditationShareFeed:
@@ -55,7 +52,7 @@ async def list_meditation_shares(
 @router.get("/me/meditate/share", response_model=MyMeditationShare)
 async def get_my_meditation_share(
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationShareService, Depends(get_share_service)],
 ) -> MyMeditationShare:
     """API-HD-088 오늘 내 나눔."""
@@ -66,7 +63,7 @@ async def get_my_meditation_share(
 @router.put("/me/meditate/share", response_model=MyMeditationShare, dependencies=[Depends(verify_csrf)])
 async def put_my_meditation_share(
     data: MeditationShareInput,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationShareService, Depends(get_share_service)],
 ) -> MyMeditationShare:
     """API-HD-088 나누기(다시 나누면 덮어쓴다). 409 오늘 편성분이 아님 · 오늘 마친 기록이 없음."""
@@ -75,7 +72,7 @@ async def put_my_meditation_share(
 
 @router.delete("/me/meditate/share", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 async def delete_my_meditation_share(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MeditationShareService, Depends(get_share_service)],
 ) -> Response:
     """API-HD-088 나눔 내리기 → 204(없어도 204)."""
@@ -86,7 +83,7 @@ async def delete_my_meditation_share(
 @admin_router.get("", response_model=MeditationShareAdminList)
 async def admin_list_meditation_shares(
     service: Annotated[MeditationShareService, Depends(get_share_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
     day: Annotated[date | None, Query(alias="date")] = None,
     status_filter: Annotated[ShareStatus | None, Query(alias="status")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
@@ -101,8 +98,8 @@ async def admin_update_meditation_share(
     share_id: uuid.UUID,
     data: MeditationShareAdminUpdate,
     service: Annotated[MeditationShareService, Depends(get_share_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    admin_service: Audit,
+    current_admin: CurrentAdmin,
 ) -> MeditationShareAdminItem:
     """API-HD-090 숨기기·다시 보이기."""
     return await service.admin_set_status(share_id, data.status, admin_service, current_admin["user_id"])

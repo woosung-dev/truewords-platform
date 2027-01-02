@@ -4,10 +4,9 @@ import uuid
 from typing import Annotated, TypedDict
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.csrf import verify_csrf  # noqa: F401 — 기존 import 경로 유지
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.core.config import settings
 from app.modules.admin.analytics_repository import AnalyticsRepository
 from app.modules.admin.analytics_service import AnalyticsService
@@ -28,7 +27,7 @@ class AdminPrincipal(TypedDict):
 
 
 async def get_admin_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> AdminRepository:
     return AdminRepository(session)
 
@@ -39,8 +38,12 @@ async def get_admin_service(
     return AdminService(repo)
 
 
+# 감사 로그를 남기는 관리자 서비스.
+Audit = Annotated[AdminService, Depends(get_admin_service)]
+
+
 async def get_analytics_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> AnalyticsRepository:
     return AnalyticsRepository(session)
 
@@ -72,6 +75,10 @@ async def get_current_admin(request: Request) -> AdminPrincipal:
     }
 
 
+# 로그인한 관리자. 역할 제한이 필요하면 쓰지 말고 require_admin_role(...) 을 직접 적는다.
+CurrentAdmin = Annotated[AdminPrincipal, Depends(get_current_admin)]
+
+
 # 역할 순서 — 뒤로 갈수록 권한이 넓다(AdminRole). 목록에 없는 역할은 아무 권한도 없다.
 _ROLE_RANK = {AdminRole.VIEWER.value: 0, AdminRole.ADMIN.value: 1, AdminRole.SUPER_ADMIN.value: 2}
 
@@ -79,7 +86,7 @@ _ROLE_RANK = {AdminRole.VIEWER.value: 0, AdminRole.ADMIN.value: 1, AdminRole.SUP
 def require_admin_role(minimum: AdminRole):
     """`minimum` 이상 역할만 통과시키는 의존성을 만든다. 모자라면 403."""
 
-    async def check(current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)]) -> AdminPrincipal:
+    async def check(current_admin: CurrentAdmin) -> AdminPrincipal:
         rank = _ROLE_RANK.get(current_admin.get("role") or "")
         if rank is None or rank < _ROLE_RANK[minimum.value]:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="이 작업을 할 권한이 없어요")
@@ -96,7 +103,7 @@ def demo_admin_email() -> str:
 
 
 async def require_admin_gate(
-    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    current_admin: CurrentAdmin,
 ) -> AdminPrincipal:
     """시연 기간: 게이트 계정만 admin API 허용. 그 외/구 토큰(email 無)/게이트 미설정은 403."""
     gate = demo_admin_email()

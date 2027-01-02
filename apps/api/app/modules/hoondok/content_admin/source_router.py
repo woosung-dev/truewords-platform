@@ -4,12 +4,15 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.core.config import settings
-from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, get_current_admin, verify_csrf
-from app.modules.admin.service import AdminService
+from app.modules.admin.dependencies import (
+    Audit,
+    CurrentAdmin,
+    get_current_admin,
+    verify_csrf,
+)
 from app.modules.hoondok.content_admin.source_repository import SourceRepository
 from app.modules.hoondok.content_admin.source_schemas import (
     SourceBook,
@@ -31,7 +34,7 @@ router = APIRouter(
 )
 
 
-def service(session: Annotated[AsyncSession, Depends(get_async_session)]):
+def service(session: DbSession):
     return SourceService(SourceRepository(session), get_raw_client(), settings.collection_name)
 
 
@@ -85,8 +88,8 @@ async def create_range(
     data: SourceRangeInput,
     response: Response,
     svc: Annotated[SourceService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     private(response)
     return await svc.create_range(data, audit, admin["user_id"])
@@ -98,8 +101,8 @@ async def update_range(
     data: SourceRangeUpdate,
     response: Response,
     svc: Annotated[SourceService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     private(response)
     return await svc.update_range(range_id, data, audit, admin["user_id"])
@@ -111,8 +114,8 @@ async def split_range(
     data: SourceRangeSplit,
     response: Response,
     svc: Annotated[SourceService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     private(response)
     return await svc.split(range_id, data, audit, admin["user_id"])
@@ -124,8 +127,8 @@ async def merge_ranges(
     data: SourceRangeMerge,
     response: Response,
     svc: Annotated[SourceService, Depends(service)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
-    admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    audit: Audit,
+    admin: CurrentAdmin,
 ):
     private(response)
     return await svc.merge(range_id, data, audit, admin["user_id"])

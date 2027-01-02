@@ -2,18 +2,16 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.body_limits import LARGE_JSON_BODY_LIMIT
 from app.core.common.csrf import verify_csrf
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.modules.admin.dependencies import (
     AdminPrincipal,
-    get_admin_service,
+    Audit,
     require_admin_role,
 )
 from app.modules.admin.models import AdminRole
-from app.modules.admin.service import AdminService
 from app.modules.safety.exceptions import RateLimitExceededError
 from app.modules.safety.middleware import extract_client_ip
 from app.modules.safety.rate_limiter import RateLimiter
@@ -30,7 +28,7 @@ from .service import (
 )
 
 
-def service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> InquiryService:
+def service(session: DbSession) -> InquiryService:
     return InquiryService(InquiryRepository(session))
 
 
@@ -92,7 +90,7 @@ async def update_inquiry(
     data: InquiryUpdate,
     svc: Annotated[InquiryService, Depends(service)],
     actor: Annotated[AdminPrincipal, Depends(admin)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
+    audit: Audit,
 ) -> None:
     await svc.change(key, data, actor["user_id"], audit)
 
@@ -102,6 +100,6 @@ async def delete_inquiry(
     key: uuid.UUID,
     svc: Annotated[InquiryService, Depends(service)],
     actor: Annotated[AdminPrincipal, Depends(admin)],
-    audit: Annotated[AdminService, Depends(get_admin_service)],
+    audit: Audit,
 ) -> None:
     await svc.change(key, None, actor["user_id"], audit)

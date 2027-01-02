@@ -4,10 +4,9 @@ import uuid
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.csrf import verify_csrf  # noqa: F401 — 기존 import 경로 유지
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.core.config import settings
 from app.modules.admin.auth import decode_access_token
 from app.modules.hoondok.ask.asks_repository import AskRepository
@@ -69,7 +68,7 @@ def cookie_opts() -> dict:
 
 
 async def get_identity_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> UserRepository:
     return UserRepository(session)
 
@@ -196,6 +195,10 @@ async def get_optional_user(
     return session.user if session is not None else None
 
 
+# 로그인했으면 회원, 아니면 None.
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
 async def get_optional_session(
     request: Request,
     repo: Annotated[UserRepository, Depends(get_identity_repository)],
@@ -210,7 +213,11 @@ async def get_current_session(session: Annotated[AuthSession | None, Depends(get
     return session
 
 
-async def get_current_user(user: Annotated[User | None, Depends(get_optional_user)]) -> User:
+async def get_current_user(user: OptionalUser) -> User:
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="로그인이 필요합니다")
     return user
+
+
+# 로그인한 회원. 없으면 401.
+CurrentUser = Annotated[User, Depends(get_current_user)]

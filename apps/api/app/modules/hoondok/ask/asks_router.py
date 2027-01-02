@@ -13,8 +13,7 @@ from app.core.common.schemas import ErrorResponse
 from app.modules.hoondok.ask.asks_schemas import AskQuota, AskRequest, MyAskDetail, MyAskListResponse, MyAskUpdate
 from app.modules.hoondok.ask.asks_service import AskService
 from app.modules.hoondok.dependencies import get_ask_service, get_ask_stream_service
-from app.modules.identity.dependencies import get_current_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, verify_csrf
 from app.modules.safety.middleware import check_rate_limit
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
@@ -42,7 +41,7 @@ _SSE_HEADERS = {
 )
 async def ask_stream(
     data: AskRequest,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[AskService, Depends(get_ask_stream_service)],
 ) -> StreamingResponse:
     """훈독 AI 질문 SSE — 이벤트 계약은 /chat/stream 과 같다(chunk → sources → done).
@@ -55,7 +54,7 @@ async def ask_stream(
 
 @router.get("/me/asks/quota", response_model=AskQuota)
 async def get_my_ask_quota(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[AskService, Depends(get_ask_service)],
 ) -> AskQuota:
     """오늘(KST) 남은 질문 횟수. 401 미인증."""
@@ -64,7 +63,7 @@ async def get_my_ask_quota(
 
 @router.get("/me/asks", response_model=MyAskListResponse)
 async def list_my_asks(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[AskService, Depends(get_ask_service)],
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> MyAskListResponse:
@@ -75,7 +74,7 @@ async def list_my_asks(
 @router.get("/me/asks/{session_id}", response_model=MyAskDetail)
 async def get_my_ask(
     session_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[AskService, Depends(get_ask_service)],
 ) -> MyAskDetail:
     """대화 1건의 질문·답 차례. 남의 것·없는 것은 404."""
@@ -86,7 +85,7 @@ async def get_my_ask(
 async def update_my_ask(
     session_id: uuid.UUID,
     data: MyAskUpdate,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[AskService, Depends(get_ask_service)],
 ) -> MyAskDetail:
     """저장 표시 켜기·끄기. 남의 것·없는 것은 404."""
@@ -100,7 +99,7 @@ async def update_my_ask(
 )
 async def delete_my_ask(
     session_id: uuid.UUID,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[AskService, Depends(get_ask_service)],
 ) -> Response:
     """대화와 그 질문·답 기록 삭제. 공개 신청 복사본은 남는다(DELETE /hoondok/me/questions/{id} 로 따로 내린다). 404."""

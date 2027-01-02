@@ -11,19 +11,18 @@ from fastapi.responses import RedirectResponse
 from app.core.config import settings
 from app.modules.identity import oauth_flow
 from app.modules.identity.dependencies import (
+    CurrentUser,
+    OptionalUser,
     cookie_opts,
     get_current_session,
-    get_current_user,
     get_identity_service,
     get_login_providers,
     get_oauth_service,
     get_optional_session,
-    get_optional_user,
     get_user_data_purgers,
     verify_csrf,
 )
 from app.modules.identity.exceptions import IdentityError
-from app.modules.identity.models import User
 from app.modules.identity.oauth_service import OAuthService
 from app.modules.identity.oidc import LoginProvider
 from app.modules.identity.schemas import (
@@ -89,7 +88,7 @@ async def logout(response: Response) -> None:
 
 @router.get("/me", response_model=UserEnvelope)
 async def me(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[IdentityService, Depends(get_identity_service)],
 ) -> UserEnvelope:
     """API-HD-003 현재 사용자 + 로그인 수단. 401 미인증 — web features/identity 게이트가 온보딩으로 보낸다."""
@@ -99,7 +98,7 @@ async def me(
 @router.patch("/me", response_model=UserEnvelope, dependencies=[Depends(verify_csrf)])
 async def update_me(
     data: ProfileUpdateRequest,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[IdentityService, Depends(get_identity_service)],
 ) -> UserEnvelope:
     """표시 이름 변경 → 200 UserEnvelope. 앞뒤 공백 제거 후 1~64자가 아니면 422. 세션은 그대로 유지된다(쿠키 재발급 없음)."""
@@ -110,7 +109,7 @@ async def update_me(
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 async def delete_me(
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[IdentityService, Depends(get_identity_service)],
     purgers: Annotated[list[UserDataPurger], Depends(get_user_data_purgers)],
 ) -> None:
@@ -156,7 +155,7 @@ async def oauth_start(
     data: OAuthStartRequest,
     request: Request,
     response: Response,
-    user: Annotated[User | None, Depends(get_optional_user)],
+    user: OptionalUser,
     providers: Annotated[dict[str, LoginProvider], Depends(get_login_providers)],
 ) -> OAuthStartResponse:
     """제공자 로그인 시작 → 200 {authorization_url} + 흐름 쿠키(hoondok_oauth, 10분).

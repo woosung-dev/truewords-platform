@@ -3,19 +3,17 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Query, Response, UploadFile
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.common.body_limits import UPLOAD_BODY_LIMIT
 from app.core.common.clock import today_kst
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.modules.admin.dependencies import (
     AdminPrincipal,
-    get_admin_service,
+    Audit,
     require_admin_role,
     verify_csrf,
 )
 from app.modules.admin.models import AdminRole
-from app.modules.admin.service import AdminService
 from app.modules.admin.upload_route import AdminUploadRoute
 from app.modules.hoondok.hero.repository import HeroRepository
 from app.modules.hoondok.hero.service import (
@@ -44,7 +42,7 @@ admin_router = APIRouter(
 )
 
 
-def get_hero_service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> HeroService:
+def get_hero_service(session: DbSession) -> HeroService:
     return HeroService(HeroRepository(session))
 
 
@@ -52,12 +50,11 @@ Service = Annotated[HeroService, Depends(get_hero_service)]
 Writer = Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))]
 
 
-def get_studio(session: Annotated[AsyncSession, Depends(get_async_session)]) -> HeroStudio:
+def get_studio(session: DbSession) -> HeroStudio:
     return HeroStudio(HeroRepository(session))
 
 
 Studio = Annotated[HeroStudio, Depends(get_studio)]
-Audit = Annotated[AdminService, Depends(get_admin_service)]
 
 
 @router.get("/today")

@@ -9,8 +9,7 @@ from app.modules.hoondok.official.official_schemas import OfficialJeongseongCurr
 from app.modules.hoondok.official.official_service import OfficialJeongseongService
 from app.modules.hoondok.practice.schemas import JeongseongOfficialPeriod
 from app.modules.hoondok.practice.service import JeongseongService
-from app.modules.identity.dependencies import get_current_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, verify_csrf
 
 official_router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
@@ -31,7 +30,7 @@ async def get_official_jeongseong(
 )
 async def join_official_jeongseong(
     data: OfficialJeongseongJoin,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[OfficialJeongseongService, Depends(get_official_jeongseong_service)],
 ) -> JeongseongOfficialPeriod:
     """API-HD-133 함께하기. 이미 함께하면 그 참여를 그대로. 404 없음, 409 지금 공식 정성이 아님, 403 CSRF, 401 미인증."""
@@ -42,7 +41,7 @@ async def join_official_jeongseong(
     "/me/official-jeongseong", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)]
 )
 async def leave_official_jeongseong(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JeongseongService, Depends(get_jeongseong_service)],
 ) -> None:
     """API-HD-138 공식 정성 그만하기(abandoned). 404 함께하지 않음, 403 CSRF, 401 미인증."""

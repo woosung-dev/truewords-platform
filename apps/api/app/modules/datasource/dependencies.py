@@ -3,9 +3,8 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.common.database import get_async_session
+from app.core.common.database import DbSession
 from app.core.config import settings
 from app.modules.datasource.qdrant_service import DataSourceQdrantService
 from app.modules.datasource.repository import DataSourceCategoryRepository
@@ -14,7 +13,7 @@ from app.modules.qdrant import get_raw_client  # audit 2차 B-6 — src.qdrant_c
 
 
 async def get_datasource_repository(
-    session: Annotated[AsyncSession, Depends(get_async_session)],
+    session: DbSession,
 ) -> DataSourceCategoryRepository:
     return DataSourceCategoryRepository(session)
 

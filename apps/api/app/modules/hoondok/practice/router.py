@@ -34,8 +34,7 @@ from app.modules.hoondok.practice.service import (
     MissionService,
 )
 from app.modules.hoondok.practice.together_service import TogetherService
-from app.modules.identity.dependencies import get_current_user, verify_csrf
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser, verify_csrf
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
@@ -66,7 +65,7 @@ async def get_together_today(
 )
 async def complete_mission(
     kind: MissionKind,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MissionService, Depends(get_mission_service)],
 ) -> MissionCompleteResponse:
     """API-HD-005 오늘(KST) 미션 완료 기록. 409 같은 날 재요청, 422 알 수 없는 kind, 401 미인증."""
@@ -75,7 +74,7 @@ async def complete_mission(
 
 @router.get("/me/summary", response_model=SummaryResponse)
 async def get_summary(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MissionService, Depends(get_mission_service)],
 ) -> SummaryResponse:
     """API-HD-004 오늘 3종 · 연속일 · 최대 · 누적 · 이번 주(read 기준). 401 미인증."""
@@ -84,7 +83,7 @@ async def get_summary(
 
 @router.get("/me/history", response_model=MonthHistoryResponse)
 async def get_history(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[MissionService, Depends(get_mission_service)],
     month: Annotated[str | None, Query(pattern=MONTH_PATTERN, description="YYYY-MM. 생략 시 오늘(KST)의 월")] = None,
 ) -> MonthHistoryResponse:
@@ -94,7 +93,7 @@ async def get_history(
 
 @router.get("/me/jeongseong", response_model=JeongseongCurrentResponse)
 async def get_jeongseong(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JeongseongService, Depends(get_jeongseong_service)],
 ) -> JeongseongCurrentResponse:
     """API-HD-009 진행 중인 정성 기간 + 진행률. 없거나 끝났으면(completed 로 정리) period=null. 401 미인증."""
@@ -109,7 +108,7 @@ async def get_jeongseong(
 )
 async def create_jeongseong(
     data: JeongseongCreate,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JeongseongService, Depends(get_jeongseong_service)],
 ) -> JeongseongPeriodResponse:
     """API-HD-009 정성 기간 시작. 409 이미 진행 중, 422 검증(주제·기간·시작일 범위), 403 CSRF, 401 미인증."""
@@ -118,7 +117,7 @@ async def create_jeongseong(
 
 @router.delete("/me/jeongseong", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 async def abandon_jeongseong(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JeongseongService, Depends(get_jeongseong_service)],
 ) -> None:
     """API-HD-009 진행 중인 정성 기간을 그만두기(abandoned). 404 없음, 403 CSRF, 401 미인증."""
@@ -133,7 +132,7 @@ def _no_store(response: Response) -> None:
 @router.get("/me/jeongseong/closings", response_model=JeongseongClosingListResponse)
 async def list_jeongseong_closings(
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JeongseongClosingService, Depends(get_jeongseong_closing_service)],
 ) -> JeongseongClosingListResponse:
     """API-HD-098 맺은 정성 전부, 최근 맺은 순. 401 미인증."""
@@ -145,7 +144,7 @@ async def list_jeongseong_closings(
 async def get_jeongseong_closing(
     period_id: uuid.UUID,
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JeongseongClosingService, Depends(get_jeongseong_closing_service)],
 ) -> JeongseongClosingDetail:
     """API-HD-099 맺은 정성 하나 + 고른 책갈피 + 그 기간에 받은 책갈피. 404 없음·남의 기간, 401 미인증."""
@@ -162,7 +161,7 @@ async def save_jeongseong_closing(
     period_id: uuid.UUID,
     data: JeongseongClosingInput,
     response: Response,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[JeongseongClosingService, Depends(get_jeongseong_closing_service)],
 ) -> JeongseongClosingSaved:
     """API-HD-097 정성 맺기 저장(다시 맺으면 덮어쓴다). 404 없음·남의 기간, 409 아직 맺을 수 없음,

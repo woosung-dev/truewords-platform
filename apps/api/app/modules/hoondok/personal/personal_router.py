@@ -8,15 +8,14 @@ from app.core.common.csrf import verify_csrf
 from app.modules.hoondok.dependencies import get_user_personal_service, no_store
 from app.modules.hoondok.personal.personal_schemas import PersonalAnswers, PersonalAnswersPut
 from app.modules.hoondok.personal.personal_service import UserPersonalService
-from app.modules.identity.dependencies import get_current_user
-from app.modules.identity.models import User
+from app.modules.identity.dependencies import CurrentUser
 
 router = APIRouter(prefix="/hoondok", tags=["hoondok"], dependencies=[Depends(no_store)])
 
 
 @router.get("/me/personal", response_model=PersonalAnswers)
 async def get_my_personal(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPersonalService, Depends(get_user_personal_service)],
 ) -> PersonalAnswers:
     """API-HD-126 내 맞춤 첫 말씀 답. 없으면 빈 값. 401 미인증."""
@@ -26,7 +25,7 @@ async def get_my_personal(
 @router.put("/me/personal", response_model=PersonalAnswers, dependencies=[Depends(verify_csrf)])
 async def put_my_personal(
     data: PersonalAnswersPut,
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPersonalService, Depends(get_user_personal_service)],
 ) -> PersonalAnswers:
     """API-HD-127 답 전체를 바꾼다(source=device 는 계정에 답이 없을 때만 넣는다). 422 형식, 403 CSRF, 401 미인증."""
@@ -35,7 +34,7 @@ async def put_my_personal(
 
 @router.delete("/me/personal", status_code=204, dependencies=[Depends(verify_csrf)])
 async def delete_my_personal(
-    user: Annotated[User, Depends(get_current_user)],
+    user: CurrentUser,
     service: Annotated[UserPersonalService, Depends(get_user_personal_service)],
 ) -> None:
     """API-HD-128 내 답을 지운다. 없어도 204. 403 CSRF, 401 미인증."""

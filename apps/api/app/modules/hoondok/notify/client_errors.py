@@ -8,7 +8,7 @@ from app.modules.hoondok.dependencies import get_journey_repository
 from app.modules.hoondok.models import ClientErrorEvent
 from app.modules.hoondok.reading.journey_repository import JourneyRepository
 from app.modules.hoondok.reading.journey_schemas import ClientErrorInput
-from app.modules.identity.dependencies import get_optional_user, verify_csrf
+from app.modules.identity.dependencies import OptionalUser, verify_csrf
 from app.modules.identity.models import User
 from app.modules.safety.middleware import extract_client_ip
 from app.modules.safety.rate_limiter import RateLimiter
@@ -95,6 +95,6 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 async def report_client_error(
     data: ClientErrorInput,
     service: Annotated[ClientErrorService, Depends(get_client_error_service)],
-    user: Annotated[User | None, Depends(get_optional_user)],
+    user: OptionalUser,
 ) -> None:
     await service.record(data, user)

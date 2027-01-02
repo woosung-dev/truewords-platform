@@ -9,9 +9,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from app.modules.admin.dependencies import AdminPrincipal, get_admin_service, require_admin_role, verify_csrf
+from app.modules.admin.dependencies import AdminPrincipal, Audit, require_admin_role, verify_csrf
 from app.modules.admin.models import AdminRole
-from app.modules.admin.service import AdminService
 from app.modules.hoondok.dependencies import get_official_jeongseong_service
 from app.modules.hoondok.official.official_schemas import (
     OfficialJeongseongAdminItem,
@@ -41,7 +40,7 @@ async def list_official_jeongseongs(
 async def create_official_jeongseong(
     data: OfficialJeongseongCreate,
     service: Annotated[OfficialJeongseongService, Depends(get_official_jeongseong_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    admin_service: Audit,
     current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> OfficialJeongseongAdminItem:
     """API-HD-130 등록 → 201. 409 기간 겹침, 422 검증(지난 시작일·기간 1~365·https 링크), 403 viewer."""
@@ -53,7 +52,7 @@ async def update_official_jeongseong(
     official_id: uuid.UUID,
     data: OfficialJeongseongUpdate,
     service: Annotated[OfficialJeongseongService, Depends(get_official_jeongseong_service)],
-    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    admin_service: Audit,
     current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> OfficialJeongseongAdminItem:
     """API-HD-131 수정(보낸 필드만). 시작한 뒤 시작일·기간·공지 링크를 바꾸면 409, 기간 겹침 409, 404 없음, 403 viewer."""
