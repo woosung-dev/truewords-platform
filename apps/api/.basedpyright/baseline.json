@@ -866,16 +866,16 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 60,
-                    "endColumn": 65,
+                    "startColumn": 57,
+                    "endColumn": 62,
                     "lineCount": 1
                 }
             },
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 60,
-                    "endColumn": 65,
+                    "startColumn": 57,
+                    "endColumn": 62,
                     "lineCount": 1
                 }
             },
@@ -978,8 +978,8 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 64,
-                    "endColumn": 97,
+                    "startColumn": 61,
+                    "endColumn": 94,
                     "lineCount": 1
                 }
             }

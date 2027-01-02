@@ -192,7 +192,7 @@ async def test_submit_copies_server_record_as_pending(ctx: TestClient):
     assert body["status"] == "pending" and body["question"] == "참사랑이란 무엇인가요?"
     assert body["answer_mode"] == "standard" and body["message_id"] == str(message_id)
     assert len(body["id"]) == 12  # 짧은 slug (UUID 아님)
-    row = (await ctx.session.execute(select(PublicQuestion))).scalar_one()  # type: ignore[attr-defined]
+    row = (await ctx.session.exec(select(PublicQuestion))).one()  # type: ignore[attr-defined]
     assert row.answer_md.startswith("### 짧게 말하면")
     assert [s["text"] for s in row.sources] == ["근거 0", "근거 1"]  # rank 순 복사
 
@@ -225,7 +225,7 @@ async def test_submit_pastoral_or_crisis_answer_is_409(ctx: TestClient, mode, ov
     await login(ctx)
     message_id = await add_answer(ctx, mode=mode, overridden=overridden, trigger=trigger)
     assert submit(ctx, message_id).status_code == 409
-    assert (await ctx.session.execute(select(PublicQuestion))).first() is None  # type: ignore[attr-defined]
+    assert (await ctx.session.exec(select(PublicQuestion))).first() is None  # type: ignore[attr-defined]
 
 
 @pytest.mark.asyncio
@@ -234,9 +234,7 @@ async def test_submit_unknown_or_user_message_is_404(ctx: TestClient):
     await add_answer(ctx)
     assert submit(ctx, uuid.uuid4()).status_code == 404
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    user_msg = (
-        (await session.execute(select(SessionMessage).where(SessionMessage.role == MessageRole.USER))).scalars().first()
-    )
+    user_msg = (await session.exec(select(SessionMessage).where(SessionMessage.role == MessageRole.USER))).first()
     assert submit(ctx, user_msg.id).status_code == 404  # 질문 메시지는 공개 대상이 아니다
 
 
@@ -251,7 +249,7 @@ async def test_duplicate_message_returns_own_or_409(ctx: TestClient):
     assert again.status_code == 201 and again.json()["id"] == first.json()["id"]
     await login(ctx, "other@example.com")
     assert submit(ctx, message_id).status_code == 404  # 남의 답은 세션 소유자가 아니라 없는 답과 같다
-    assert len((await ctx.session.execute(select(PublicQuestion))).all()) == 1  # type: ignore[attr-defined]
+    assert len((await ctx.session.exec(select(PublicQuestion))).all()) == 1  # type: ignore[attr-defined]
 
 
 @pytest.mark.asyncio
@@ -270,7 +268,7 @@ async def test_answer_without_citations_is_409(ctx: TestClient):
     await login(ctx)
     message_id = await add_answer(ctx)
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
-    for c in (await session.execute(select(AnswerCitation))).scalars().all():
+    for c in (await session.exec(select(AnswerCitation))).all():
         await session.delete(c)
     await session.commit()
     assert submit(ctx, message_id).status_code == 409
@@ -323,7 +321,7 @@ async def test_submit_requires_session_owner(ctx: TestClient):
     assert submit(ctx, owned).status_code == 404
     ctx.cookies.set(COOKIE_NAME, IdentityService.issue_token(owner))
     assert submit(ctx, owned).status_code == 201
-    assert len((await ctx.session.execute(select(PublicQuestion))).all()) == 1  # type: ignore[attr-defined]
+    assert len((await ctx.session.exec(select(PublicQuestion))).all()) == 1  # type: ignore[attr-defined]
 
 
 # --- 공개 범위 ------------------------------------------------------------------
@@ -354,7 +352,7 @@ async def test_admin_publish_makes_it_public_without_author(ctx: TestClient):
     reviewed = publish(ctx, qid)
     assert reviewed.status_code == 200 and reviewed.json()["status"] == "published"
     assert reviewed.json()["reviewed_at"] is not None
-    audit = (await ctx.session.execute(select(AdminAuditLog))).scalars().all()  # type: ignore[attr-defined]
+    audit = (await ctx.session.exec(select(AdminAuditLog))).all()  # type: ignore[attr-defined]
     assert [a.action for a in audit] == ["public_question.review"]
 
     listed = ctx.get("/hoondok/questions").json()
@@ -451,7 +449,7 @@ async def test_delete_for_user_purges_rows(ctx: TestClient):
     repo = PublicQuestionRepository(ctx.session)  # type: ignore[attr-defined]
     await repo.delete_for_user(owner.id)
     await ctx.session.commit()  # type: ignore[attr-defined]
-    assert (await ctx.session.execute(select(PublicQuestion))).first() is None  # type: ignore[attr-defined]
+    assert (await ctx.session.exec(select(PublicQuestion))).first() is None  # type: ignore[attr-defined]
 
 
 def test_make_preview_strips_markdown_and_truncates():
@@ -620,7 +618,7 @@ async def test_view_counts_once_per_viewer_per_day(ctx: TestClient):
     assert view(ctx, qid, "203.0.113.1").status_code == 204  # 로그인 계정은 IP 와 별개로 1
     assert view(ctx, qid, "203.0.113.9").status_code == 204  # IP 가 달라도 같은 계정
     assert await views_of(ctx, qid) == 5
-    rows = (await ctx.session.execute(select(PublicQuestionView))).scalars().all()  # type: ignore[attr-defined]
+    rows = (await ctx.session.exec(select(PublicQuestionView))).all()  # type: ignore[attr-defined]
     keys = {r.viewer_key for r in rows}
     assert all(len(k) == 64 for k in keys) and not any(user_id in k or "203.0.113" in k for k in keys)
     assert viewer_key("ip", "203.0.113.1") in keys and viewer_key("u", user_id) in keys
@@ -660,7 +658,7 @@ async def test_view_counts_again_next_day_and_prunes_old_rows(ctx: TestClient):
     assert await repo.record_view(qid, "k" * 64, day - timedelta(days=15))
     assert await repo.record_view(qid, "k" * 64, day)  # 다음 날은 다시 센다
     assert not await repo.record_view(qid, "k" * 64, day)
-    days = {r.day for r in (await ctx.session.execute(select(PublicQuestionView))).scalars().all()}  # type: ignore[attr-defined]
+    days = {r.day for r in (await ctx.session.exec(select(PublicQuestionView))).all()}  # type: ignore[attr-defined]
     assert days == {day - timedelta(days=15), day}  # 오늘 - 15일 미만은 지워진다(편성이 14일을 읽는다)
 
 
@@ -693,7 +691,7 @@ async def test_bookmark_is_idempotent_and_listed_newest_first(ctx: TestClient):
     assert bookmark(ctx, first).status_code == 204
     assert bookmark(ctx, first).status_code == 204  # 멱등
     assert bookmark(ctx, second).status_code == 204
-    assert len((await ctx.session.execute(select(PublicQuestionBookmark))).all()) == 2  # type: ignore[attr-defined]
+    assert len((await ctx.session.exec(select(PublicQuestionBookmark))).all()) == 2  # type: ignore[attr-defined]
     listed = ctx.get("/hoondok/me/question-bookmarks").json()["items"]
     assert [i["id"] for i in listed] == [second, first]
     assert all(i["bookmarked"] for i in listed)
@@ -734,7 +732,7 @@ async def test_bookmark_list_drops_unpublished_and_stale_can_be_removed(ctx: Tes
     assert ctx.get("/hoondok/me/question-bookmarks").json() == {"items": []}
     assert bookmark(ctx, qid).status_code == 404
     assert bookmark(ctx, qid, "delete").status_code == 204  # 내려간 뒤에도 해제 가능
-    assert (await ctx.session.execute(select(PublicQuestionBookmark))).first() is None  # type: ignore[attr-defined]
+    assert (await ctx.session.exec(select(PublicQuestionBookmark))).first() is None  # type: ignore[attr-defined]
 
 
 @pytest.mark.asyncio
@@ -774,7 +772,7 @@ async def child_rows(ctx: TestClient) -> int:
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     total = 0
     for model in (PublicQuestionView, PublicQuestionAsk, PublicQuestionBookmark):
-        total += len((await session.execute(select(model))).all())
+        total += len((await session.exec(select(model))).all())
     return total
 
 
@@ -818,8 +816,8 @@ async def test_account_purge_removes_children_of_own_and_others(ctx: TestClient)
     await ctx.session.commit()  # type: ignore[attr-defined]
     session: AsyncSession = ctx.session  # type: ignore[attr-defined]
     for model in (PublicQuestionView, PublicQuestionAsk, PublicQuestionBookmark):
-        assert (await session.execute(select(model).where(model.question_id == mine))).first() is None
-        assert (await session.execute(select(model).where(model.question_id == theirs.id))).first() is None
+        assert (await session.exec(select(model).where(model.question_id == mine))).first() is None
+        assert (await session.exec(select(model).where(model.question_id == theirs.id))).first() is None
 
     await repo.delete_for_user(reader.id)  # reader 삭제 → 남은 자식 모두 제거
     await ctx.session.commit()  # type: ignore[attr-defined]
@@ -900,10 +898,8 @@ async def test_admin_reorder_pins(ctx: TestClient):
     assert [(i["id"], i["pin_order"]) for i in res.json()["items"]] == [(ids[2], 0), (ids[0], 1), (ids[1], 2)]
     assert public_ids(ctx)[:3] == [ids[2], ids[0], ids[1]]
     audit = (
-        (await ctx.session.execute(select(AdminAuditLog).where(AdminAuditLog.action == "public_question.reorder_pins")))
-        .scalars()
-        .all()
-    )  # type: ignore[attr-defined]
+        await ctx.session.exec(select(AdminAuditLog).where(AdminAuditLog.action == "public_question.reorder_pins"))
+    ).all()  # type: ignore[attr-defined]
     assert len(audit) == 1 and audit[0].changes == {"ids": [ids[2], ids[0], ids[1]]}
 
 
@@ -913,7 +909,7 @@ async def test_admin_pin_writes_audit_with_slug_and_changes(ctx: TestClient):
     qid = await make_published(ctx, "감사")
     pin(ctx, qid)
     ctx.patch(f"/admin/hoondok/questions/{qid}", json={"status": "hidden"}, headers=XHR)
-    audit = (await ctx.session.execute(select(AdminAuditLog).order_by(AdminAuditLog.created_at))).scalars().all()  # type: ignore[attr-defined]
+    audit = (await ctx.session.exec(select(AdminAuditLog).order_by(AdminAuditLog.created_at))).all()  # type: ignore[attr-defined]
     changes = [a.changes for a in audit]
     assert {"id": qid, "status": "published"} in changes
     assert {"id": qid, "pinned": True} in changes
@@ -951,7 +947,7 @@ async def test_patch_same_status_keeps_reviewed_at_and_audit(ctx: TestClient):
     assert res.status_code == 200
     session.expire_all()
     assert (await session.get(PublicQuestion, qid)).reviewed_at == before  # type: ignore[union-attr]
-    audit = (await session.execute(select(AdminAuditLog))).scalars().all()
+    audit = (await session.exec(select(AdminAuditLog))).all()
     assert [a.changes for a in audit if a.changes.get("id") == qid and a.changes.get("status") == "published"] == [
         {"id": qid, "status": "published"}
     ]  # 처음 공개한 1건뿐
@@ -984,7 +980,7 @@ def bulk(ctx: TestClient, ids: list[str], status: str):
 
 
 async def audit_actions(ctx: TestClient) -> list[str]:
-    return [a.action for a in (await ctx.session.execute(select(AdminAuditLog))).scalars().all()]  # type: ignore[attr-defined]
+    return [a.action for a in (await ctx.session.exec(select(AdminAuditLog))).all()]  # type: ignore[attr-defined]
 
 
 @pytest.mark.asyncio

@@ -34,10 +34,8 @@ class AskRepository:
     # --- 하루 횟수 -------------------------------------------------------------------
 
     async def used_on(self, user_id: uuid.UUID, day: date) -> int:
-        result = await self.session.execute(
-            select(AskUsage.used).where(AskUsage.user_id == user_id, AskUsage.day == day)
-        )
-        return int(result.scalar_one_or_none() or 0)
+        result = await self.session.exec(select(AskUsage.used).where(AskUsage.user_id == user_id, AskUsage.day == day))
+        return int(result.one_or_none() or 0)
 
     async def try_consume(self, user_id: uuid.UUID, day: date, limit: int) -> bool:
         """1회 차감. 상한에 닿았으면 False. 커밋까지 한다(스트림 시작 전에 확정).
@@ -47,8 +45,8 @@ class AskRepository:
         """
         dialect = self.session.get_bind().dialect.name
         insert = pg_insert if dialect == "postgresql" else sqlite_insert
-        await self.session.execute(insert(AskUsage).values(user_id=user_id, day=day, used=0).on_conflict_do_nothing())
-        result = await self.session.execute(
+        await self.session.exec(insert(AskUsage).values(user_id=user_id, day=day, used=0).on_conflict_do_nothing())
+        result = await self.session.exec(
             update(AskUsage)
             .where(AskUsage.user_id == user_id, AskUsage.day == day, AskUsage.used < limit)
             .values(used=AskUsage.used + 1)
@@ -64,7 +62,7 @@ class AskRepository:
         차감한 날(day)을 그대로 받아 하루 경계(KST 05시)를 넘긴 실패도 그날 몫으로 되돌린다.
         """
         await self.session.rollback()
-        await self.session.execute(
+        await self.session.exec(
             update(AskUsage)
             .where(AskUsage.user_id == user_id, AskUsage.day == day, AskUsage.used > 0)
             .values(used=AskUsage.used - 1)
@@ -104,7 +102,7 @@ class AskRepository:
     async def list_threads(self, user_id: uuid.UUID, limit: int) -> list[tuple[AskThread, object, int]]:
         """(대화, 마지막 답 시각, 답 수) — 마지막 답 시각 내림차순."""
         last_at = func.max(AskTurn.created_at)
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(AskThread, last_at, func.count(AskTurn.message_id))
             .join(AskTurn, AskTurn.session_id == AskThread.session_id)
             .where(AskThread.user_id == user_id)
@@ -117,20 +115,20 @@ class AskRepository:
     async def list_turns(self, session_ids: list[uuid.UUID]) -> list[AskTurn]:
         if not session_ids:
             return []
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(AskTurn).where(AskTurn.session_id.in_(session_ids)).order_by(AskTurn.created_at, AskTurn.message_id)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def list_messages(self, session_ids: list[uuid.UUID]) -> list[SessionMessage]:
         if not session_ids:
             return []
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(SessionMessage)
             .where(SessionMessage.session_id.in_(session_ids))
             .order_by(SessionMessage.created_at, SessionMessage.id)
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     async def list_first_questions(self, session_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
         """세션별 첫 사용자 질문."""
@@ -142,7 +140,7 @@ class AskRepository:
             .group_by(SessionMessage.session_id)
             .subquery()
         )
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(SessionMessage.session_id, SessionMessage.content)
             .join(
                 first,
@@ -158,10 +156,10 @@ class AskRepository:
     async def list_public_questions(self, user_id: uuid.UUID, message_ids: list[uuid.UUID]) -> list[PublicQuestion]:
         if not message_ids:
             return []
-        result = await self.session.execute(
+        result = await self.session.exec(
             select(PublicQuestion).where(PublicQuestion.user_id == user_id, PublicQuestion.message_id.in_(message_ids))
         )
-        return list(result.scalars().all())
+        return list(result.all())
 
     # --- 삭제 ------------------------------------------------------------------------
 
@@ -176,7 +174,7 @@ class AskRepository:
         await self._bulk(delete(ResearchSession).where(ResearchSession.id.in_(session_ids)))
 
     async def _bulk(self, statement) -> None:
-        await self.session.execute(statement.execution_options(synchronize_session=False))
+        await self.session.exec(statement.execution_options(synchronize_session=False))
 
     async def delete_thread(self, session_id: uuid.UUID) -> None:
         """대화 1건 삭제(커밋). 공개 신청 복사본(hoondok_public_questions)은 지우지 않는다 — 서비스 주석 참고."""
