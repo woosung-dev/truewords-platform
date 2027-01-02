@@ -310,26 +310,6 @@
                 }
             }
         ],
-        "./app/modules/admin/dependencies.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 31,
-                    "endColumn": 38,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./app/modules/admin/ingest_service.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 46,
-                    "endColumn": 53,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./app/modules/admin/models.py": [
             {
                 "code": "reportAssignmentType",
@@ -362,16 +342,6 @@
                 "range": {
                     "startColumn": 68,
                     "endColumn": 72,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./app/modules/chat/dependencies.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 31,
-                    "endColumn": 38,
                     "lineCount": 1
                 }
             }
@@ -1468,14 +1438,6 @@
                 }
             },
             {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 71,
-                    "endColumn": 106,
-                    "lineCount": 1
-                }
-            },
-            {
                 "code": "reportCallIssue",
                 "range": {
                     "startColumn": 12,
@@ -1982,24 +1944,6 @@
                 "range": {
                     "startColumn": 62,
                     "endColumn": 93,
-                    "lineCount": 1
-                }
-            }
-        ],
-        "./app/modules/pipeline/dependencies.py": [
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 34,
-                    "endColumn": 41,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 57,
-                    "endColumn": 64,
                     "lineCount": 1
                 }
             }

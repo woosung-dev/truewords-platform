@@ -10,9 +10,10 @@ import sqlite3
 import uuid
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 import app.modules.chatbot.models  # noqa: F401 — chatbot_configs 테이블 등록
 from app.modules.chat.models import MessageRole, ResearchSession, SessionMessage

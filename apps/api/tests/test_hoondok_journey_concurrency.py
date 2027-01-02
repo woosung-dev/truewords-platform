@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import delete, func, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import (
     ClientErrorEvent,
@@ -41,7 +42,7 @@ OTHER_BODY = (
 async def pg():
     assert DATABASE_URL and DATABASE_URL.startswith("postgresql+asyncpg://")
     engine = create_async_engine(DATABASE_URL)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     user_id, period_id = uuid.uuid4(), uuid.uuid4()
     volume = f"concurrency-{uuid.uuid4()}"
     async with factory() as session:

@@ -4,8 +4,8 @@ import uuid
 from datetime import date
 
 from sqlalchemy import ColumnElement, delete, or_
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.ai_daily_models import AiDailySchedule
 from app.modules.hoondok.models import JeongseongPeriod, WordCard

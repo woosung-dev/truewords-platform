@@ -2,8 +2,8 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Column, DateTime, LargeBinary, Text, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import Field, SQLModel, col
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
 

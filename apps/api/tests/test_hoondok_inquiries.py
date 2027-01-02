@@ -10,6 +10,7 @@ from PIL import Image
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.database import get_async_session
 from app.core.config import settings
@@ -34,7 +35,7 @@ async def session_factory():
             SQLModel.metadata.create_all,
             tables=[SQLModel.metadata.tables[name] for name in ["hoondok_inquiries", AdminAuditLog.__tablename__]],
         )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async def session():
         async with factory() as db:

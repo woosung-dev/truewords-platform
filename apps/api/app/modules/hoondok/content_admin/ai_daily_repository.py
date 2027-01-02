@@ -6,8 +6,8 @@ from datetime import date
 from sqlalchemy import case, func
 from sqlalchemy import select as sa_select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, delete, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.errors import ConflictError
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailyImage, AiDailySchedule

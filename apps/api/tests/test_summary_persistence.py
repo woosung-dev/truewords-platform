@@ -12,6 +12,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
 from app.modules.admin.dependencies import (
@@ -50,7 +51,7 @@ async def database(tmp_path):
                 AdminAuditLog.__table__,
             ],
         )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with factory() as session:
         rights = [
             ContentRight(work_title=name, volume=name, status="allowed", scope_full_text=True)

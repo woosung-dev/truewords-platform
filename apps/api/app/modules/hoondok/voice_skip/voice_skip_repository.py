@@ -4,8 +4,8 @@ import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import delete, func, insert, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import ContentRight, voice_skip_items, voice_skip_volumes
 

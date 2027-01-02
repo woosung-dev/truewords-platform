@@ -28,9 +28,10 @@ from oidc_support import (
 )
 from pydantic import SecretStr
 from sqlalchemy import create_engine
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 from sqlmodel import Session, SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.database import get_async_session
 from app.core.config import settings

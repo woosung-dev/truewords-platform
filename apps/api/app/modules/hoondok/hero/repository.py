@@ -2,8 +2,8 @@ from uuid import UUID
 
 from sqlalchemy import delete, insert
 from sqlalchemy import select as sa_select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.hero.models import (
     HeroOverride,

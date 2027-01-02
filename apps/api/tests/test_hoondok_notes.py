@@ -12,9 +12,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, insert, inspect, select
 from sqlalchemy import text as sql
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, col
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
 from app.modules.hoondok.dependencies import get_note_service

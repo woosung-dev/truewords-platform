@@ -4,8 +4,8 @@ import uuid
 from datetime import date
 
 from sqlalchemy import delete, func
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import CardCollectionItem, CardReceipt, ContentRight, WordCard
 

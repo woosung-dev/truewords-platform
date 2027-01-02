@@ -1,7 +1,7 @@
 """원문 스냅샷·편집 구간의 저장과 행 잠금."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import ContentRight, VolumeSection
 from app.modules.hoondok.source_models import SourceRange, SourceSnapshot

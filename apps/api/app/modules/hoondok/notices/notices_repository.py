@@ -4,8 +4,8 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, and_, case, func, or_, update
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.notice_models import Notice, NoticeCategory
 

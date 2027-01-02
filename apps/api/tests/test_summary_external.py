@@ -11,6 +11,7 @@ import httpx
 import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.errors import InvalidError
 from app.main import app
@@ -302,7 +303,7 @@ async def client(tmp_path, admin_cookies):
                 )
             ],
         )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
+    factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     async with factory() as session:
         session.add(ContentRight(work_title="창조원리", volume="창조원리.docx", status="allowed", scope_full_text=True))
         session.add_all(

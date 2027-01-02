@@ -4,8 +4,8 @@ import uuid
 from datetime import date
 
 from sqlalchemy import func, update
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.models import JeongseongPeriod, OfficialJeongseong
 from app.modules.identity.models import User

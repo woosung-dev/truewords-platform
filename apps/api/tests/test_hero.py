@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlmodel import SQLModel
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.database import get_async_session
 from app.core.config import settings
@@ -38,7 +39,7 @@ async def client(admin_cookies):
                 )
             ],
         )
-    session = async_sessionmaker(engine, expire_on_commit=False)
+    session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
     async def db():
         async with session() as s:

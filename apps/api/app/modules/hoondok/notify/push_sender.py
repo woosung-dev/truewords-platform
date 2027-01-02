@@ -24,8 +24,8 @@ from datetime import UTC, date, datetime, time
 
 from pywebpush import WebPushException, webpush
 from sqlalchemy import delete, or_, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import DAY_START_HOUR, KST, today_kst, utcnow
 from app.core.config import Settings

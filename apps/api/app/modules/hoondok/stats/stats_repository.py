@@ -4,8 +4,8 @@ from datetime import date
 
 from sqlalchemy import func
 from sqlalchemy import select as sa_select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.hoondok.ai_daily_models import AiDailyContent, AiDailySchedule
 from app.modules.hoondok.models import (

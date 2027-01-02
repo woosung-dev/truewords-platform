@@ -2,8 +2,8 @@
 
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
 from app.modules.admin.models import AdminAuditLog, AdminUser

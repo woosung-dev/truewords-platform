@@ -4,8 +4,8 @@ import uuid
 from datetime import timedelta
 
 from sqlalchemy import func, text
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.common.clock import utcnow
 from app.modules.chatbot.models import ChatbotConfig

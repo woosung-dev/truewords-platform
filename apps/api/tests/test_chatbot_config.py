@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.chatbot.models import ChatbotConfig
 from app.modules.chatbot.schemas import (
@@ -67,7 +68,7 @@ async def test_list_paginated_active_only_filters_before_paging():
     """비활성이 첫 페이지를 다 채워도 활성 챗봇은 활성 목록 첫 페이지에 나온다(재현)."""
     from datetime import timedelta
 
-    from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+    from sqlalchemy.ext.asyncio import create_async_engine
     from sqlalchemy.pool import StaticPool
     from sqlmodel import SQLModel
 

@@ -3,8 +3,8 @@
 import uuid
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.errors import ConflictError
 from app.modules.hoondok.models import ContentRight, VolumeSection

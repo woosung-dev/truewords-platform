@@ -2,8 +2,8 @@
 
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.modules.admin.answer_term_models import AnswerTermRule
 
