@@ -107,8 +107,8 @@ async def _add_users(c: Ctx, count: int) -> list[User]:
 
 async def _periods(c: Ctx) -> list[JeongseongPeriod]:
     async with c.factory() as session:
-        result = await session.execute(select(JeongseongPeriod).order_by(col(JeongseongPeriod.created_at)))
-        return list(result.scalars().all())
+        result = await session.exec(select(JeongseongPeriod).order_by(col(JeongseongPeriod.created_at)))
+        return list(result.all())
 
 
 # --- 관리자 (API-HD-129~131) ----------------------------------------------------
@@ -122,7 +122,7 @@ async def test_admin_create_lists_with_state_day_and_audit(ctx: Ctx):
     items = ctx.client.get(ADMIN_PATH).json()["items"]
     assert [i["id"] for i in items] == [created["id"]]
     async with ctx.factory() as session:
-        logs = (await session.execute(select(AdminAuditLog))).scalars().all()
+        logs = (await session.exec(select(AdminAuditLog))).all()
     assert [log.action for log in logs] == ["official_jeongseong.create"]
 
 
@@ -312,7 +312,7 @@ async def test_ended_official_completes_and_stays_in_garden(ctx: Ctx):
     (period,) = await _periods(ctx)
     assert period.status == "completed"
     async with ctx.factory() as session:
-        closings = (await session.execute(select(JeongseongClosing))).scalars().all()
+        closings = (await session.exec(select(JeongseongClosing))).all()
     assert [closing.period_id for closing in closings] == [period.id]
 
 
@@ -336,7 +336,7 @@ async def test_last_day_close_by_user_then_next_day_keeps_single_closing(ctx: Ct
     (period,) = await _periods(ctx)
     assert period.status == "completed"
     async with ctx.factory() as session:
-        closings = (await session.execute(select(JeongseongClosing))).scalars().all()
+        closings = (await session.exec(select(JeongseongClosing))).all()
     assert [(c.period_id, c.closed_on) for c in closings] == [(period.id, TODAY + timedelta(days=2))]
 
 
@@ -367,7 +367,7 @@ async def test_ended_official_survives_concurrent_completion(ctx: Ctx, monkeypat
     (period,) = await _periods(ctx)
     assert period.status == "completed"
     async with ctx.factory() as session:
-        closings = (await session.execute(select(JeongseongClosing))).scalars().all()
+        closings = (await session.exec(select(JeongseongClosing))).all()
     assert len(closings) == 1
 
 

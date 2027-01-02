@@ -6,10 +6,10 @@ from datetime import UTC, date, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event, func, select, text
+from sqlalchemy import event, func, text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, col
+from sqlmodel import SQLModel, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
@@ -179,7 +179,7 @@ async def ctx():
 
 async def _items(session: AsyncSession, user: User) -> int:
     q = select(func.count()).select_from(CardCollectionItem).where(col(CardCollectionItem.user_id) == user.id)
-    return (await session.execute(q)).scalar_one()
+    return (await session.exec(q)).one()
 
 
 @pytest.mark.asyncio
@@ -329,7 +329,7 @@ async def test_list_hides_cards_whose_rights_were_withdrawn(ctx: Ctx):
     me = await ctx.user()
     rid = await ctx.record(me)
     ctx.keep(me, KEY)
-    right = (await ctx.session.execute(select(ContentRight))).scalar_one()
+    right = (await ctx.session.exec(select(ContentRight))).one()
     right.scope_full_text = False
     await ctx.session.commit()
     assert ctx.cards(me) == []
@@ -448,7 +448,7 @@ async def test_account_deletion_removes_cards_and_items():
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
-    assert (await session.execute(text("PRAGMA foreign_keys"))).scalar_one() == 1
+    assert (await (await session.connection()).execute(text("PRAGMA foreign_keys"))).scalar_one() == 1
     me = User(email="me@example.com", password_hash="x", display_name="나")
     other = User(email="other@example.com", password_hash="x", display_name="남")
     session.add_all([me, other])
@@ -479,10 +479,10 @@ async def test_account_deletion_removes_cards_and_items():
     def count(model, user: User):
         return select(func.count()).select_from(model).where(model.user_id == user.id)
 
-    assert (await session.execute(count(MeditationRecordRow, me))).scalar_one() == 0
-    assert (await session.execute(count(CardCollectionItem, me))).scalar_one() == 0
-    assert (await session.execute(count(MeditationRecordRow, other))).scalar_one() == 1
-    assert (await session.execute(count(CardCollectionItem, other))).scalar_one() == 1
+    assert (await session.exec(count(MeditationRecordRow, me))).one() == 0
+    assert (await session.exec(count(CardCollectionItem, me))).one() == 0
+    assert (await session.exec(count(MeditationRecordRow, other))).one() == 1
+    assert (await session.exec(count(CardCollectionItem, other))).one() == 1
     await session.close()
     await engine.dispose()
 

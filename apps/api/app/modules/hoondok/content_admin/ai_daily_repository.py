@@ -24,17 +24,17 @@ class AiDailyRepository:
 
     async def all(self) -> list[AiDailyContent]:
         q = select(AiDailyContent).order_by(col(AiDailyContent.created_at).desc())
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def get(self, content_id: uuid.UUID, lock: bool = False) -> AiDailyContent | None:
         q = select(AiDailyContent).where(AiDailyContent.id == content_id)
         if lock:
             q = q.with_for_update()
-        return (await self.session.execute(q)).scalar_one_or_none()
+        return (await self.session.exec(q)).one_or_none()
 
     async def scheduled_on(self, day: date) -> AiDailyContent | None:
         q = select(AiDailyContent).join(AiDailySchedule, col(AiDailySchedule.content_id) == AiDailyContent.id)
-        return (await self.session.execute(q.where(AiDailySchedule.day == day))).scalar_one_or_none()
+        return (await self.session.exec(q.where(AiDailySchedule.day == day))).one_or_none()
 
     async def visible_on(self, day: date, volume: str) -> AiDailyContent | None:
         """그날 사용자에게 보이는 편성 1건 — 편성됨 · 초안 있음 · 권리(허용·전문 공개). 웹 `GET /hoondok/ai-daily/today` 와 발송기가 함께 쓴다."""
@@ -46,12 +46,12 @@ class AiDailyRepository:
 
     async def ready_ranges(self, volume: str, toc_slug: str) -> list[tuple[int, int]]:
         """같은 절의 준비된 글 구간(시작·끝 말씀 번호). 편성 여부는 보지 않는다."""
-        q = sa_select(col(AiDailyContent.paragraph_from), col(AiDailyContent.paragraph_to)).where(
+        q = select(col(AiDailyContent.paragraph_from), col(AiDailyContent.paragraph_to)).where(
             col(AiDailyContent.volume) == volume,
             col(AiDailyContent.toc_slug) == toc_slug,
             col(AiDailyContent.status) == "ready",
         )
-        return [(start, end) for start, end in (await self.session.execute(q)).all()]
+        return [(start, end) for start, end in (await self.session.exec(q)).all()]
 
     async def schedule_between(self, start: date, end: date) -> list[tuple[AiDailySchedule, AiDailyContent]]:
         q = (
@@ -60,22 +60,22 @@ class AiDailyRepository:
             .where(col(AiDailySchedule.day) >= start, col(AiDailySchedule.day) <= end)
             .order_by(col(AiDailySchedule.day))
         )
-        return [(s, c) for s, c in (await self.session.execute(q)).all()]
+        return [(s, c) for s, c in (await self.session.exec(q)).all()]
 
     async def schedule_days(self, days: list[date]) -> list[AiDailySchedule]:
         q = select(AiDailySchedule).where(col(AiDailySchedule.day).in_(days)).with_for_update()
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def schedule_topics(self, days: list[date]) -> dict[date, str]:
         """날짜별 편성 주제 — 주제가 있는 날만 담는다. 잠그지 않는다(읽기 전용)."""
         q = select(col(AiDailySchedule.day), col(AiDailySchedule.topic)).where(
             col(AiDailySchedule.day).in_(days), col(AiDailySchedule.topic).is_not(None)
         )
-        return {day: topic for day, topic in (await self.session.execute(q)).all() if topic}
+        return {day: topic for day, topic in (await self.session.exec(q)).all() if topic}
 
     async def schedule_of(self, content_id: uuid.UUID) -> list[AiDailySchedule]:
         q = select(AiDailySchedule).where(AiDailySchedule.content_id == content_id)
-        return list((await self.session.execute(q.order_by(col(AiDailySchedule.day)))).scalars().all())
+        return list((await self.session.exec(q.order_by(col(AiDailySchedule.day)))).all())
 
     async def save_schedule(self, rows: list[AiDailySchedule]) -> None:
         self.session.add_all(rows)
@@ -87,13 +87,14 @@ class AiDailyRepository:
             raise ConflictError(SCHEDULE_RACE) from None
 
     async def delete_schedule(self, days: list[date]) -> None:
-        await self.session.execute(delete(AiDailySchedule).where(col(AiDailySchedule.day).in_(days)))
+        await self.session.exec(delete(AiDailySchedule).where(col(AiDailySchedule.day).in_(days)))
         await self.session.flush()
 
     async def air_stats(self, today: date, content_ids: list[uuid.UUID] | None = None) -> dict[uuid.UUID, AirStats]:
         """콘텐츠별 편성 집계를 한 번의 GROUP BY 로 낸다. 편성이 없는 콘텐츠는 키가 없다."""
         day = col(AiDailySchedule.day)
         aired = day <= today
+        # 컬럼 5개부터는 SQLModel select 에 타입이 없어 SQLAlchemy select 를 커넥션으로 실행한다
         q = sa_select(
             col(AiDailySchedule.content_id),
             func.sum(case((aired, 1), else_=0)),
@@ -105,20 +106,20 @@ class AiDailyRepository:
             q = q.where(col(AiDailySchedule.content_id).in_(content_ids))
         return {
             content_id: (int(count or 0), last, upcoming, latest)
-            for content_id, count, last, upcoming, latest in (await self.session.execute(q)).all()
+            for content_id, count, last, upcoming, latest in (await (await self.session.connection()).execute(q)).all()
         }
 
     async def ready(self) -> list[AiDailyContent]:
         q = select(AiDailyContent).where(AiDailyContent.status == "ready").order_by(col(AiDailyContent.created_at))
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def right_for(self, volume: str) -> ContentRight | None:
         q = select(ContentRight).where(ContentRight.volume == volume)
-        return (await self.session.execute(q)).scalar_one_or_none()
+        return (await self.session.exec(q)).one_or_none()
 
     async def sections(self, volume: str) -> list[VolumeSection]:
         q = select(VolumeSection).where(VolumeSection.volume == volume)
-        return list((await self.session.execute(q.order_by(col(VolumeSection.position)))).scalars().all())
+        return list((await self.session.exec(q.order_by(col(VolumeSection.position)))).all())
 
     async def save(self, row: AiDailyContent) -> AiDailyContent:
         self.session.add(row)
@@ -128,7 +129,7 @@ class AiDailyRepository:
     async def images(self, content_id: uuid.UUID) -> list[AiDailyImage]:
         q = select(AiDailyImage).where(AiDailyImage.content_id == content_id)
         q = q.order_by(col(AiDailyImage.placement), col(AiDailyImage.sort_order), col(AiDailyImage.created_at))
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def save_image(self, image: AiDailyImage) -> AiDailyImage:
         self.session.add(image)

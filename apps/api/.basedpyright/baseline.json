@@ -1044,8 +1044,8 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 61,
-                    "endColumn": 91,
+                    "startColumn": 58,
+                    "endColumn": 88,
                     "lineCount": 1
                 }
             }
@@ -1062,8 +1062,8 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 63,
-                    "endColumn": 85,
+                    "startColumn": 60,
+                    "endColumn": 82,
                     "lineCount": 1
                 }
             }
@@ -1080,8 +1080,8 @@
             {
                 "code": "reportArgumentType",
                 "range": {
-                    "startColumn": 59,
-                    "endColumn": 81,
+                    "startColumn": 56,
+                    "endColumn": 78,
                     "lineCount": 1
                 }
             }

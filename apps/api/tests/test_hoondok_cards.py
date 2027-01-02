@@ -217,7 +217,7 @@ async def test_receive_is_idempotent(ctx: TestClient):
     assert first.status_code == second.status_code == 200
     assert first.json() == second.json()
     assert first.json()["received_on"] == TODAY.isoformat() and first.json()["shared_at"] is None
-    rows = (await ctx.session.execute(select(CardReceipt))).scalars().all()  # type: ignore[attr-defined]
+    rows = (await ctx.session.exec(select(CardReceipt))).all()  # type: ignore[attr-defined]
     assert len(rows) == 1
 
 
@@ -233,7 +233,7 @@ async def test_shared_creates_receipt_and_keeps_first_time(ctx: TestClient):
     # 받기를 나중에 불러도 건넴 표시는 지워지지 않는다
     after = ctx.post(f"/hoondok/me/cards/{uuid.UUID(int=1)}/receive", headers=XHR).json()
     assert after["shared_at"] == first["shared_at"]
-    rows = (await ctx.session.execute(select(CardReceipt))).scalars().all()  # type: ignore[attr-defined]
+    rows = (await ctx.session.exec(select(CardReceipt))).all()  # type: ignore[attr-defined]
     assert len(rows) == 1
 
 
@@ -340,7 +340,7 @@ async def test_admin_create_list_and_status_filter(ctx: TestClient):
     assert listed["total"] == 1 and listed["items"][0]["id"] == created.json()["id"]
     page = ctx.get("/admin/hoondok/cards?page=2&page_size=1").json()
     assert page["total"] == 2 and len(page["items"]) == 1 and page["page"] == 2
-    audit = (await ctx.session.execute(select(AdminAuditLog))).scalars().all()  # type: ignore[attr-defined]
+    audit = (await ctx.session.exec(select(AdminAuditLog))).all()  # type: ignore[attr-defined]
     assert [a.action for a in audit] == ["word_card.create", "word_card.create"]
 
 
@@ -386,7 +386,7 @@ async def test_delete_for_user_removes_only_own_receipts(ctx: TestClient):
     await session.commit()
     await CardRepository(session).delete_for_user(me.id)
     await session.commit()
-    rows = (await session.execute(select(CardReceipt))).scalars().all()
+    rows = (await session.exec(select(CardReceipt))).all()
     assert [r.user_id for r in rows] == [other.id]
 
 

@@ -167,7 +167,7 @@ async def test_admin_write_and_audit_commit_together(database, case, failure, mo
         repo = AdminRepository(session)
         audit = AdminService(repo)
         operation, model = await prepare(session, case, audit, actor.id)
-        before = [row.model_dump() for row in (await session.execute(select(model).order_by(col(model.id)))).scalars()]
+        before = [row.model_dump() for row in (await session.exec(select(model).order_by(col(model.id))))]
         if failure:
             monkeypatch.setattr(
                 repo,
@@ -180,8 +180,8 @@ async def test_admin_write_and_audit_commit_together(database, case, failure, mo
             await operation()
     # 같은 identity map을 보지 않고 새 연결에서 확정된 결과를 확인한다.
     async with database() as fresh:
-        after = [row.model_dump() for row in (await fresh.execute(select(model).order_by(col(model.id)))).scalars()]
-        logs = list((await fresh.execute(select(AdminAuditLog))).scalars())
+        after = [row.model_dump() for row in (await fresh.exec(select(model).order_by(col(model.id))))]
+        logs = list(await fresh.exec(select(AdminAuditLog)))
         if failure:
             assert after == before
             assert logs == []
@@ -209,8 +209,8 @@ async def test_failed_mutation_does_not_add_audit(database, case, monkeypatch):
         assert caught.value.status_code == 409
         log.assert_not_awaited()
     async with database() as fresh:
-        assert len(list((await fresh.execute(select(model))).scalars())) == 1
-        assert len(list((await fresh.execute(select(AdminAuditLog))).scalars())) == 1
+        assert len(list(await fresh.exec(select(model)))) == 1
+        assert len(list(await fresh.exec(select(AdminAuditLog)))) == 1
 
 
 async def test_database_errors_do_not_carry_member_text(postgres_url):

@@ -29,19 +29,19 @@ class WeeklyBookmarkRepository:
         q = select(WeeklyBookmarkRow).where(
             WeeklyBookmarkRow.user_id == user_id, col(WeeklyBookmarkRow.week_start).in_(starts)
         )
-        return {row.week_start: row for row in (await self.session.execute(q)).scalars().all()}
+        return {row.week_start: row for row in (await self.session.exec(q)).all()}
 
     async def schedule_topics(self, days: list[date]) -> dict[date, str]:
         """날짜별 편성 주제(QD) — 주제가 있는 날만."""
         q = select(col(AiDailySchedule.day), col(AiDailySchedule.topic)).where(
             col(AiDailySchedule.day).in_(days), col(AiDailySchedule.topic).is_not(None)
         )
-        return {day: topic for day, topic in (await self.session.execute(q)).all() if topic}
+        return {day: topic for day, topic in (await self.session.exec(q)).all() if topic}
 
     async def periods_started_by(self, user_id: uuid.UUID, day: date) -> list[JeongseongPeriod]:
         """day 까지 시작한 정성 기간 전부(상태 무관) — 그날 진행 중이었는지는 서비스가 날짜로 가린다."""
         q = select(JeongseongPeriod).where(JeongseongPeriod.user_id == user_id, col(JeongseongPeriod.started_on) <= day)
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def has_pinned(self, user_id: uuid.UUID, auto_until: date) -> bool:
         """정원 "지난 주들"(pinned_page)에 보일 주가 하나라도 있는가 — 같은 조건, 지금 공개된 카드만."""
@@ -51,7 +51,7 @@ class WeeklyBookmarkRepository:
             .where(*_pinned_where(user_id, auto_until))
             .limit(1)
         )
-        return (await self.session.execute(q)).first() is not None
+        return (await self.session.exec(q)).first() is not None
 
     async def pinned_page(
         self, user_id: uuid.UUID, before: date, auto_until: date, limit: int
@@ -64,7 +64,7 @@ class WeeklyBookmarkRepository:
             .order_by(col(WeeklyBookmarkRow.week_start).desc())
             .limit(limit)
         )
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
     async def save(self, row: WeeklyBookmarkRow) -> WeeklyBookmarkRow:
         """커밋 실패(IntegrityError 포함)는 롤백 뒤 그대로 올린다 — 서비스가 다시 읽는다."""
@@ -79,4 +79,4 @@ class WeeklyBookmarkRepository:
 
     async def delete_for_user(self, user_id: uuid.UUID) -> None:
         """UserDataPurger 규약 — 커밋하지 않는다. 사용자 저장 커밋에 함께 묶인다."""
-        await self.session.execute(delete(WeeklyBookmarkRow).where(col(WeeklyBookmarkRow.user_id) == user_id))
+        await self.session.exec(delete(WeeklyBookmarkRow).where(col(WeeklyBookmarkRow.user_id) == user_id))
