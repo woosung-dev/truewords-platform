@@ -54,13 +54,13 @@ admin_router = APIRouter(
 )
 
 
-def service(session: AsyncSession = Depends(get_async_session)):
+def service(session: Annotated[AsyncSession, Depends(get_async_session)]):
     client = get_raw_client()
     sources = SourceService(SourceRepository(session), client, settings.collection_name)
     return SummaryService(SummaryRepository(session), settings.hoondok_summary_media_dir, client, sources)
 
 
-def external_service(svc: SummaryService = Depends(service)):
+def external_service(svc: Annotated[SummaryService, Depends(service)]):
     return SummaryExternalService(svc, svc.source_client)
 
 

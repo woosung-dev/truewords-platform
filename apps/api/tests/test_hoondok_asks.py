@@ -325,7 +325,9 @@ def test_ask_stream_pipeline_has_no_semantic_cache():
     from app.modules.hoondok.dependencies import get_ask_chat_service
 
     service = asyncio.run(
-        get_ask_chat_service(session=MagicMock(), chatbot_service=MagicMock(), ingestion_repo=MagicMock())
+        get_ask_chat_service(
+            session=MagicMock(), chatbot_service=MagicMock(), ingestion_repo=MagicMock(), term_rule_service=MagicMock()
+        )
     )
     assert service.cache_service is None
     assert service.cache_check_stage.cache_service is None

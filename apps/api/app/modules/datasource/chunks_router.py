@@ -55,7 +55,7 @@ def _allowed_sources_for_chatbot(runtime_config) -> set[str]:  # type: ignore[no
 
 
 async def get_full_text_volumes(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> set[str]:
     """원문 전체 공개가 허용된 권(volume) 집합 — 훈독 서고와 같은 권리 기준.
 

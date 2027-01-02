@@ -32,7 +32,7 @@ admin_router = APIRouter(
 )
 
 
-async def get_share_service(session: AsyncSession = Depends(get_async_session)) -> MeditationShareService:
+async def get_share_service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> MeditationShareService:
     return MeditationShareService(MeditationShareRepository(session))
 
 

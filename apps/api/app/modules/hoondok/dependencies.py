@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from datetime import date
+from typing import Annotated
 
 from fastapi import Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -83,33 +84,33 @@ async def no_store(response: Response) -> None:
 
 
 async def get_hoondok_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> DailyReadingRepository:
     return DailyReadingRepository(session)
 
 
 async def get_hoondok_service(
-    repo: DailyReadingRepository = Depends(get_hoondok_repository),
+    repo: Annotated[DailyReadingRepository, Depends(get_hoondok_repository)],
 ) -> HoondokService:
     return HoondokService(repo)
 
 
 async def get_mission_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> MissionLogRepository:
     return MissionLogRepository(session)
 
 
 async def get_mission_service(
-    repo: MissionLogRepository = Depends(get_mission_repository),
-    readings: DailyReadingRepository = Depends(get_hoondok_repository),
+    repo: Annotated[MissionLogRepository, Depends(get_mission_repository)],
+    readings: Annotated[DailyReadingRepository, Depends(get_hoondok_repository)],
 ) -> MissionService:
     # 연속일(API-HD-004)이 편성 없는 날을 건너뛰려고 편성 리포를 함께 받는다. 같은 요청 세션을 공유한다.
     return MissionService(repo, readings)
 
 
 async def get_together_service(
-    repo: MissionLogRepository = Depends(get_mission_repository),
+    repo: Annotated[MissionLogRepository, Depends(get_mission_repository)],
 ) -> TogetherService:
     return TogetherService(
         repo,
@@ -119,7 +120,7 @@ async def get_together_service(
 
 
 async def get_jeongseong_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> JeongseongRepository:
     return JeongseongRepository(session)
 
@@ -130,18 +131,18 @@ def get_today_fn() -> Callable[[], date]:
 
 
 async def get_jeongseong_service(
-    repo: JeongseongRepository = Depends(get_jeongseong_repository),
-    missions: MissionLogRepository = Depends(get_mission_repository),
-    today_fn: Callable[[], date] = Depends(get_today_fn),
+    repo: Annotated[JeongseongRepository, Depends(get_jeongseong_repository)],
+    missions: Annotated[MissionLogRepository, Depends(get_mission_repository)],
+    today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> JeongseongService:
     # get_async_session 은 요청당 캐시되므로 리포들은 같은 세션을 공유한다.
     return JeongseongService(repo, missions, today_fn=today_fn)
 
 
 async def get_official_jeongseong_service(
-    session: AsyncSession = Depends(get_async_session),
-    jeongseong: JeongseongService = Depends(get_jeongseong_service),
-    today_fn: Callable[[], date] = Depends(get_today_fn),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+    jeongseong: Annotated[JeongseongService, Depends(get_jeongseong_service)],
+    today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> OfficialJeongseongService:
     return OfficialJeongseongService(
         OfficialJeongseongRepository(session),
@@ -151,30 +152,30 @@ async def get_official_jeongseong_service(
     )
 
 
-async def get_journey_repository(session: AsyncSession = Depends(get_async_session)) -> JourneyRepository:
+async def get_journey_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> JourneyRepository:
     return JourneyRepository(session)
 
 
 async def get_library_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> LibraryRepository:
     return LibraryRepository(session)
 
 
 async def get_library_service(
-    repo: LibraryRepository = Depends(get_library_repository),
+    repo: Annotated[LibraryRepository, Depends(get_library_repository)],
 ) -> LibraryService:
     return LibraryService(repo, get_raw_client())
 
 
 async def get_library_category_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> LibraryCategoryRepository:
     return LibraryCategoryRepository(session)
 
 
 async def get_library_category_admin_service(
-    repo: LibraryCategoryRepository = Depends(get_library_category_repository),
+    repo: Annotated[LibraryCategoryRepository, Depends(get_library_category_repository)],
 ) -> LibraryCategoryAdminService:
     return LibraryCategoryAdminService(repo)
 
@@ -183,37 +184,39 @@ async def get_library_category_admin_service(
 _voice_skip_corpus = CorpusCache()
 
 
-async def get_voice_skip_repository(session: AsyncSession = Depends(get_async_session)) -> VoiceSkipRepository:
+async def get_voice_skip_repository(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> VoiceSkipRepository:
     return VoiceSkipRepository(session)
 
 
 async def get_voice_skip_service(
-    repo: VoiceSkipRepository = Depends(get_voice_skip_repository),
+    repo: Annotated[VoiceSkipRepository, Depends(get_voice_skip_repository)],
 ) -> VoiceSkipService:
     return VoiceSkipService(repo, get_raw_client(), _voice_skip_corpus)
 
 
 async def get_journey_service(
-    repo: JourneyRepository = Depends(get_journey_repository),
-    periods: JeongseongRepository = Depends(get_jeongseong_repository),
-    library: LibraryRepository = Depends(get_library_repository),
-    categories: LibraryCategoryRepository = Depends(get_library_category_repository),
-    skips: VoiceSkipRepository = Depends(get_voice_skip_repository),
+    repo: Annotated[JourneyRepository, Depends(get_journey_repository)],
+    periods: Annotated[JeongseongRepository, Depends(get_jeongseong_repository)],
+    library: Annotated[LibraryRepository, Depends(get_library_repository)],
+    categories: Annotated[LibraryCategoryRepository, Depends(get_library_category_repository)],
+    skips: Annotated[VoiceSkipRepository, Depends(get_voice_skip_repository)],
 ) -> JourneyService:
     # 장 목차(ENT-HD-010)는 서고 리포가 읽는다 — API-HD-016 의 section 동봉에 필요하다.
     # 서고 분류(ENT-HD-041·042)는 API-HD-014 의 categories·works[].category 에 쓴다.
     return JourneyService(repo, get_raw_client(), periods, library=library, categories=categories, skips=skips)
 
 
-async def get_tts_repository(session: AsyncSession = Depends(get_async_session)) -> TtsRepository:
+async def get_tts_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> TtsRepository:
     return TtsRepository(session)
 
 
 async def get_tts_service(
-    repo: TtsRepository = Depends(get_tts_repository),
-    journey: JourneyRepository = Depends(get_journey_repository),
-    library: LibraryRepository = Depends(get_library_repository),
-    skips: VoiceSkipRepository = Depends(get_voice_skip_repository),
+    repo: Annotated[TtsRepository, Depends(get_tts_repository)],
+    journey: Annotated[JourneyRepository, Depends(get_journey_repository)],
+    library: Annotated[LibraryRepository, Depends(get_library_repository)],
+    skips: Annotated[VoiceSkipRepository, Depends(get_voice_skip_repository)],
 ) -> TtsService:
     key = settings.google_tts_api_key
     return TtsService(
@@ -227,133 +230,135 @@ async def get_tts_service(
 
 
 async def get_notification_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> NotificationRepository:
     return NotificationRepository(session)
 
 
 async def get_notification_service(
-    repo: NotificationRepository = Depends(get_notification_repository),
+    repo: Annotated[NotificationRepository, Depends(get_notification_repository)],
 ) -> NotificationService:
     return NotificationService(repo)
 
 
-async def get_card_repository(session: AsyncSession = Depends(get_async_session)) -> CardRepository:
+async def get_card_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> CardRepository:
     return CardRepository(session)
 
 
-async def get_card_service(repo: CardRepository = Depends(get_card_repository)) -> CardService:
+async def get_card_service(repo: Annotated[CardRepository, Depends(get_card_repository)]) -> CardService:
     return CardService(repo)
 
 
-async def get_card_admin_service(repo: CardRepository = Depends(get_card_repository)) -> CardAdminService:
+async def get_card_admin_service(repo: Annotated[CardRepository, Depends(get_card_repository)]) -> CardAdminService:
     return CardAdminService(repo)
 
 
 async def get_meditation_record_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> MeditationRecordRepository:
     return MeditationRecordRepository(session)
 
 
 async def get_meditation_record_service(
-    repo: MeditationRecordRepository = Depends(get_meditation_record_repository),
-    missions: MissionLogRepository = Depends(get_mission_repository),
-    today_fn: Callable[[], date] = Depends(get_today_fn),
+    repo: Annotated[MeditationRecordRepository, Depends(get_meditation_record_repository)],
+    missions: Annotated[MissionLogRepository, Depends(get_mission_repository)],
+    today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> MeditationRecordService:
     return MeditationRecordService(repo, missions, today_fn)
 
 
 async def get_weekly_bookmark_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> WeeklyBookmarkRepository:
     return WeeklyBookmarkRepository(session)
 
 
 async def get_weekly_bookmark_service(
-    repo: WeeklyBookmarkRepository = Depends(get_weekly_bookmark_repository),
-    cards: CardRepository = Depends(get_card_repository),
-    missions: MissionLogRepository = Depends(get_mission_repository),
-    records: MeditationRecordService = Depends(get_meditation_record_service),
-    today_fn: Callable[[], date] = Depends(get_today_fn),
+    repo: Annotated[WeeklyBookmarkRepository, Depends(get_weekly_bookmark_repository)],
+    cards: Annotated[CardRepository, Depends(get_card_repository)],
+    missions: Annotated[MissionLogRepository, Depends(get_mission_repository)],
+    records: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
+    today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> WeeklyBookmarkService:
     # 엮인 줄은 네 단계 훈독 서비스의 권리 판정을 그대로 쓴다. 리포들은 같은 요청 세션을 공유한다.
     return WeeklyBookmarkService(repo, CardService(cards, today_fn), records, missions, today_fn)
 
 
 async def get_card_collection_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> CardCollectionRepository:
     return CardCollectionRepository(session)
 
 
 async def get_card_collection_service(
-    repo: CardCollectionRepository = Depends(get_card_collection_repository),
-    cards: CardService = Depends(get_card_service),
-    meditations: MeditationRecordService = Depends(get_meditation_record_service),
+    repo: Annotated[CardCollectionRepository, Depends(get_card_collection_repository)],
+    cards: Annotated[CardService, Depends(get_card_service)],
+    meditations: Annotated[MeditationRecordService, Depends(get_meditation_record_service)],
 ) -> CardCollectionService:
     # 남긴 훈독 카드(API-HD-108)의 거름을 그대로 쓰려고 네 단계 훈독 서비스를 함께 넘긴다.
     return CardCollectionService(repo, cards, meditations)
 
 
 async def get_jeongseong_closing_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> JeongseongClosingRepository:
     return JeongseongClosingRepository(session)
 
 
 async def get_jeongseong_closing_service(
-    repo: JeongseongClosingRepository = Depends(get_jeongseong_closing_repository),
-    cards: CardRepository = Depends(get_card_repository),
-    today_fn: Callable[[], date] = Depends(get_today_fn),
+    repo: Annotated[JeongseongClosingRepository, Depends(get_jeongseong_closing_repository)],
+    cards: Annotated[CardRepository, Depends(get_card_repository)],
+    today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> JeongseongClosingService:
     return JeongseongClosingService(repo, CardService(cards, today_fn), today_fn=today_fn)
 
 
-async def get_notice_repository(session: AsyncSession = Depends(get_async_session)) -> NoticeRepository:
+async def get_notice_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> NoticeRepository:
     return NoticeRepository(session)
 
 
-async def get_notice_service(repo: NoticeRepository = Depends(get_notice_repository)) -> NoticeService:
+async def get_notice_service(repo: Annotated[NoticeRepository, Depends(get_notice_repository)]) -> NoticeService:
     return NoticeService(repo)
 
 
-async def get_notice_admin_service(repo: NoticeRepository = Depends(get_notice_repository)) -> NoticeAdminService:
+async def get_notice_admin_service(
+    repo: Annotated[NoticeRepository, Depends(get_notice_repository)],
+) -> NoticeAdminService:
     return NoticeAdminService(repo)
 
 
 async def get_public_question_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> PublicQuestionRepository:
     return PublicQuestionRepository(session)
 
 
 async def get_public_question_service(
-    repo: PublicQuestionRepository = Depends(get_public_question_repository),
+    repo: Annotated[PublicQuestionRepository, Depends(get_public_question_repository)],
 ) -> PublicQuestionService:
     return PublicQuestionService(repo)
 
 
 async def get_public_question_admin_service(
-    repo: PublicQuestionRepository = Depends(get_public_question_repository),
+    repo: Annotated[PublicQuestionRepository, Depends(get_public_question_repository)],
 ) -> PublicQuestionAdminService:
     return PublicQuestionAdminService(repo)
 
 
-async def get_ask_repository(session: AsyncSession = Depends(get_async_session)) -> AskRepository:
+async def get_ask_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> AskRepository:
     return AskRepository(session)
 
 
-async def get_ask_service(repo: AskRepository = Depends(get_ask_repository)) -> AskService:
+async def get_ask_service(repo: Annotated[AskRepository, Depends(get_ask_repository)]) -> AskService:
     """목록·상세·횟수 조회용 — 채팅 파이프라인(캐시 lazy init 포함)을 조립하지 않는다."""
     return AskService(repo, None, daily_limit=settings.hoondok_ask_daily_limit)
 
 
 async def get_ask_chat_service(
-    session: AsyncSession = Depends(get_async_session),
-    chatbot_service: ChatbotService = Depends(get_chatbot_service),
-    ingestion_repo: IngestionJobRepository = Depends(get_ingestion_repository),
-    term_rule_service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+    chatbot_service: Annotated[ChatbotService, Depends(get_chatbot_service)],
+    ingestion_repo: Annotated[IngestionJobRepository, Depends(get_ingestion_repository)],
+    term_rule_service: Annotated[AnswerTermRuleService, Depends(get_answer_term_rule_service)],
 ) -> ChatService:
     """훈독 AI 질문용 채팅 파이프라인 — 시맨틱 캐시를 끈다(cache_service=None, 조회·저장 모두).
 
@@ -370,69 +375,81 @@ async def get_ask_chat_service(
 
 
 async def get_ask_stream_service(
-    repo: AskRepository = Depends(get_ask_repository),
-    chat: ChatService = Depends(get_ask_chat_service),
+    repo: Annotated[AskRepository, Depends(get_ask_repository)],
+    chat: Annotated[ChatService, Depends(get_ask_chat_service)],
 ) -> AskService:
     # get_async_session 은 요청당 캐시되므로 횟수 차감·답 기록과 채팅 파이프라인이 같은 세션을 쓴다.
     return AskService(repo, chat, daily_limit=settings.hoondok_ask_daily_limit)
 
 
 async def get_hoondok_stats_service(
-    session: AsyncSession = Depends(get_async_session),
-    today_fn: Callable[[], date] = Depends(get_today_fn),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+    today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> HoondokStatsService:
     """API-HD-073 관리자 오늘 운영 요약."""
     return HoondokStatsService(HoondokStatsRepository(session), today_fn)
 
 
 async def get_meditation_share_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> MeditationShareRepository:
     return MeditationShareRepository(session)
 
 
-async def get_note_repository(session: AsyncSession = Depends(get_async_session)) -> NoteRepository:
+async def get_note_repository(session: Annotated[AsyncSession, Depends(get_async_session)]) -> NoteRepository:
     return NoteRepository(session)
 
 
 async def get_note_service(
-    repo: NoteRepository = Depends(get_note_repository),
-    today_fn: Callable[[], date] = Depends(get_today_fn),
+    repo: Annotated[NoteRepository, Depends(get_note_repository)],
+    today_fn: Annotated[Callable[[], date], Depends(get_today_fn)],
 ) -> NoteService:
     return NoteService(repo, today_fn)
 
 
-async def get_read_range_repository(session: AsyncSession = Depends(get_async_session)) -> ReadRangeRepository:
+async def get_read_range_repository(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> ReadRangeRepository:
     return ReadRangeRepository(session)
 
 
-async def get_read_range_service(repo: ReadRangeRepository = Depends(get_read_range_repository)) -> ReadRangeService:
+async def get_read_range_service(
+    repo: Annotated[ReadRangeRepository, Depends(get_read_range_repository)],
+) -> ReadRangeService:
     return ReadRangeService(repo)
 
 
-async def get_user_prefs_repository(session: AsyncSession = Depends(get_async_session)) -> UserPrefsRepository:
+async def get_user_prefs_repository(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> UserPrefsRepository:
     return UserPrefsRepository(session)
 
 
-async def get_user_prefs_service(repo: UserPrefsRepository = Depends(get_user_prefs_repository)) -> UserPrefsService:
+async def get_user_prefs_service(
+    repo: Annotated[UserPrefsRepository, Depends(get_user_prefs_repository)],
+) -> UserPrefsService:
     return UserPrefsService(repo)
 
 
-async def get_user_personal_repository(session: AsyncSession = Depends(get_async_session)) -> UserPersonalRepository:
+async def get_user_personal_repository(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> UserPersonalRepository:
     return UserPersonalRepository(session)
 
 
 async def get_user_personal_service(
-    repo: UserPersonalRepository = Depends(get_user_personal_repository),
+    repo: Annotated[UserPersonalRepository, Depends(get_user_personal_repository)],
 ) -> UserPersonalService:
     return UserPersonalService(repo)
 
 
-async def get_recent_search_repository(session: AsyncSession = Depends(get_async_session)) -> RecentSearchRepository:
+async def get_recent_search_repository(
+    session: Annotated[AsyncSession, Depends(get_async_session)],
+) -> RecentSearchRepository:
     return RecentSearchRepository(session)
 
 
 async def get_recent_search_service(
-    repo: RecentSearchRepository = Depends(get_recent_search_repository),
+    repo: Annotated[RecentSearchRepository, Depends(get_recent_search_repository)],
 ) -> RecentSearchService:
     return RecentSearchService(repo)

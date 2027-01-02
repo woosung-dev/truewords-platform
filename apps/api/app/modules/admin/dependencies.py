@@ -1,7 +1,7 @@
 """관리자 DI 조립. Depends() 조립의 유일한 위치."""
 
 import uuid
-from typing import TypedDict
+from typing import Annotated, TypedDict
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,25 +28,25 @@ class AdminPrincipal(TypedDict):
 
 
 async def get_admin_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> AdminRepository:
     return AdminRepository(session)
 
 
 async def get_admin_service(
-    repo: AdminRepository = Depends(get_admin_repository),
+    repo: Annotated[AdminRepository, Depends(get_admin_repository)],
 ) -> AdminService:
     return AdminService(repo)
 
 
 async def get_analytics_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> AnalyticsRepository:
     return AnalyticsRepository(session)
 
 
 async def get_analytics_service(
-    repo: AnalyticsRepository = Depends(get_analytics_repository),
+    repo: Annotated[AnalyticsRepository, Depends(get_analytics_repository)],
 ) -> AnalyticsService:
     return AnalyticsService(repo)
 
@@ -79,7 +79,7 @@ _ROLE_RANK = {AdminRole.VIEWER.value: 0, AdminRole.ADMIN.value: 1, AdminRole.SUP
 def require_admin_role(minimum: AdminRole):
     """`minimum` 이상 역할만 통과시키는 의존성을 만든다. 모자라면 403."""
 
-    async def check(current_admin: AdminPrincipal = Depends(get_current_admin)) -> AdminPrincipal:
+    async def check(current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)]) -> AdminPrincipal:
         rank = _ROLE_RANK.get(current_admin.get("role") or "")
         if rank is None or rank < _ROLE_RANK[minimum.value]:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="이 작업을 할 권한이 없어요")
@@ -96,7 +96,7 @@ def demo_admin_email() -> str:
 
 
 async def require_admin_gate(
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> AdminPrincipal:
     """시연 기간: 게이트 계정만 admin API 허용. 그 외/구 토큰(email 無)/게이트 미설정은 403."""
     gate = demo_admin_email()

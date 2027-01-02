@@ -31,7 +31,7 @@ router = APIRouter(
 )
 
 
-def service(session: AsyncSession = Depends(get_async_session)):
+def service(session: Annotated[AsyncSession, Depends(get_async_session)]):
     return SourceService(SourceRepository(session), get_raw_client(), settings.collection_name)
 
 

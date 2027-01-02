@@ -1,5 +1,7 @@
 """데이터 소스 카테고리 DI 조립."""
 
+from typing import Annotated
+
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,13 +14,13 @@ from app.modules.qdrant import get_raw_client  # audit 2차 B-6 — src.qdrant_c
 
 
 async def get_datasource_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> DataSourceCategoryRepository:
     return DataSourceCategoryRepository(session)
 
 
 async def get_datasource_service(
-    repo: DataSourceCategoryRepository = Depends(get_datasource_repository),
+    repo: Annotated[DataSourceCategoryRepository, Depends(get_datasource_repository)],
 ) -> DataSourceCategoryService:
     return DataSourceCategoryService(repo)
 

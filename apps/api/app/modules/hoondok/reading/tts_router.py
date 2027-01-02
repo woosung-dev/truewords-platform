@@ -64,7 +64,7 @@ async def require_same_origin_fetch(request: Request) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF 검증 실패")
 
 
-async def check_tts_limit(request: Request, user: User = Depends(get_current_user)) -> None:
+async def check_tts_limit(request: Request, user: Annotated[User, Depends(get_current_user)]) -> None:
     tts_ip_limiter.check(extract_client_ip(request))
     tts_user_limiter.check(f"user:{user.id}")
 

@@ -43,7 +43,7 @@ admin_router = APIRouter(
 
 
 async def get_bgm_service(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> BgmService:
     return BgmService(BgmRepository(session))
 

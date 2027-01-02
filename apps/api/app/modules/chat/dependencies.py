@@ -4,6 +4,7 @@ import asyncio
 import logging
 import time
 import uuid
+from typing import Annotated
 
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,13 +34,13 @@ _cache_last_failure_monotonic: float | None = None
 
 
 async def get_chat_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> ChatRepository:
     return ChatRepository(session)
 
 
 async def get_ingestion_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> IngestionJobRepository:
     """Cache invalidation 의 corpus_updated_at trigger 조회용.
 
@@ -91,11 +92,11 @@ async def get_cache_service(request: Request) -> SemanticCacheService | None:
 
 
 async def get_chat_service(
-    chat_repo: ChatRepository = Depends(get_chat_repository),
-    chatbot_service: ChatbotService = Depends(get_chatbot_service),
-    cache_service: SemanticCacheService | None = Depends(get_cache_service),
-    ingestion_repo: IngestionJobRepository = Depends(get_ingestion_repository),
-    term_rule_service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
+    chat_repo: Annotated[ChatRepository, Depends(get_chat_repository)],
+    chatbot_service: Annotated[ChatbotService, Depends(get_chatbot_service)],
+    cache_service: Annotated[SemanticCacheService | None, Depends(get_cache_service)],
+    ingestion_repo: Annotated[IngestionJobRepository, Depends(get_ingestion_repository)],
+    term_rule_service: Annotated[AnswerTermRuleService, Depends(get_answer_term_rule_service)],
 ) -> ChatService:
     return ChatService(
         chat_repo=chat_repo,
@@ -107,9 +108,9 @@ async def get_chat_service(
 
 
 async def get_rag_trace_service(
-    chatbot_service: ChatbotService = Depends(get_chatbot_service),
-    cache_service: SemanticCacheService | None = Depends(get_cache_service),
-    ingestion_repo: IngestionJobRepository = Depends(get_ingestion_repository),
+    chatbot_service: Annotated[ChatbotService, Depends(get_chatbot_service)],
+    cache_service: Annotated[SemanticCacheService | None, Depends(get_cache_service)],
+    ingestion_repo: Annotated[IngestionJobRepository, Depends(get_ingestion_repository)],
 ) -> RagTraceService:
     """관리자 rag-trace — ChatRepository 를 주입하지 않아 대화·검색 기록을 남기지 않는다."""
     return RagTraceService(

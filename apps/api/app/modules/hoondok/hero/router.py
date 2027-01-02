@@ -44,7 +44,7 @@ admin_router = APIRouter(
 )
 
 
-def get_hero_service(session: AsyncSession = Depends(get_async_session)) -> HeroService:
+def get_hero_service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> HeroService:
     return HeroService(HeroRepository(session))
 
 
@@ -52,7 +52,7 @@ Service = Annotated[HeroService, Depends(get_hero_service)]
 Writer = Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))]
 
 
-def get_studio(session: AsyncSession = Depends(get_async_session)) -> HeroStudio:
+def get_studio(session: Annotated[AsyncSession, Depends(get_async_session)]) -> HeroStudio:
     return HeroStudio(HeroRepository(session))
 
 

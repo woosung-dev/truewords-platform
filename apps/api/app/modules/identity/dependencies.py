@@ -1,6 +1,7 @@
 """훈독 identity DI 조립 + 쿠키 인증. admin/dependencies 를 import 하지 않는다."""
 
 import uuid
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,28 +69,28 @@ def cookie_opts() -> dict:
 
 
 async def get_identity_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> UserRepository:
     return UserRepository(session)
 
 
 async def get_user_identity_repository(
-    repo: UserRepository = Depends(get_identity_repository),
+    repo: Annotated[UserRepository, Depends(get_identity_repository)],
 ) -> UserIdentityRepository:
     # 사용자 저장소와 같은 세션을 공유한다 — 가입·연결·계정 삭제가 한 트랜잭션으로 묶인다.
     return UserIdentityRepository(repo.session)
 
 
 async def get_identity_service(
-    repo: UserRepository = Depends(get_identity_repository),
-    identities: UserIdentityRepository = Depends(get_user_identity_repository),
+    repo: Annotated[UserRepository, Depends(get_identity_repository)],
+    identities: Annotated[UserIdentityRepository, Depends(get_user_identity_repository)],
 ) -> IdentityService:
     return IdentityService(repo, identities)
 
 
 async def get_oauth_service(
-    repo: UserRepository = Depends(get_identity_repository),
-    identities: UserIdentityRepository = Depends(get_user_identity_repository),
+    repo: Annotated[UserRepository, Depends(get_identity_repository)],
+    identities: Annotated[UserIdentityRepository, Depends(get_user_identity_repository)],
 ) -> OAuthService:
     return OAuthService(repo, identities)
 
@@ -100,23 +101,23 @@ def get_login_providers() -> dict[str, LoginProvider]:
 
 
 async def get_user_data_purgers(
-    missions: MissionLogRepository = Depends(get_mission_repository),
-    jeongseong_closings: JeongseongClosingRepository = Depends(get_jeongseong_closing_repository),
-    jeongseong: JeongseongRepository = Depends(get_jeongseong_repository),
-    notifications: NotificationRepository = Depends(get_notification_repository),
-    library: LibraryRepository = Depends(get_library_repository),
-    cards: CardRepository = Depends(get_card_repository),
-    card_collections: CardCollectionRepository = Depends(get_card_collection_repository),
-    public_questions: PublicQuestionRepository = Depends(get_public_question_repository),
-    asks: AskRepository = Depends(get_ask_repository),
-    shares: MeditationShareRepository = Depends(get_meditation_share_repository),
-    meditation_records: MeditationRecordRepository = Depends(get_meditation_record_repository),
-    notes: NoteRepository = Depends(get_note_repository),
-    read_ranges: ReadRangeRepository = Depends(get_read_range_repository),
-    user_prefs: UserPrefsRepository = Depends(get_user_prefs_repository),
-    recent_searches: RecentSearchRepository = Depends(get_recent_search_repository),
-    user_personal: UserPersonalRepository = Depends(get_user_personal_repository),
-    weekly_bookmarks: WeeklyBookmarkRepository = Depends(get_weekly_bookmark_repository),
+    missions: Annotated[MissionLogRepository, Depends(get_mission_repository)],
+    jeongseong_closings: Annotated[JeongseongClosingRepository, Depends(get_jeongseong_closing_repository)],
+    jeongseong: Annotated[JeongseongRepository, Depends(get_jeongseong_repository)],
+    notifications: Annotated[NotificationRepository, Depends(get_notification_repository)],
+    library: Annotated[LibraryRepository, Depends(get_library_repository)],
+    cards: Annotated[CardRepository, Depends(get_card_repository)],
+    card_collections: Annotated[CardCollectionRepository, Depends(get_card_collection_repository)],
+    public_questions: Annotated[PublicQuestionRepository, Depends(get_public_question_repository)],
+    asks: Annotated[AskRepository, Depends(get_ask_repository)],
+    shares: Annotated[MeditationShareRepository, Depends(get_meditation_share_repository)],
+    meditation_records: Annotated[MeditationRecordRepository, Depends(get_meditation_record_repository)],
+    notes: Annotated[NoteRepository, Depends(get_note_repository)],
+    read_ranges: Annotated[ReadRangeRepository, Depends(get_read_range_repository)],
+    user_prefs: Annotated[UserPrefsRepository, Depends(get_user_prefs_repository)],
+    recent_searches: Annotated[RecentSearchRepository, Depends(get_recent_search_repository)],
+    user_personal: Annotated[UserPersonalRepository, Depends(get_user_personal_repository)],
+    weekly_bookmarks: Annotated[WeeklyBookmarkRepository, Depends(get_weekly_bookmark_repository)],
 ) -> list[UserDataPurger]:
     """계정 삭제(API-HD-011)에서 함께 지울 훈독 리포. identity → hoondok 의존은 이 DI 한 곳에만 둔다.
 
@@ -188,7 +189,7 @@ async def _authenticate(request: Request, repo: UserRepository) -> AuthSession |
 
 async def get_optional_user(
     request: Request,
-    repo: UserRepository = Depends(get_identity_repository),
+    repo: Annotated[UserRepository, Depends(get_identity_repository)],
 ) -> User | None:
     """인증된 User, 아니면 None. 기존 호출자(반환 타입 User)를 유지한다."""
     session = await _authenticate(request, repo)
@@ -197,19 +198,19 @@ async def get_optional_user(
 
 async def get_optional_session(
     request: Request,
-    repo: UserRepository = Depends(get_identity_repository),
+    repo: Annotated[UserRepository, Depends(get_identity_repository)],
 ) -> AuthSession | None:
     """get_optional_user 와 같은 검증 + 검증한 토큰의 sv. 수단 변경 경로가 잠금 뒤 재대조에 쓴다."""
     return await _authenticate(request, repo)
 
 
-async def get_current_session(session: AuthSession | None = Depends(get_optional_session)) -> AuthSession:
+async def get_current_session(session: Annotated[AuthSession | None, Depends(get_optional_session)]) -> AuthSession:
     if session is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="로그인이 필요합니다")
     return session
 
 
-async def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
+async def get_current_user(user: Annotated[User | None, Depends(get_optional_user)]) -> User:
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="로그인이 필요합니다")
     return user
