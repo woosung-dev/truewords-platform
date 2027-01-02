@@ -117,6 +117,5 @@ def _embed_sparse_query(text: str) -> tuple[list[int], list[float]]:
 
 
 async def embed_sparse_async(text: str) -> tuple[list[int], list[float]]:
-    """CPU-bound fastembed을 run_in_executor로 래핑하여 이벤트 루프 블로킹 방지."""
-    loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(None, _embed_sparse_query, text)
+    """CPU-bound fastembed 을 스레드에서 돌려 이벤트 루프 블로킹 방지."""
+    return await asyncio.to_thread(_embed_sparse_query, text)
