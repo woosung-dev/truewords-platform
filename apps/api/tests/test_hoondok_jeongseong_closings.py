@@ -5,10 +5,10 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event, func, select, text
+from sqlalchemy import event, func, text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel
+from sqlmodel import SQLModel, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
@@ -168,7 +168,7 @@ async def test_save_then_overwrite_is_idempotent(ctx: Ctx):
         None,
         "keep",
     )
-    count = (await ctx.session.execute(select(func.count()).select_from(JeongseongClosing))).scalar_one()
+    count = (await ctx.session.exec(select(func.count()).select_from(JeongseongClosing))).one()
     assert count == 1
 
 
@@ -321,7 +321,9 @@ async def test_account_deletion_purges_closings_before_periods():
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
-    assert (await session.execute(text("PRAGMA foreign_keys"))).scalar_one() == 1  # FK 를 실제로 검사한다
+    assert (
+        await (await session.connection()).execute(text("PRAGMA foreign_keys"))
+    ).scalar_one() == 1  # FK 를 실제로 검사한다
     me = User(email="me@example.com", password_hash="x", display_name="나")
     other = User(email="other@example.com", password_hash="x", display_name="남")
     session.add_all([me, other])
@@ -370,7 +372,7 @@ async def test_account_deletion_purges_closings_before_periods():
         await purger.delete_for_user(me.id)
     await session.commit()
 
-    rows = (await session.execute(select(JeongseongClosing))).scalars().all()
+    rows = (await session.exec(select(JeongseongClosing))).all()
     assert [r.user_id for r in rows] == [other.id]
     await session.close()
     await engine.dispose()

@@ -369,7 +369,7 @@ async def test_last_ended_gone_after_account_delete(session: AsyncSession):
     await identity.delete_account(me, purgers=[repo])
     assert (await service.get_current(me.id)).last_ended is None
     # 각오는 기간 행에 있으므로 기간과 함께 지워진다
-    assert (await session.execute(select(JeongseongPeriod).where(JeongseongPeriod.user_id == me.id))).first() is None
+    assert (await session.exec(select(JeongseongPeriod).where(JeongseongPeriod.user_id == me.id))).first() is None
 
 
 @pytest.mark.asyncio

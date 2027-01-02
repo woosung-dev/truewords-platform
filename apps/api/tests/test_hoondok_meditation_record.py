@@ -74,11 +74,11 @@ class Ctx:
         return self.client.put(URL, headers=XHR, json=body)
 
     async def rows(self) -> list[MeditationRecordRow]:
-        return list((await self.session.execute(select(MeditationRecordRow))).scalars().all())
+        return list((await self.session.exec(select(MeditationRecordRow))).all())
 
     async def logs(self, user_id: uuid.UUID) -> list[MissionLog]:
         q = select(MissionLog).where(MissionLog.user_id == user_id, MissionLog.kind == "meditate")
-        return list((await self.session.execute(q)).scalars().all())
+        return list((await self.session.exec(q)).all())
 
 
 @pytest.fixture

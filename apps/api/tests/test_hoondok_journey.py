@@ -319,7 +319,7 @@ async def test_error_saves_only_safe_fields(setup):
     await ClientErrorService(svc.repo).record(
         ClientErrorInput(kind="api_5xx", path="/hoondok/words/private?q=SECRET"), None
     )
-    row = (await session.execute(select(ClientErrorEvent))).scalar_one()
+    row = (await session.exec(select(ClientErrorEvent))).one()
     assert row.path == "/words/:id" and row.message == "API 서비스 오류" and row.user_id is None
 
 
@@ -332,7 +332,7 @@ async def test_error_save_removes_rows_past_retention(setup):
         )
     await session.commit()
     await ClientErrorService(svc.repo).record(ClientErrorInput(kind="api_5xx", path="/"), None)
-    left = (await session.execute(select(ClientErrorEvent.message))).scalars().all()
+    left = (await session.exec(select(ClientErrorEvent.message))).all()
     assert sorted(left) == ["89", "API 서비스 오류"]
 
 

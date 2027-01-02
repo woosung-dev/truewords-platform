@@ -5,10 +5,10 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event, func, select, text
+from sqlalchemy import event, func, text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, col
+from sqlmodel import SQLModel, col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.main import app
@@ -121,7 +121,7 @@ def _meditations(session: AsyncSession) -> MeditationRecordService:
 
 
 async def _count(session: AsyncSession, model, user: User) -> int:
-    return (await session.execute(select(func.count()).select_from(model).where(model.user_id == user.id))).scalar_one()
+    return (await session.exec(select(func.count()).select_from(model).where(model.user_id == user.id))).one()
 
 
 @pytest.mark.asyncio
@@ -192,7 +192,7 @@ async def test_ensure_default_rereads_when_concurrent_request_created_it(ctx: Ct
     got = await service.ensure_default(me_id)
     assert got.id == winner.id
     count = select(func.count()).select_from(CardCollection).where(col(CardCollection.user_id) == me_id)
-    assert (await ctx.session.execute(count)).scalar_one() == 1
+    assert (await ctx.session.exec(count)).one() == 1
     # 되돌린 뒤에도 같은 세션으로 다음 요청이 된다
     me = await ctx.session.get(User, me_id)
     assert [c["id"] for c in ctx.as_(me).get(URL).json()["items"]] == [str(got.id)]
@@ -360,7 +360,7 @@ async def test_account_deletion_empties_both_tables():
     async with engine.begin() as conn:
         await conn.run_sync(SQLModel.metadata.create_all, tables=[t.__table__ for t in tables])  # pyright: ignore[reportAttributeAccessIssue]
     session = AsyncSession(engine, expire_on_commit=False)
-    assert (await session.execute(text("PRAGMA foreign_keys"))).scalar_one() == 1
+    assert (await (await session.connection()).execute(text("PRAGMA foreign_keys"))).scalar_one() == 1
     me = User(email="me@example.com", password_hash="x", display_name="나")
     other = User(email="other@example.com", password_hash="x", display_name="남")
     card = WordCard(
