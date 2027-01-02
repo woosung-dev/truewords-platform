@@ -1,11 +1,14 @@
 """관리자 인증 유틸리티 + Cookie/CSRF 테스트."""
 
+import time
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import jwt
 import pytest
 from route_helpers import dependency_callables, iter_api_routes
 
+from app.core.config import settings
 from app.modules.admin.auth import (
     create_access_token,
     decode_access_token,
@@ -60,6 +63,29 @@ def test_decode_invalid_token_returns_none():
 def test_decode_empty_token_returns_none():
     result = decode_access_token("")
     assert result is None
+
+
+def _signed(claims: dict, *, key: str | None = None, alg: str = "HS256") -> str:
+    return jwt.encode(claims, settings.admin_jwt_secret.get_secret_value() if key is None else key, algorithm=alg)
+
+
+def test_forged_or_expired_tokens_are_rejected():
+    claims = {"sub": str(uuid.uuid4()), "role": "admin", "exp": int(time.time()) + 600}
+    good = _signed(claims)
+    assert decode_access_token(good) == claims
+
+    header, payload, signature = good.split(".")
+    other_payload = _signed({**claims, "role": "superadmin"}).split(".")[1]
+    bad = {
+        "만료": _signed({**claims, "exp": int(time.time()) - 1}),
+        "다른 키": _signed(claims, key="attacker-secret-key-0123456789abcdef"),
+        "같은 키 다른 알고리즘": _signed(claims, alg="HS512"),
+        "alg none": _signed(claims, key="", alg="none"),
+        "내용 바꿔치기": f"{header}.{other_payload}.{signature}",
+        "서명 제거": f"{header}.{payload}.",
+        "훈독 aud": _signed({**claims, "aud": "hoondok"}),
+    }
+    assert {name: decode_access_token(token) for name, token in bad.items()} == dict.fromkeys(bad)
 
 
 # --- Cookie 기반 인증 테스트 ---

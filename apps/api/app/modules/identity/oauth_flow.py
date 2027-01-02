@@ -116,7 +116,7 @@ def encode_flow(flow: OAuthFlow) -> str:
 def decode_flow(token: str | None) -> OAuthFlow | None:
     """위조·만료·aud 불일치(aud 없는 토큰 포함)·필드 누락이면 None.
 
-    python-jose 는 audience 를 넘겨도 토큰에 aud 가 없으면 통과시키므로 aud 를 직접 재검사한다.
+    디코더도 aud 를 보지만 목록이면 하나만 맞아도 통과시키므로 정확히 한 값인지 재검사한다.
     """
     if not token:
         return None

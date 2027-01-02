@@ -154,8 +154,7 @@ async def get_user_data_purgers(
 def decode_hoondok_session(token: str) -> tuple[uuid.UUID, int] | None:
     """훈독 토큰 → (user id, session_version). aud 가 "hoondok" 이 아니면 None.
 
-    python-jose 는 audience 를 넘겨도 토큰에 aud 가 **없으면 통과**시킨다
-    (jose/jwt.py _validate_aud). admin_token(aud 없음)이 여기서 통과하지 않도록 aud 를 명시 검사한다.
+    디코더도 aud 를 보지만 목록이면 하나만 맞아도 통과시킨다. 여기서는 정확히 한 값만 받는다.
     sv 가 없으면 0(배포 전 발급된 토큰 호환), 정수가 아니면 위조로 보고 None.
     """
     payload = decode_access_token(token, audience=AUDIENCE)
