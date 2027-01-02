@@ -12,8 +12,7 @@ dependencies = [
     "httpx>=0.29.0",
     # PostgreSQL
     "sqlmodel>=0.0.50",
-    # 2.1 은 오류 문구가 달라져 database.py 의 입력값 가림을 먼저 맞춘다.
-    "sqlalchemy>=2.0.48,<2.1",
+    "sqlalchemy>=2.1.10,<2.2",
     "asyncpg>=0.32.0",
     "alembic>=1.20.1",
     "greenlet>=3.5.6",
