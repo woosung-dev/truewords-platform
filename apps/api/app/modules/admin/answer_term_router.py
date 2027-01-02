@@ -1,6 +1,7 @@
 """답변 용어 치환 규칙 관리자 API."""
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
@@ -19,8 +20,8 @@ def _out(rule: object) -> AnswerTermRuleResponse:
 
 @admin_router.get("", response_model=list[AnswerTermRuleResponse])
 async def list_rules(
-    service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[AnswerTermRuleService, Depends(get_answer_term_rule_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> list[AnswerTermRuleResponse]:
     return [_out(r) for r in await service.list_all()]
 
@@ -28,9 +29,9 @@ async def list_rules(
 @admin_router.post("", response_model=AnswerTermRuleResponse, status_code=201, dependencies=[Depends(verify_csrf)])
 async def create_rule(
     data: AnswerTermRuleWrite,
-    service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[AnswerTermRuleService, Depends(get_answer_term_rule_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> AnswerTermRuleResponse:
     return _out(await service.create(data, admin_service, current_admin["user_id"]))
 
@@ -39,9 +40,9 @@ async def create_rule(
 async def update_rule(
     rule_id: uuid.UUID,
     data: AnswerTermRuleWrite,
-    service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[AnswerTermRuleService, Depends(get_answer_term_rule_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> AnswerTermRuleResponse:
     return _out(await service.update(rule_id, data, admin_service, current_admin["user_id"]))
 
@@ -49,8 +50,8 @@ async def update_rule(
 @admin_router.delete("/{rule_id}", status_code=204, dependencies=[Depends(verify_csrf)])
 async def delete_rule(
     rule_id: uuid.UUID,
-    service: AnswerTermRuleService = Depends(get_answer_term_rule_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[AnswerTermRuleService, Depends(get_answer_term_rule_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> None:
     await service.delete(rule_id, admin_service, current_admin["user_id"])

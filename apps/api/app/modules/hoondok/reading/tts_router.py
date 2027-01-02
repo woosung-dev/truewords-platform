@@ -5,7 +5,7 @@
 """
 
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, status
 from fastapi.responses import Response
@@ -80,7 +80,7 @@ def _mp3(audio: TtsAudio, cache_control: str = AUDIO_CACHE_CONTROL) -> Response:
 
 
 @router.get("/voices", response_model=TtsVoicesResponse)
-async def get_tts_voices(service: TtsService = Depends(get_tts_service)) -> TtsVoicesResponse:
+async def get_tts_voices(service: Annotated[TtsService, Depends(get_tts_service)]) -> TtsVoicesResponse:
     """API-HD-044 목소리 4종 + 켜짐 여부 + 이번 달 상한 도달 여부. 항상 200, 인증 없음."""
     return await service.voices()
 
@@ -92,10 +92,10 @@ async def get_tts_voices(service: TtsService = Depends(get_tts_service)) -> TtsV
     dependencies=[Depends(require_same_origin_fetch), Depends(check_tts_limit)],
 )
 async def get_chunk_audio(
-    chunk_id: str = Path(max_length=128),
-    voice: str = Query(max_length=16),
-    user: User = Depends(get_current_user),
-    service: TtsService = Depends(get_tts_service),
+    chunk_id: Annotated[str, Path(max_length=128)],
+    voice: Annotated[str, Query(max_length=16)],
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[TtsService, Depends(get_tts_service)],
 ) -> Response:
     """API-HD-045 원문 뷰 단락(청크) 1개의 mp3. 본문은 서버가 display_text 로 조회한다. 옛 앱 호환용 — 제거 예정."""
     return _mp3(await service.chunk_audio(chunk_id, voice, user.id))
@@ -108,10 +108,10 @@ async def get_chunk_audio(
     dependencies=[Depends(require_same_origin_fetch), Depends(check_tts_limit)],
 )
 async def get_sentence_audio(
-    chunk_id: str = Path(max_length=128),
-    index: int = Path(ge=0, le=9999),
-    voice: str = Query(max_length=16),
-    if_none_match: str | None = Header(default=None, max_length=1024),
+    chunk_id: Annotated[str, Path(max_length=128)],
+    index: Annotated[int, Path(ge=0, le=9999)],
+    voice: Annotated[str, Query(max_length=16)],
+    if_none_match: Annotated[str | None, Header(max_length=1024)] = None,
     user: User = Depends(get_current_user),
     service: TtsService = Depends(get_tts_service),
 ) -> Response:
@@ -129,10 +129,10 @@ async def get_sentence_audio(
 )
 async def get_ai_daily_sentence_audio(
     content_id: uuid.UUID,
-    paragraph: int = Path(ge=0, le=999),
-    index: int = Path(ge=0, le=9999),
-    voice: str = Query(max_length=16),
-    if_none_match: str | None = Header(default=None, max_length=1024),
+    paragraph: Annotated[int, Path(ge=0, le=999)],
+    index: Annotated[int, Path(ge=0, le=9999)],
+    voice: Annotated[str, Query(max_length=16)],
+    if_none_match: Annotated[str | None, Header(max_length=1024)] = None,
     user: User = Depends(get_current_user),
     service: TtsService = Depends(get_tts_service),
 ) -> Response:

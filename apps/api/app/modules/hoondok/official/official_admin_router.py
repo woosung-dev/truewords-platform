@@ -5,6 +5,7 @@ main.py 관리자 블록에 `_ADMIN_GATE` 로 등록한다. 목록은 viewer 이
 """
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
@@ -29,8 +30,8 @@ official_admin_router = APIRouter(
 
 @official_admin_router.get("", response_model=OfficialJeongseongAdminListResponse)
 async def list_official_jeongseongs(
-    service: OfficialJeongseongService = Depends(get_official_jeongseong_service),
-    _: AdminPrincipal = Depends(require_admin_role(AdminRole.VIEWER)),
+    service: Annotated[OfficialJeongseongService, Depends(get_official_jeongseong_service)],
+    _: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.VIEWER))],
 ) -> OfficialJeongseongAdminListResponse:
     """API-HD-129 공식 정성 전부(시작일 최근 순)와 상태·오늘 일차·함께한 사람 수. 403 역할 없음."""
     return await service.admin_list()
@@ -39,9 +40,9 @@ async def list_official_jeongseongs(
 @official_admin_router.post("", response_model=OfficialJeongseongAdminItem, status_code=status.HTTP_201_CREATED)
 async def create_official_jeongseong(
     data: OfficialJeongseongCreate,
-    service: OfficialJeongseongService = Depends(get_official_jeongseong_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(require_admin_role(AdminRole.ADMIN)),
+    service: Annotated[OfficialJeongseongService, Depends(get_official_jeongseong_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> OfficialJeongseongAdminItem:
     """API-HD-130 등록 → 201. 409 기간 겹침, 422 검증(지난 시작일·기간 1~365·https 링크), 403 viewer."""
     return await service.create(data, admin_service, current_admin["user_id"])
@@ -51,9 +52,9 @@ async def create_official_jeongseong(
 async def update_official_jeongseong(
     official_id: uuid.UUID,
     data: OfficialJeongseongUpdate,
-    service: OfficialJeongseongService = Depends(get_official_jeongseong_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(require_admin_role(AdminRole.ADMIN)),
+    service: Annotated[OfficialJeongseongService, Depends(get_official_jeongseong_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(require_admin_role(AdminRole.ADMIN))],
 ) -> OfficialJeongseongAdminItem:
     """API-HD-131 수정(보낸 필드만). 시작한 뒤 시작일·기간·공지 링크를 바꾸면 409, 기간 겹침 409, 404 없음, 403 viewer."""
     return await service.update(official_id, data, admin_service, current_admin["user_id"])

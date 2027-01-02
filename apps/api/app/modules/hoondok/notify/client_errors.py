@@ -1,5 +1,7 @@
 """개인정보 없이 고정 오류 코드·화면 유형만 수집한다."""
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Request
 
 from app.modules.hoondok.dependencies import get_journey_repository
@@ -92,7 +94,7 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 )
 async def report_client_error(
     data: ClientErrorInput,
-    service: ClientErrorService = Depends(get_client_error_service),
-    user: User | None = Depends(get_optional_user),
+    service: Annotated[ClientErrorService, Depends(get_client_error_service)],
+    user: Annotated[User | None, Depends(get_optional_user)],
 ) -> None:
     await service.record(data, user)

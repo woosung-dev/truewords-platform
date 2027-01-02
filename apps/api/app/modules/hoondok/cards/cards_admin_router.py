@@ -5,6 +5,7 @@ main.py 관리자 블록에 `_ADMIN_GATE` 로 등록한다. 상태 변경은 라
 """
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
@@ -29,9 +30,9 @@ cards_admin_router = APIRouter(
 
 @cards_admin_router.get("", response_model=CardAdminListResponse)
 async def list_cards(
-    status_filter: CardStatus | None = Query(default=None, alias="status"),
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=200),
+    status_filter: Annotated[CardStatus | None, Query(alias="status")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
     service: CardAdminService = Depends(get_card_admin_service),
     current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> CardAdminListResponse:
@@ -42,9 +43,9 @@ async def list_cards(
 @cards_admin_router.post("", response_model=CardAdminItem, status_code=status.HTTP_201_CREATED)
 async def create_card(
     data: CardAdminCreate,
-    service: CardAdminService = Depends(get_card_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[CardAdminService, Depends(get_card_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> CardAdminItem:
     """API-HD-052 카드 등록 → 201. 409 같은 날짜 고정, 422 검증."""
     created = await service.create_with_audit(data, admin_service, current_admin["user_id"])
@@ -55,9 +56,9 @@ async def create_card(
 async def update_card(
     card_id: uuid.UUID,
     data: CardAdminUpdate,
-    service: CardAdminService = Depends(get_card_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[CardAdminService, Depends(get_card_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> CardAdminItem:
     """API-HD-052 활성화·중지(status)·날짜 고정(pinned_on, null 이면 해제). 404 없음, 409 날짜 충돌, 422 그 밖의 필드(text 포함)."""
     updated = await service.update_with_audit(card_id, data, admin_service, current_admin["user_id"])

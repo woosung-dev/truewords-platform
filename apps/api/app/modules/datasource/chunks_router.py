@@ -17,6 +17,8 @@ GET /api/sources/chunks/{chunk_id}?chatbot_id=... → 청크 전체 본문 + 4�
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,10 +69,10 @@ async def get_full_text_volumes(
 async def get_chunk(
     chunk_id: str,
     chatbot_id: str,
-    service: DataSourceQdrantService = Depends(get_qdrant_service),
-    chatbot_service: ChatbotService = Depends(get_chatbot_service),
-    full_text_volumes: set[str] = Depends(get_full_text_volumes),
-    session: AsyncSession = Depends(get_async_session),
+    service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
+    chatbot_service: Annotated[ChatbotService, Depends(get_chatbot_service)],
+    full_text_volumes: Annotated[set[str], Depends(get_full_text_volumes)],
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> SourceChunkDetail:
     """단일 청크 원문 조회 (P0-B 인용 원문보기 모달, chatbot ACL 적용).
 

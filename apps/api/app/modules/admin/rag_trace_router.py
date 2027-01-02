@@ -5,6 +5,7 @@
 """
 
 import asyncio
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -22,8 +23,8 @@ _slots = asyncio.Semaphore(2)
 @router.post("", response_model=RagTraceResponse, dependencies=[Depends(verify_csrf)])
 async def run_rag_trace(
     data: RagTraceRequest,
-    service: RagTraceService = Depends(get_rag_trace_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[RagTraceService, Depends(get_rag_trace_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> RagTraceResponse:
     if _slots.locked():
         raise HTTPException(

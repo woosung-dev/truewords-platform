@@ -5,6 +5,7 @@
 """
 
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
@@ -25,19 +26,19 @@ router = APIRouter(prefix="/hoondok", tags=["hoondok"])
 
 
 @router.get("/cards", response_model=CardListResponse)
-async def list_cards(service: CardService = Depends(get_card_service)) -> CardListResponse:
+async def list_cards(service: Annotated[CardService, Depends(get_card_service)]) -> CardListResponse:
     """API-HD-054 active 카드 전부(쿼리 파라미터 없음, 인증 없음). 맞춤 카드는 기기에서 고르고 선택값을 보내지 않는다."""
     return await service.list_public()
 
 
 @router.get("/cards/today", response_model=TodayCardResponse)
-async def get_today_card(service: CardService = Depends(get_card_service)) -> TodayCardResponse:
+async def get_today_card(service: Annotated[CardService, Depends(get_card_service)]) -> TodayCardResponse:
     """API-HD-047 오늘(KST)의 책갈피. 고정 카드 → 없으면 active 풀 회전. 풀이 비면 card=null — 항상 200, 인증 없음."""
     return await service.get_today()
 
 
 @router.get("/cards/{card_id}", response_model=CardPublic)
-async def get_card(card_id: uuid.UUID, service: CardService = Depends(get_card_service)) -> CardPublic:
+async def get_card(card_id: uuid.UUID, service: Annotated[CardService, Depends(get_card_service)]) -> CardPublic:
     """API-HD-048 카드 1장(받은 사람 화면·OG 이미지용). active 가 아니면 404, 인증 없음."""
     return await service.get_card(card_id)
 
@@ -49,8 +50,8 @@ async def get_card(card_id: uuid.UUID, service: CardService = Depends(get_card_s
 )
 async def receive_card(
     card_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    service: CardService = Depends(get_card_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CardService, Depends(get_card_service)],
 ) -> CardReceiptItem:
     """API-HD-049 책갈피 받기(멱등, 받은 날은 처음 받은 KST 날짜 유지). 404 비공개 카드, 403 CSRF, 401 미인증."""
     return await service.receive(user.id, card_id)
@@ -63,8 +64,8 @@ async def receive_card(
 )
 async def mark_card_shared(
     card_id: uuid.UUID,
-    user: User = Depends(get_current_user),
-    service: CardService = Depends(get_card_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[CardService, Depends(get_card_service)],
 ) -> CardReceiptItem:
     """API-HD-050 건넴 표시(멱등). 받지 않은 카드면 받기도 함께 기록한다. 받은 사람 정보는 저장하지 않는다."""
     return await service.mark_shared(user.id, card_id)
@@ -72,7 +73,7 @@ async def mark_card_shared(
 
 @router.get("/me/cards", response_model=MyCardsResponse)
 async def get_my_cards(
-    filter: CardFilter | None = Query(default=None, description="shared = 건넨 책갈피만"),
+    filter: Annotated[CardFilter | None, Query(description="shared = 건넨 책갈피만")] = None,
     user: User = Depends(get_current_user),
     service: CardService = Depends(get_card_service),
 ) -> MyCardsResponse:

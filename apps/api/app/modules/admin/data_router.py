@@ -11,7 +11,7 @@ import shutil
 import unicodedata
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import BinaryIO
+from typing import Annotated, BinaryIO
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
 from google import genai
@@ -142,19 +142,21 @@ router = APIRouter(
 )
 async def upload_document(
     background_tasks: BackgroundTasks,
-    file: UploadFile = File(...),
-    source: str = Form("", description="데이터 소스 카테고리 key (비워두면 미분류로 적재)"),
-    on_duplicate: str = Form(
-        "merge",
-        description=(
-            "재업로드 정책 (ADR-30). merge: 기존 카테고리 ∪ 신규 (default), "
-            "replace: 신규로 통째 교체, skip: COMPLETED 동일 파일이면 임베딩 생략."
+    file: Annotated[UploadFile, File()],
+    source: Annotated[str, Form(description="데이터 소스 카테고리 key (비워두면 미분류로 적재)")] = "",
+    on_duplicate: Annotated[
+        str,
+        Form(
+            description=(
+                "재업로드 정책 (ADR-30). merge: 기존 카테고리 ∪ 신규 (default), "
+                "replace: 신규로 통째 교체, skip: COMPLETED 동일 파일이면 임베딩 생략."
+            )
         ),
-    ),
-    gemini_api_key: SecretStr | None = Form(
-        None,
-        description="이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다.",
-    ),
+    ] = "merge",
+    gemini_api_key: Annotated[
+        SecretStr | None,
+        Form(description="이번 업로드에만 쓸 외부 Gemini API 키. 비우면 서버 기본 키. 저장하지 않는다."),
+    ] = None,
     current_admin: AdminPrincipal = Depends(get_current_admin),
     datasource_service: DataSourceCategoryService = Depends(get_datasource_service),
     ingestion_service: IngestionJobService = Depends(get_ingestion_service),
@@ -233,8 +235,8 @@ async def upload_document(
 
 @router.get("/status", response_model=IngestionStatusResponse)
 async def get_ingest_status(
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    service: IngestionJobService = Depends(get_ingestion_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    service: Annotated[IngestionJobService, Depends(get_ingestion_service)],
 ):
     """현재까지 처리된 적재 작업 상태를 반환합니다.
 
@@ -268,9 +270,9 @@ async def get_ingest_status(
 @router.get("/check-duplicate", response_model=DuplicateCheckResponse)
 async def check_duplicate(
     filename: str,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    service: IngestionJobService = Depends(get_ingestion_service),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    service: Annotated[IngestionJobService, Depends(get_ingestion_service)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """업로드 전 동일 파일명의 기존 적재 여부를 조회합니다.
 
@@ -312,9 +314,9 @@ async def check_duplicate(
 
 @router.get("/category-stats", response_model=list[CategoryDocumentStats])
 async def get_category_stats(
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    datasource_service: DataSourceCategoryService = Depends(get_datasource_service),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    datasource_service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """카테고리별 Qdrant 문서/청크 통계를 반환합니다."""
     categories = await datasource_service.list_all()
@@ -326,8 +328,8 @@ async def get_category_stats(
 
 @router.get("/volumes", response_model=list[VolumeInfo])
 async def get_all_volumes(
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """전체 volume 목록 조회 — Transfer UI용."""
     return await qdrant_service.get_all_volumes()
@@ -335,8 +337,8 @@ async def get_all_volumes(
 
 @router.get("/jobs", response_model=list[IngestionJobInfo])
 async def list_ingestion_jobs(
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    ingestion_service: IngestionJobService = Depends(get_ingestion_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    ingestion_service: Annotated[IngestionJobService, Depends(get_ingestion_service)],
 ) -> list[IngestionJobInfo]:
     """파일별 IngestionJob 목록 — admin display_name 인라인 편집 화면용.
 
@@ -360,8 +362,8 @@ async def list_ingestion_jobs(
 @router.patch("/display-name", response_model=IngestionJobInfo)
 async def update_display_name(
     request: UpdateDisplayNameRequest,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    ingestion_service: IngestionJobService = Depends(get_ingestion_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    ingestion_service: Annotated[IngestionJobService, Depends(get_ingestion_service)],
 ) -> IngestionJobInfo:
     """파일별 사용자 친화적 표시명 갱신.
 
@@ -387,9 +389,9 @@ async def update_display_name(
 @router.put("/volume-tags", response_model=VolumeTagResponse)
 async def add_volume_tag(
     request: VolumeTagRequest,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    datasource_service: DataSourceCategoryService = Depends(get_datasource_service),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    datasource_service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """문서에 카테고리 태그를 추가합니다."""
     category = await datasource_service.get_by_key(request.source)
@@ -401,8 +403,8 @@ async def add_volume_tag(
 @router.delete("/volume-tags", response_model=VolumeTagResponse)
 async def remove_volume_tag(
     request: VolumeTagRequest,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """문서에서 카테고리 태그를 제거합니다."""
     try:
@@ -414,9 +416,9 @@ async def remove_volume_tag(
 @router.put("/volume-tags/bulk", response_model=VolumeTagsBulkResponse)
 async def add_volume_tags_bulk(
     request: VolumeTagsBulkRequest,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    datasource_service: DataSourceCategoryService = Depends(get_datasource_service),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    datasource_service: Annotated[DataSourceCategoryService, Depends(get_datasource_service)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """여러 문서에 카테고리 태그를 한 번에 추가합니다."""
     category = await datasource_service.get_by_key(request.source)
@@ -428,8 +430,8 @@ async def add_volume_tags_bulk(
 @router.post("/volume-tags/bulk-remove", response_model=VolumeTagsBulkResponse)
 async def remove_volume_tags_bulk(
     request: VolumeTagsBulkRequest,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """여러 문서에서 카테고리 태그를 한 번에 제거합니다.
 
@@ -482,8 +484,8 @@ async def _delete_volume_artifacts(
 )
 async def delete_volume(
     volume_key: str,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """volume(파일) 한 건을 영구 삭제합니다.
 
@@ -526,8 +528,8 @@ async def delete_volume(
 )
 async def delete_volumes_bulk(
     request: VolumeDeleteRequest,
-    current_admin: AdminPrincipal = Depends(get_current_admin),
-    qdrant_service: DataSourceQdrantService = Depends(get_qdrant_service),
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
+    qdrant_service: Annotated[DataSourceQdrantService, Depends(get_qdrant_service)],
 ):
     """다수 volume을 한 번에 영구 삭제합니다.
 

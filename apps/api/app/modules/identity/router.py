@@ -3,6 +3,7 @@
 import hmac
 import logging
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
@@ -72,7 +73,7 @@ async def signup(data: SignupRequest) -> UserEnvelope:
 async def login(
     data: LoginRequest,
     response: Response,
-    service: IdentityService = Depends(get_identity_service),
+    service: Annotated[IdentityService, Depends(get_identity_service)],
 ) -> UserEnvelope:
     """API-HD-003 로그인 → 200 + 쿠키(기존 이메일 계정의 구글 연결용 임시 경로). 401 은 이메일 존재 여부·비밀번호 없는 계정을 구분하지 않는다."""
     user = await service.login(data)
@@ -88,8 +89,8 @@ async def logout(response: Response) -> None:
 
 @router.get("/me", response_model=UserEnvelope)
 async def me(
-    user: User = Depends(get_current_user),
-    service: IdentityService = Depends(get_identity_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[IdentityService, Depends(get_identity_service)],
 ) -> UserEnvelope:
     """API-HD-003 현재 사용자 + 로그인 수단. 401 미인증 — web features/identity 게이트가 온보딩으로 보낸다."""
     return UserEnvelope(user=await service.public_user(user))
@@ -98,8 +99,8 @@ async def me(
 @router.patch("/me", response_model=UserEnvelope, dependencies=[Depends(verify_csrf)])
 async def update_me(
     data: ProfileUpdateRequest,
-    user: User = Depends(get_current_user),
-    service: IdentityService = Depends(get_identity_service),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[IdentityService, Depends(get_identity_service)],
 ) -> UserEnvelope:
     """표시 이름 변경 → 200 UserEnvelope. 앞뒤 공백 제거 후 1~64자가 아니면 422. 세션은 그대로 유지된다(쿠키 재발급 없음)."""
     updated = await service.update_display_name(user, data.display_name)
@@ -109,9 +110,9 @@ async def update_me(
 @router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(verify_csrf)])
 async def delete_me(
     response: Response,
-    user: User = Depends(get_current_user),
-    service: IdentityService = Depends(get_identity_service),
-    purgers: list[UserDataPurger] = Depends(get_user_data_purgers),
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[IdentityService, Depends(get_identity_service)],
+    purgers: Annotated[list[UserDataPurger], Depends(get_user_data_purgers)],
 ) -> None:
     """API-HD-011 내 데이터 삭제 → 204 + 쿠키 삭제. 훈독 기록·로그인 수단 하드 삭제, 계정 소프트 삭제 + 이메일 익명화. 이후 me 는 401."""
     await service.delete_account(user, purgers)
@@ -126,8 +127,8 @@ async def delete_me(
 async def delete_identity(
     identity_id: uuid.UUID,
     response: Response,
-    auth: AuthSession = Depends(get_current_session),
-    service: IdentityService = Depends(get_identity_service),
+    auth: Annotated[AuthSession, Depends(get_current_session)],
+    service: Annotated[IdentityService, Depends(get_identity_service)],
 ) -> None:
     """로그인 수단 해제 → 204 + 새 세션 쿠키. 404 IDENTITY_NOT_FOUND(남의 것 포함) · 409 LAST_LOGIN_METHOD.
 
@@ -155,8 +156,8 @@ async def oauth_start(
     data: OAuthStartRequest,
     request: Request,
     response: Response,
-    user: User | None = Depends(get_optional_user),
-    providers: dict[str, LoginProvider] = Depends(get_login_providers),
+    user: Annotated[User | None, Depends(get_optional_user)],
+    providers: Annotated[dict[str, LoginProvider], Depends(get_login_providers)],
 ) -> OAuthStartResponse:
     """제공자 로그인 시작 → 200 {authorization_url} + 흐름 쿠키(hoondok_oauth, 10분).
 
@@ -213,9 +214,9 @@ def _redirect(
 async def oauth_callback(
     provider: str,
     request: Request,
-    code: str | None = Query(default=None),
-    state: str | None = Query(default=None),
-    error: str | None = Query(default=None),
+    code: Annotated[str | None, Query()] = None,
+    state: Annotated[str | None, Query()] = None,
+    error: Annotated[str | None, Query()] = None,
     session: AuthSession | None = Depends(get_optional_session),
     providers: dict[str, LoginProvider] = Depends(get_login_providers),
     oauth: OAuthService = Depends(get_oauth_service),

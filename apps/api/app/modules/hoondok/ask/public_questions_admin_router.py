@@ -5,7 +5,7 @@ main.py 관리자 블록에 `_ADMIN_GATE` 로 등록한다. 상태 변경은 라
 `/pins`·`/feed`·`/feed/size`·`/bulk-review` 는 `/{question_id}` 보다 먼저 등록한다(경로 매칭 순서).
 """
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 
@@ -35,11 +35,11 @@ public_questions_admin_router = APIRouter(
 
 @public_questions_admin_router.get("", response_model=PublicQuestionAdminListResponse)
 async def list_public_questions_admin(
-    status_filter: PublicQuestionStatus | None = Query(default=None, alias="status"),
-    sort: Literal["oldest", "newest", "popular"] = Query(default="oldest"),
-    q: str | None = Query(default=None, max_length=100, description="질문 문장 부분 일치(대소문자 무시)"),
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, ge=1, le=200),
+    status_filter: Annotated[PublicQuestionStatus | None, Query(alias="status")] = None,
+    sort: Annotated[Literal["oldest", "newest", "popular"], Query()] = "oldest",
+    q: Annotated[str | None, Query(max_length=100, description="질문 문장 부분 일치(대소문자 무시)")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=200)] = 50,
     service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
     current_admin: AdminPrincipal = Depends(get_current_admin),
 ) -> PublicQuestionAdminListResponse:
@@ -49,8 +49,8 @@ async def list_public_questions_admin(
 
 @public_questions_admin_router.get("/pins", response_model=PublicQuestionPinsResponse)
 async def list_pinned_questions(
-    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[PublicQuestionAdminService, Depends(get_public_question_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> PublicQuestionPinsResponse:
     """고정된 질문(pin_order 순, 최대 10개)."""
     return await service.list_pins()
@@ -58,8 +58,8 @@ async def list_pinned_questions(
 
 @public_questions_admin_router.get("/feed", response_model=PublicQuestionFeedResponse)
 async def get_public_question_feed(
-    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[PublicQuestionAdminService, Depends(get_public_question_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> PublicQuestionFeedResponse:
     """오늘(KST) 추천 목록(고정 + 표시 개수)과 자리별 이유(pinned·hot·interest·random). 오늘 편성이 없으면 만든다."""
     return await service.feed()
@@ -68,9 +68,9 @@ async def get_public_question_feed(
 @public_questions_admin_router.put("/feed/size", response_model=PublicQuestionFeedResponse)
 async def set_public_question_feed_size(
     data: PublicQuestionFeedSize,
-    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[PublicQuestionAdminService, Depends(get_public_question_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> PublicQuestionFeedResponse:
     """추천 표시 개수(고정 제외, 15의 배수 15~90). 사용자 추천 목록이 바로 이 개수로 잘린다."""
     return await service.set_feed_size(data, admin_service, current_admin["user_id"])
@@ -79,9 +79,9 @@ async def set_public_question_feed_size(
 @public_questions_admin_router.put("/pins", response_model=PublicQuestionPinsResponse)
 async def reorder_pinned_questions(
     data: PublicQuestionPinsReorder,
-    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[PublicQuestionAdminService, Depends(get_public_question_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> PublicQuestionPinsResponse:
     """고정 순서 바꾸기. ids 는 현재 고정 집합과 정확히 같아야 한다(중복·누락·추가는 422)."""
     return await service.reorder_pins(data, admin_service, current_admin["user_id"])
@@ -90,9 +90,9 @@ async def reorder_pinned_questions(
 @public_questions_admin_router.post("/bulk-review", response_model=PublicQuestionBulkReviewResponse)
 async def bulk_review_public_questions(
     data: PublicQuestionBulkReview,
-    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[PublicQuestionAdminService, Depends(get_public_question_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> PublicQuestionBulkReviewResponse:
     """여러 질문을 한 번에 추천(published)·추천 안 함(hidden)·후보(pending, 되돌리기)로 바꾼다. 하나라도 없으면 404."""
     return await service.bulk_review_with_audit(data, admin_service, current_admin["user_id"])
@@ -102,9 +102,9 @@ async def bulk_review_public_questions(
 async def review_public_question(
     question_id: str,
     data: PublicQuestionReview,
-    service: PublicQuestionAdminService = Depends(get_public_question_admin_service),
-    admin_service: AdminService = Depends(get_admin_service),
-    current_admin: AdminPrincipal = Depends(get_current_admin),
+    service: Annotated[PublicQuestionAdminService, Depends(get_public_question_admin_service)],
+    admin_service: Annotated[AdminService, Depends(get_admin_service)],
+    current_admin: Annotated[AdminPrincipal, Depends(get_current_admin)],
 ) -> PublicQuestionAdminItem:
     """공개(published)·숨김(hidden) 전환과 고정(pinned). 숨기면 고정이 풀린다.
 
