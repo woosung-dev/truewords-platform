@@ -79,7 +79,7 @@ class ClientErrorService:
 
 
 async def get_client_error_service(
-    repo: JourneyRepository = Depends(get_journey_repository),
+    repo: Annotated[JourneyRepository, Depends(get_journey_repository)],
 ) -> ClientErrorService:
     return ClientErrorService(repo)
 

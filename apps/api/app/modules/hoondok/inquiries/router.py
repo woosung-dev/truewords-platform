@@ -30,7 +30,7 @@ from .service import (
 )
 
 
-def service(session: AsyncSession = Depends(get_async_session)) -> InquiryService:
+def service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> InquiryService:
     return InquiryService(InquiryRepository(session))
 
 

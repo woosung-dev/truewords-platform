@@ -70,21 +70,6 @@ ignore = [
 "scripts/import_ai_summaries.py" = ["ASYNC240"]
 "scripts/seed_hoondok_summaries.py" = ["ASYNC240"]
 
-[tool.ruff.lint.flake8-bugbear]
-# FastAPI 의존성 선언은 기본값 자리 호출이 정상이다(B008 예외).
-extend-immutable-calls = [
-  "fastapi.Body",
-  "fastapi.Cookie",
-  "fastapi.Depends",
-  "fastapi.File",
-  "fastapi.Form",
-  "fastapi.Header",
-  "fastapi.Path",
-  "fastapi.Query",
-  "fastapi.Security",
-  "app.modules.admin.dependencies.require_admin_role",
-]
-
 [tool.basedpyright]
 include = ["app", "tests", "scripts", "alembic"]
 venvPath = "."

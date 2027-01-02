@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,13 +13,13 @@ from app.modules.pipeline.ingestion_service import IngestionJobService
 
 
 async def get_ingestion_repository(
-    session: AsyncSession = Depends(get_async_session),
+    session: Annotated[AsyncSession, Depends(get_async_session)],
 ) -> IngestionJobRepository:
     return IngestionJobRepository(session)
 
 
 async def get_ingestion_service(
-    repo: IngestionJobRepository = Depends(get_ingestion_repository),
+    repo: Annotated[IngestionJobRepository, Depends(get_ingestion_repository)],
 ) -> IngestionJobService:
     return IngestionJobService(repo)
 

@@ -14,6 +14,7 @@ import sys
 import uuid
 from copy import deepcopy
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import urlparse
 
 from fastapi import Depends, Request
@@ -116,8 +117,8 @@ class FixtureChatService(ChatService):
 
 
 async def get_fixture_chat_service(
-    chat_repo: ChatRepository = Depends(get_chat_repository),
-    chatbot_service: ChatbotService = Depends(get_chatbot_service),
+    chat_repo: Annotated[ChatRepository, Depends(get_chat_repository)],
+    chatbot_service: Annotated[ChatbotService, Depends(get_chatbot_service)],
 ) -> ChatService:
     return FixtureChatService(chat_repo=chat_repo, chatbot_service=chatbot_service)
 
@@ -141,8 +142,8 @@ hybrid.embed_sparse_async = fixture_sparse_query
 
 @app.post("/__e2e/jeongseong/previous-day", include_in_schema=False)
 async def seed_previous_jeongseong_day(
-    user: User = Depends(get_current_user),
-    _csrf=Depends(verify_csrf),
+    user: Annotated[User, Depends(get_current_user)],
+    _csrf: Annotated[None, Depends(verify_csrf)],
 ):
     """본인 fixture 이력만 하루 과거로 옮겨 실제 대기 없이 다음 말씀 선택을 검증한다."""
     from datetime import timedelta

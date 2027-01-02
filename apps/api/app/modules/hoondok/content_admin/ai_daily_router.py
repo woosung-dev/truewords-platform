@@ -59,7 +59,7 @@ admin_router = APIRouter(
 )
 
 
-def service(session: AsyncSession = Depends(get_async_session)) -> AiDailyService:
+def service(session: Annotated[AsyncSession, Depends(get_async_session)]) -> AiDailyService:
     return AiDailyService(AiDailyRepository(session), get_raw_client())
 
 
